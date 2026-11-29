@@ -753,7 +753,8 @@
     "link": {
       "OFFER": "the Public offer",
       "USER_AGREEMENT": "the User agreement",
-      "PRIVACY_POLICY": "the Privacy policy"
+      "PRIVACY_POLICY": "the Privacy policy",
+      "RECURRING_TERMS": "the Auto-renewal terms"
     }
   },
   "units": {
