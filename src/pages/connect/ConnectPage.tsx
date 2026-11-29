@@ -20,7 +20,10 @@ export function ConnectPage() {
   const { t } = useTranslation();
   const id = Number(useParams().id);
   const subscriptions = useSubscriptionsQuery();
-  const guide = useConnectGuideQuery();
+  // never another subscription's link in place of the one asked for
+  const subscription = subscriptions.data?.items.find((s) => s.id === id);
+  // waits for the subscription so the squad's guide is fetched, not the primary one first
+  const guide = useConnectGuideQuery(subscription?.external_squad, subscription !== undefined);
   const [linkOpen, setLinkOpen] = useState(false);
 
   const header = <PageHeader title={t("connect.title")} backTo="/" />;
@@ -33,7 +36,7 @@ export function ConnectPage() {
       </>
     );
   }
-  if (!subscriptions.data || guide.isPending) {
+  if (!subscriptions.data || (subscription && guide.isPending)) {
     return (
       <>
         {header}
@@ -41,8 +44,6 @@ export function ConnectPage() {
       </>
     );
   }
-  // never another subscription's link in place of the one asked for
-  const subscription = subscriptions.data.items.find((s) => s.id === id);
   if (!subscription) {
     return (
       <>

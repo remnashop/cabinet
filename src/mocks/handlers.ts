@@ -580,7 +580,7 @@ export const handlers = [
       }),
   ),
 
-  // zero-session, like the backend's
+  // zero-session, like the backend's; the external_squad param is ignored
   http.get(`${API}/shop/connect-guide`, () =>
     HttpResponse.json(scenario.connectGuide ? connectGuide : { platforms: [] }),
   ),

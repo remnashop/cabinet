@@ -40,10 +40,15 @@ export interface ConnectGuide {
 }
 
 /** Zero-session: the page a Mini App deep link opens in the browser reads it too. */
-export function useConnectGuideQuery() {
+export function useConnectGuideQuery(externalSquad?: string | null, enabled = true) {
   return useQuery({
-    queryKey: ["connect-guide"],
-    queryFn: ({ signal }) => apiGet<ConnectGuide>("/shop/connect-guide", signal),
+    queryKey: ["connect-guide", externalSquad ?? null],
+    queryFn: ({ signal }) =>
+      apiGet<ConnectGuide>(
+        `/shop/connect-guide${externalSquad ? `?external_squad=${encodeURIComponent(externalSquad)}` : ""}`,
+        signal,
+      ),
+    enabled,
     staleTime: 5 * 60_000,
   });
 }

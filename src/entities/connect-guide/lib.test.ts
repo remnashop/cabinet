@@ -65,6 +65,15 @@ describe("deep links", () => {
     expect(decodeHop(encodeHop({ ...hop, sig: "short" }))).toBeNull();
   });
 
+  it("carries an optional squad and refuses a malformed one", () => {
+    const hop = { link: "clash://x", sub: SUB, sig: SIG };
+    const squad = "0b1f6d3e-8c2a-4d5e-9f10-a1b2c3d4e5f6";
+    expect(decodeHop(encodeHop({ ...hop, squad }))).toEqual({ ...hop, squad });
+    expect(decodeHop(encodeHop(hop))?.squad).toBeUndefined();
+    expect(decodeHop(encodeHop({ ...hop, squad: "not-a-uuid" }))).toBeNull();
+    expect(decodeHop(encodeHop({ ...hop, squad: 5 as unknown as string }))).toBeNull();
+  });
+
   it("digests the link as the backend does: SHA-256, unpadded base64url", async () => {
     expect(await linkDigest("abc")).toBe("ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");
   });

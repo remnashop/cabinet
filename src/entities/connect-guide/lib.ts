@@ -54,6 +54,8 @@ export interface Hop {
   link: string;
   sub: string;
   sig: string;
+  // external squad whose guide the link was built from, absent = the primary guide
+  squad?: string;
 }
 
 /** Whether one of the catalog's own buttons builds this deep link from this https subscription link. */
@@ -79,17 +81,19 @@ export function encodeHop(hop: Hop): string {
   return toBase64Url(new TextEncoder().encode(JSON.stringify(hop)));
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGNATURE = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/; // 32 bytes as unpadded base64url
 
 export function decodeHop(value: string): Hop | null {
   try {
     const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/"));
     const json = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
-    const { link, sub, sig } = JSON.parse(json) as Partial<Record<keyof Hop, unknown>>;
+    const { link, sub, sig, squad } = JSON.parse(json) as Partial<Record<keyof Hop, unknown>>;
     if (typeof link !== "string" || typeof sub !== "string" || typeof sig !== "string" || !SIGNATURE.test(sig)) {
       return null;
     }
-    return { link, sub, sig };
+    if (squad === undefined) return { link, sub, sig };
+    return typeof squad === "string" && UUID.test(squad) ? { link, sub, sig, squad } : null;
   } catch {
     return null;
   }

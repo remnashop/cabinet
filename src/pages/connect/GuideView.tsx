@@ -52,7 +52,7 @@ function deepLinkAction(button: DeepLinkButton, subscription: OwnSubscription): 
   if (isMiniApp()) {
     // the Mini App webview can't open an app scheme: hop into the browser, onto a page that can, and
     // hand it the signature it checks the subscription with (the page is public, its address forgeable)
-    const hop = encodeHop({ link, sub: subscription.url, sig: subscription.connect_signature });
+    const hop = encodeHop({ link, sub: subscription.url, sig: subscription.connect_signature, squad: subscription.external_squad ?? undefined });
     return {
       onClick: () => {
         haptic();
