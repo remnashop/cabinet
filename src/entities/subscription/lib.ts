@@ -132,6 +132,11 @@ export function canBuyMore(maxActive: number | null, items: OwnSubscription[]): 
   return maxActive === null || items.filter((s) => !s.is_trial).length < maxActive;
 }
 
+/** A paid subscription still running: buying another instead of renewing it is usually a mistake. */
+export function isRunningPaid(sub: OwnSubscription): boolean {
+  return !sub.is_trial && (sub.status === "ACTIVE" || sub.status === "LIMITED");
+}
+
 /** The number a card shows: #0042. */
 export function subscriptionNumber(id: number): string {
   return `#${String(id).padStart(4, "0")}`;

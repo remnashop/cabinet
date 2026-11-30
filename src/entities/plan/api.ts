@@ -128,17 +128,28 @@ export interface PromocodeActivation {
   reward_addon_id: number | null;
 }
 
-/** With a plan link's code: just the plan it opens; with a subscription to renew: the plan it renews into. */
-export function useCatalogQuery(access: PlanAccess = PUBLIC_ACCESS) {
+function catalogQuery(access: PlanAccess) {
   const params = new URLSearchParams();
   if (access.plan_code) params.set("plan_code", access.plan_code);
   if (access.renew_subscription_id !== null) params.set("renew_subscription_id", String(access.renew_subscription_id));
   const query = params.size ? `?${params}` : "";
-  return useQuery({
+  return {
     // what the request sends: a change asks for the same catalog as a new purchase
     queryKey: ["catalog", access.plan_code, access.renew_subscription_id],
-    queryFn: ({ signal }) =>
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
       apiGet<{ items: Plan[]; total: number; anchor_currency: string }>(`/plans/catalog${query}`, signal),
+  };
+}
+
+/** With a plan link's code: just the plan it opens; with a subscription to renew: the plan it renews into. */
+export function useCatalogQuery(access: PlanAccess = PUBLIC_ACCESS) {
+  return useQuery(catalogQuery(access));
+}
+
+/** Each subscription's renewal catalog, on the same cache as useCatalogQuery. */
+export function useRenewalCatalogQueries(subscriptionIds: number[]) {
+  return useQueries({
+    queries: subscriptionIds.map((id) => catalogQuery({ ...PUBLIC_ACCESS, renew_subscription_id: id })),
   });
 }
 

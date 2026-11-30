@@ -103,3 +103,6 @@ export function parseDaysParam(search: URLSearchParams): number | null {
   const days = raw ? Number(raw) : NaN;
   return Number.isInteger(days) && days >= 0 ? days : null;
 }
+
+/** Navigation state of a return to the catalog from the wizard: the customer already answered the renewal question. */
+export const RENEWAL_ASKED = { renewalAsked: true };
