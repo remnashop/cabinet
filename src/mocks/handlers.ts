@@ -290,7 +290,7 @@ let referral = {
 const PERSONAL_DISCOUNT = scenario.discount;
 
 const text = (ru: string, en: string) => ({ ru, en });
-const guideApp = (id: string, name: string, store: string, template: string, featured = false) => ({
+const guideApp = (id: string, name: string, store: string, template: string, featured = false, apk?: string) => ({
   id,
   name,
   featured,
@@ -299,7 +299,13 @@ const guideApp = (id: string, name: string, store: string, template: string, fea
       title: text(`Установите ${name}`, `Install ${name}`),
       body: text("Скачайте приложение и откройте его один раз.", "Download the app and open it once."),
       icon: "download",
-      buttons: [{ kind: "external", label: text("Скачать", "Download"), url: store }],
+      // with an apk: two store links, each under its own label
+      buttons: apk
+        ? [
+            { kind: "external", label: text("Google Play", "Google Play"), url: store },
+            { kind: "external", label: text("Скачать APK", "Download APK"), url: apk },
+          ]
+        : [{ kind: "external", label: text("Скачать", "Download"), url: store }],
     },
     {
       title: text("Добавьте подписку", "Add the subscription"),
@@ -323,6 +329,7 @@ const guideApp = (id: string, name: string, store: string, template: string, fea
 });
 const APPLE = "https://apps.apple.com/app/happ-proxy-utility/id6504287215";
 const GOOGLE = "https://play.google.com/store/apps/details?id=com.happproxy";
+const HAPP_APK = "https://github.com/Happ-proxy/happ-android/releases/latest";
 const connectGuide = {
   platforms: [
     {
@@ -335,7 +342,7 @@ const connectGuide = {
     {
       id: "android",
       apps: [
-        guideApp("happ", "Happ", GOOGLE, "happ://add/{{SUBSCRIPTION_LINK}}", true),
+        guideApp("happ", "Happ", GOOGLE, "happ://add/{{SUBSCRIPTION_LINK}}", true, HAPP_APK),
         guideApp("hiddify", "Hiddify", GOOGLE, "hiddify://import/{{SUBSCRIPTION_LINK}}"),
       ],
     },
@@ -616,7 +623,7 @@ export const handlers = [
       }),
   ),
 
-  // zero-session, like the backend's
+  // zero-session, like the backend's; the external_squad param is ignored
   http.get(`${API}/shop/connect-guide`, () =>
     HttpResponse.json(scenario.connectGuide ? connectGuide : { platforms: [] }),
   ),

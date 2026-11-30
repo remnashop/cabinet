@@ -1,4 +1,4 @@
-import type { ConnectApp, ConnectGuide, ConnectPlatform, ConnectStep, PlatformId } from "./api";
+import type { ConnectApp, ConnectButton, ConnectGuide, ConnectPlatform, ConnectStep, LocalizedText, PlatformId } from "./api";
 
 const SUBSCRIPTION_LINK_TOKEN = "{{SUBSCRIPTION_LINK}}";
 
@@ -17,6 +17,25 @@ export function splitSteps(steps: ConnectStep[]) {
   if (first === -1) return { app: steps, add: [], done: [] };
   const last = steps.findLastIndex(adds);
   return { app: steps.slice(0, first), add: steps.slice(first, last + 1), done: steps.slice(last + 1) };
+}
+
+export type ExternalButton = Extract<ConnectButton, { kind: "external" }>;
+
+/**
+ * The install step's store links: every external button before the first step that adds the subscription.
+ * Without such a step nothing marks where the install ends, so only the first external button of any step.
+ */
+export function installLinks(steps: ConnectStep[]): ExternalButton[] {
+  const external = (list: ConnectStep[]) =>
+    list.flatMap((step) => step.buttons).filter((b): b is ExternalButton => b.kind === "external");
+  const first = steps.findIndex(adds);
+  const own = first === -1 ? [] : external(steps.slice(0, first));
+  return own.length ? own : external(steps).slice(0, 1);
+}
+
+/** The text in this language, else English, else whichever the catalog has. */
+export function pickText(text: LocalizedText, language: string): string {
+  return text[language] ?? text.en ?? Object.values(text)[0] ?? "";
 }
 
 /**
@@ -54,6 +73,8 @@ export interface Hop {
   link: string;
   sub: string;
   sig: string;
+  // external squad whose guide the link was built from, absent = the primary guide
+  squad?: string;
 }
 
 /** Whether one of the catalog's own buttons builds this deep link from this https subscription link. */
@@ -79,17 +100,19 @@ export function encodeHop(hop: Hop): string {
   return toBase64Url(new TextEncoder().encode(JSON.stringify(hop)));
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SIGNATURE = /^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/; // 32 bytes as unpadded base64url
 
 export function decodeHop(value: string): Hop | null {
   try {
     const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/"));
     const json = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
-    const { link, sub, sig } = JSON.parse(json) as Partial<Record<keyof Hop, unknown>>;
+    const { link, sub, sig, squad } = JSON.parse(json) as Partial<Record<keyof Hop, unknown>>;
     if (typeof link !== "string" || typeof sub !== "string" || typeof sig !== "string" || !SIGNATURE.test(sig)) {
       return null;
     }
-    return { link, sub, sig };
+    if (squad === undefined) return { link, sub, sig };
+    return typeof squad === "string" && UUID.test(squad) ? { link, sub, sig, squad } : null;
   } catch {
     return null;
   }

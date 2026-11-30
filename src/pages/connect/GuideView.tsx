@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import type { ConnectButton, ConnectGuide, PlatformId } from "@entities/connect-guide/api";
-import { buildDeepLink, chooseApp, detectPlatform, encodeHop, splitSteps } from "@entities/connect-guide/lib";
+import { buildDeepLink, chooseApp, detectPlatform, encodeHop, installLinks, pickText, splitSteps, type ExternalButton } from "@entities/connect-guide/lib";
 import type { OwnSubscription } from "@entities/subscription/api";
 import { readStorage, writeStorage } from "@shared/lib/safe-storage";
 import { useCopyLink } from "@shared/lib/use-copy-link";
@@ -52,7 +52,7 @@ function deepLinkAction(button: DeepLinkButton, subscription: OwnSubscription): 
   if (isMiniApp()) {
     // the Mini App webview can't open an app scheme: hop into the browser, onto a page that can, and
     // hand it the signature it checks the subscription with (the page is public, its address forgeable)
-    const hop = encodeHop({ link, sub: subscription.url, sig: subscription.connect_signature });
+    const hop = encodeHop({ link, sub: subscription.url, sig: subscription.connect_signature, squad: subscription.external_squad ?? undefined });
     return {
       onClick: () => {
         haptic();
@@ -63,6 +63,41 @@ function deepLinkAction(button: DeepLinkButton, subscription: OwnSubscription): 
   // a real anchor: browsers hand an app scheme to the OS from a followed link, a scripted navigation
   // to one is what gets swallowed
   return { href: link };
+}
+
+/** A store link of the install step: opened on this device, copied to pass on to another one. */
+function StoreButton({
+  button,
+  primary,
+  named,
+  onThisDevice,
+}: {
+  button: ExternalButton;
+  primary: boolean;
+  /** the catalog's own label instead of the generic one */
+  named: boolean;
+  onThisDevice: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const [copied, copy] = useCopyLink(button.url);
+  const icon = onThisDevice ? <CloudUpload className="size-5" /> : copied ? <Check className="size-5" /> : <Copy className="size-5" />;
+  const text = !onThisDevice && copied
+    ? t("connect.copied")
+    : named
+      ? pickText(button.label, i18n.language)
+      : t(onThisDevice ? "connect.installApp" : "connect.appLink");
+  const onClick = onThisDevice ? () => openExternal(button.url) : () => void copy();
+  return primary ? (
+    <PulseButton onClick={onClick}>
+      {icon}
+      {text}
+    </PulseButton>
+  ) : (
+    <Button variant="glass" size="lg" onClick={onClick}>
+      {icon}
+      {text}
+    </Button>
+  );
 }
 
 type Stage = "start" | "device" | "app" | "add" | "done";
@@ -183,12 +218,7 @@ export function GuideView({
   const app = platform && chooseApp(platform, appIds[platform.id] ?? readStorage(appKey(platform.id)));
   const steps = splitSteps(app?.steps ?? []);
   const [copied, copyLink] = useCopyLink(subscription.url);
-  // the store link: the first external button of the install steps, else of any step
-  const download = [...steps.app, ...(app?.steps ?? [])]
-    .flatMap((step) => step.buttons)
-    .find((button) => button.kind === "external");
-  // for another device the store link is copied to pass on, not opened here
-  const [storeCopied, copyStore] = useCopyLink(download?.url ?? "");
+  const downloads = installLinks(app?.steps ?? []);
   const [showAll, setShowAll] = useState(false);
   const platforms = PLATFORM_MARKS.filter((p) => guide.platforms.some((g) => g.id === p.id));
   const go = (next: Stage) => {
@@ -294,18 +324,16 @@ export function GuideView({
             )
           }
         >
-          {download && (
-            <PulseButton onClick={onThisDevice ? () => openExternal(download.url) : () => void copyStore()}>
-              {onThisDevice ? (
-                <CloudUpload className="size-5" />
-              ) : storeCopied ? (
-                <Check className="size-5" />
-              ) : (
-                <Copy className="size-5" />
-              )}
-              {onThisDevice ? t("connect.installApp") : storeCopied ? t("connect.copied") : t("connect.appLink")}
-            </PulseButton>
-          )}
+          {downloads.map((button, i) => (
+            <StoreButton
+              key={`${i}-${button.url}`}
+              button={button}
+              primary={i === 0}
+              // one link keeps the generic label; several are told apart by the catalog's own
+              named={downloads.length > 1}
+              onThisDevice={onThisDevice}
+            />
+          ))}
           <Button variant="glass" size="lg" onClick={() => go("add")}>
             {t("connect.nextStep")}
             <ArrowRight className="size-5" />

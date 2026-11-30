@@ -20,6 +20,8 @@ export interface OwnSubscription {
   // absent on older backends
   plan_icon_emoji_id?: string | null;
   plan_icon_emoji_fallback?: string | null;
+  // external squad the guide is picked by, absent on older backends
+  external_squad?: string | null;
   plan_id: number;
   // the terms it was sold with: a paid renewal moves it to the plan's current ones
   plan_traffic_limit: number;

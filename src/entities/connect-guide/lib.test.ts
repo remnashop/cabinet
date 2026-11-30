@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ConnectGuide, ConnectStep } from "./api";
-import { buildDeepLink, catalogBuilds, decodeHop, detectPlatform, encodeHop, linkDigest, splitSteps } from "./lib";
+import { buildDeepLink, catalogBuilds, decodeHop, detectPlatform, encodeHop, installLinks, linkDigest, pickText, splitSteps } from "./lib";
 
 const guide: ConnectGuide = {
   platforms: [
@@ -65,6 +65,15 @@ describe("deep links", () => {
     expect(decodeHop(encodeHop({ ...hop, sig: "short" }))).toBeNull();
   });
 
+  it("carries an optional squad and refuses a malformed one", () => {
+    const hop = { link: "clash://x", sub: SUB, sig: SIG };
+    const squad = "0b1f6d3e-8c2a-4d5e-9f10-a1b2c3d4e5f6";
+    expect(decodeHop(encodeHop({ ...hop, squad }))).toEqual({ ...hop, squad });
+    expect(decodeHop(encodeHop(hop))?.squad).toBeUndefined();
+    expect(decodeHop(encodeHop({ ...hop, squad: "not-a-uuid" }))).toBeNull();
+    expect(decodeHop(encodeHop({ ...hop, squad: 5 as unknown as string }))).toBeNull();
+  });
+
   it("digests the link as the backend does: SHA-256, unpadded base64url", async () => {
     expect(await linkDigest("abc")).toBe("ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");
   });
@@ -91,6 +100,35 @@ describe("splitSteps", () => {
   it("keeps every step in the app stage when none adds the subscription", () => {
     const steps = [step("external"), step(null)];
     expect(splitSteps(steps)).toEqual({ app: steps, add: [], done: [] });
+  });
+});
+
+describe("installLinks", () => {
+  const external = (url: string) => ({ kind: "external" as const, label: { en: url }, url });
+  const step = (buttons: ConnectStep["buttons"]): ConnectStep => ({ title: { en: "s" }, body: null, icon: "info", buttons });
+  const add = step([{ kind: "deep_link", label: { en: "Add" }, template: "app://{{SUBSCRIPTION_LINK}}", encode: "raw" }]);
+
+  it("keeps every store link of the install steps, in order", () => {
+    const [play, apk] = [external("https://play.example"), external("https://example/app.apk")];
+    expect(installLinks([step([play, apk]), add])).toEqual([play, apk]);
+  });
+
+  it("keeps only the first link when no step adds the subscription", () => {
+    const [store, tutorial] = [external("https://play.example"), external("https://video.example")];
+    expect(installLinks([step([store]), step([tutorial])])).toEqual([store]);
+  });
+
+  it("falls back to the first link of any step when the install steps have none", () => {
+    const [late, later] = [external("https://late.example"), external("https://later.example")];
+    expect(installLinks([add, step([late, later])])).toEqual([late]);
+  });
+});
+
+describe("pickText", () => {
+  it("takes the language, then English, then any", () => {
+    expect(pickText({ en: "Get", ru: "Скачать" }, "ru")).toBe("Скачать");
+    expect(pickText({ en: "Get", de: "Holen" }, "ru")).toBe("Get");
+    expect(pickText({ de: "Holen" }, "ru")).toBe("Holen");
   });
 });
 

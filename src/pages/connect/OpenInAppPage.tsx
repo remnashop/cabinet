@@ -32,7 +32,7 @@ function OpenCabinet() {
 export function OpenInAppPage() {
   const { t } = useTranslation();
   const [hop] = useState(() => decodeHop(window.location.hash.slice(1)));
-  const guide = useConnectGuideQuery();
+  const guide = useConnectGuideQuery(hop?.squad);
   const built = hop !== null && guide.data !== undefined && catalogBuilds(guide.data, hop);
   const verify = useVerifyHopQuery(built ? hop : null);
   const [copied, copy] = useCopyLink(hop?.sub ?? "");
