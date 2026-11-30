@@ -113,6 +113,11 @@ describe("installLinks", () => {
     expect(installLinks([step([play, apk]), add])).toEqual([play, apk]);
   });
 
+  it("keeps only the first link when no step adds the subscription", () => {
+    const [store, tutorial] = [external("https://play.example"), external("https://video.example")];
+    expect(installLinks([step([store]), step([tutorial])])).toEqual([store]);
+  });
+
   it("falls back to the first link of any step when the install steps have none", () => {
     const [late, later] = [external("https://late.example"), external("https://later.example")];
     expect(installLinks([add, step([late, later])])).toEqual([late]);

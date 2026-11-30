@@ -21,11 +21,15 @@ export function splitSteps(steps: ConnectStep[]) {
 
 export type ExternalButton = Extract<ConnectButton, { kind: "external" }>;
 
-/** The install step's store links: every external button before the subscription is added, else the first of any step. */
+/**
+ * The install step's store links: every external button before the first step that adds the subscription.
+ * Without such a step nothing marks where the install ends, so only the first external button of any step.
+ */
 export function installLinks(steps: ConnectStep[]): ExternalButton[] {
   const external = (list: ConnectStep[]) =>
     list.flatMap((step) => step.buttons).filter((b): b is ExternalButton => b.kind === "external");
-  const own = external(splitSteps(steps).app);
+  const first = steps.findIndex(adds);
+  const own = first === -1 ? [] : external(steps.slice(0, first));
   return own.length ? own : external(steps).slice(0, 1);
 }
 

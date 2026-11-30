@@ -69,12 +69,13 @@ function deepLinkAction(button: DeepLinkButton, subscription: OwnSubscription): 
 function StoreButton({
   button,
   primary,
-  label,
+  named,
   onThisDevice,
 }: {
   button: ExternalButton;
   primary: boolean;
-  label?: ExternalButton["label"];
+  /** the catalog's own label instead of the generic one */
+  named: boolean;
   onThisDevice: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -82,8 +83,8 @@ function StoreButton({
   const icon = onThisDevice ? <CloudUpload className="size-5" /> : copied ? <Check className="size-5" /> : <Copy className="size-5" />;
   const text = !onThisDevice && copied
     ? t("connect.copied")
-    : label
-      ? pickText(label, i18n.language)
+    : named
+      ? pickText(button.label, i18n.language)
       : t(onThisDevice ? "connect.installApp" : "connect.appLink");
   const onClick = onThisDevice ? () => openExternal(button.url) : () => void copy();
   return primary ? (
@@ -329,7 +330,7 @@ export function GuideView({
               button={button}
               primary={i === 0}
               // one link keeps the generic label; several are told apart by the catalog's own
-              label={downloads.length > 1 ? button.label : undefined}
+              named={downloads.length > 1}
               onThisDevice={onThisDevice}
             />
           ))}
