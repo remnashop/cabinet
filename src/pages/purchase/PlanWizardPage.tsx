@@ -8,7 +8,7 @@ import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery, useTrialQuery, type Trial } from "@entities/subscription/api";
 import { planTermsChanged } from "@entities/subscription/lib";
 import { startPayment } from "@features/payment/start-payment";
-import { freeOrderMethod, parseDaysParam, parseWizardParams } from "@features/purchase/wizard";
+import { freeOrderMethod, parseDaysParam, parseWizardParams, RENEWAL_ASKED } from "@features/purchase/wizard";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { ErrorCard } from "@shared/ui/ErrorCard";
 import { PageEmpty } from "@shared/ui/PageEmpty";
@@ -95,7 +95,7 @@ export function PlanWizardPage() {
   const step = (days === null ? 0 : Math.max(chosenStep === 1 && skipMethod ? 2 : chosenStep, firstStep)) as 0 | 1 | 2;
 
   const onBack = useCallback(() => {
-    if (step === firstStep) void navigate(isTrial ? "/" : exitTo, { replace: true });
+    if (step === firstStep) void navigate(isTrial ? "/" : exitTo, { replace: true, state: RENEWAL_ASKED });
     else setStep(step === 2 && skipMethod ? 0 : ((step - 1) as 0 | 1));
   }, [step, firstStep, isTrial, skipMethod, exitTo, navigate]);
 
