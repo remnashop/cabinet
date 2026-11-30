@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="7.6 7.6 54.32 44.31">
+<defs>
+<linearGradient id="a" x1="30.6" y1="57.7" x2="26.5" y2="-7.7" gradientUnits="userSpaceOnUse"><stop offset=".26" stop-color="#8F42F0"/><stop offset="1" stop-color="#8F42F0" stop-opacity=".25"/></linearGradient>
+<linearGradient id="b" x1="58.5" y1="37.9" x2="31.9" y2="37.9" gradientUnits="userSpaceOnUse"><stop stop-color="#F2A25C" stop-opacity=".25"/><stop offset="1" stop-color="#F2A25C"/></linearGradient>
+</defs>
+<ellipse cx="29.7539" cy="29.7539" rx="14.1024" ry="27.976" transform="rotate(45 29.7539 29.7539)" fill="url(#a)"/>
+<ellipse cx="45.1981" cy="37.8892" rx="13.2895" ry="17.4424" transform="rotate(-63.9032 45.1981 37.8892)" fill="url(#b)"/>
+</svg>
