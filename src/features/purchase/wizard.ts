@@ -106,3 +106,7 @@ export function parseDaysParam(search: URLSearchParams): number | null {
 
 /** Navigation state of a return to the catalog from the wizard: the customer already answered the renewal question. */
 export const RENEWAL_ASKED = { renewalAsked: true };
+
+/** Navigation state of a plan change opened by "buy" at the subscription cap: it says why, and the wizard keeps it
+    on the way back. */
+export const LIMIT_REACHED = { limitReached: true };

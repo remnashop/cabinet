@@ -1,4 +1,4 @@
-import { Gift, House, Zap } from "lucide-react";
+import { Gift, House, RefreshCw, Settings2, Zap } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -7,11 +7,10 @@ import { useCatalogQuery, useRenewalCatalogQueries, type Plan } from "@entities/
 import { PlanIcon } from "@entities/plan/PlanIcon";
 import { PlanDescription } from "@entities/plan/PlanDescription";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
-import { useSubscriptionsQuery } from "@entities/subscription/api";
+import { useSubscriptionsQuery, type OwnSubscription } from "@entities/subscription/api";
 import { canBuyMore, canRenew, isRunningPaid } from "@entities/subscription/lib";
 import { bestMonthlyRate, effectivePrice, minPrice } from "@features/purchase/savings";
-import { durationLabel, parseWizardParams } from "@features/purchase/wizard";
-import type { RENEWAL_ASKED } from "@features/purchase/wizard";
+import { durationLabel, LIMIT_REACHED, parseWizardParams, type RENEWAL_ASKED } from "@features/purchase/wizard";
 import { formatPrice } from "@shared/lib/format";
 import { buttonClass } from "@shared/ui/button-class";
 import { ButtonLink } from "@shared/ui/ButtonLink";
@@ -22,6 +21,7 @@ import { Ripple } from "@shared/ui/Ripple";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { PageHeader } from "@widgets/page-header/PageHeader";
 import { SupportButton } from "@widgets/support/SupportButton";
+import { SubscriptionCard } from "@widgets/subscription-cards/SubscriptionCard";
 import { useSupport } from "@widgets/support/use-support";
 
 import { PlanLimits } from "./PlanLimits";
@@ -45,8 +45,8 @@ function OldPrice({ price, percent, dimmed }: { price: string; percent: number |
   );
 }
 
-function PlanCard(props: { plan: Plan; currency: string; to?: string; current?: boolean }) {
-  const { plan, currency, to, current } = props;
+function PlanCard(props: { plan: Plan; currency: string; to?: string; state?: object; current?: boolean }) {
+  const { plan, currency, to, state, current } = props;
   const { t, i18n } = useTranslation();
   const price = minPrice(plan, currency);
   // no room for one more: the card and its badge muted
@@ -141,12 +141,14 @@ function PlanCard(props: { plan: Plan; currency: string; to?: string; current?: 
     );
   }
   return (
-    <Link to={to} className={`${frame} text-foreground`}>
+    <Link to={to} state={state} className={`${frame} text-foreground`}>
       {body}
       <Ripple />
     </Link>
   );
 }
+
+const renewPath = (sub: OwnSubscription) => `/purchase/${sub.plan_id}?type=RENEW&sub=${sub.id}`;
 
 export function PurchasePage() {
   const { t } = useTranslation();
@@ -156,8 +158,16 @@ export function PurchasePage() {
   const catalog = useCatalogQuery(access);
   const settings = useCabinetSettingsQuery();
   const subscriptions = useSubscriptionsQuery();
-  const running = type === "NEW" ? (subscriptions.data?.items ?? []).filter(isRunningPaid) : [];
-  const renewals = useRenewalCatalogQueries(running.map((s) => s.id));
+  const owned = subscriptions.data?.items ?? [];
+  const atCap = settings.data !== undefined && !canBuyMore(settings.data.max_active_subscriptions, owned);
+  const running = type === "NEW" ? owned.filter(isRunningPaid) : [];
+  // each one's own renewal catalog, as on the home page: the open one misses a plan off sale or reached by a link.
+  // At the cap a purchase lists every paid one to renew; below it, only a running one is worth asking about; a change
+  // renews only its own
+  const renewChecked =
+    type !== "NEW" ? owned.filter((s) => s.id === subId) : atCap ? owned.filter((s) => !s.is_trial) : running;
+  const renewals = useRenewalCatalogQueries(renewChecked.map((s) => s.id));
+  const renewable = (sub: OwnSubscription) => canRenew(sub, renewals[renewChecked.indexOf(sub)]?.data?.items ?? []);
   const navigate = useNavigate();
   const location = useLocation();
   const [buyAnother, setBuyAnother] = useState(
@@ -169,8 +179,8 @@ export function PurchasePage() {
     !buyAnother &&
     settings.data !== undefined &&
     settings.data.payments_enabled &&
-    canBuyMore(settings.data.max_active_subscriptions, subscriptions.data?.items ?? []) &&
-    running.some((s, i) => canRenew(s, renewals[i]?.data?.items ?? []));
+    !atCap &&
+    running.some(renewable);
   const supportAvailable = useSupport().available;
 
   const title = type === "CHANGE" ? t("purchase.changeTitle") : t("purchase.catalog");
@@ -182,18 +192,13 @@ export function PurchasePage() {
   else if (!catalog.data || (change && !subscriptions.data)) {
     body = [0, 1, 2].map((i) => <Skeleton round key={i} className="h-[212px]" />);
   } else {
-    const max = settings.data?.max_active_subscriptions ?? null;
     // unknown until both load: don't flash the banner or block the cards meanwhile
-    const blocked =
-      type === "NEW" &&
-      settings.data !== undefined &&
-      subscriptions.data !== undefined &&
-      !canBuyMore(max, subscriptions.data.items);
+    const blocked = type === "NEW" && subscriptions.data !== undefined && atCap;
     // unknown while loading: the cards stay open, the checkout itself refuses
     const paymentsOff = settings.data?.payments_enabled === false;
     // a plan change lists the one the subscription is already on too, first, marked and not to pick
-    const currentPlanId =
-      change ? subscriptions.data?.items.find((s) => s.id === subId)?.plan_id : undefined;
+    const changing = change ? subscriptions.data?.items.find((s) => s.id === subId) : undefined;
+    const currentPlanId = changing?.plan_id;
     const plans = [...catalog.data.items].sort((a, b) => Number(b.id === currentPlanId) - Number(a.id === currentPlanId));
     const query = type !== "NEW" ? `?type=${type}&sub=${subId}` : code ? `?code=${code}` : "";
     // a plan link opens its plan's wizard straight away, once it's known there's room for one more
@@ -201,7 +206,35 @@ export function PurchasePage() {
     if (linked && settings.data && subscriptions.data && !blocked && !paymentsOff) {
       return <Navigate to={`/purchase/${linked.id}${query}`} replace />;
     }
-    if (plans.every((p) => p.id === currentPlanId)) {
+    const paid = subscriptions.data?.items.filter((s) => !s.is_trial) ?? [];
+    // at the cap with one subscription, buying can only mean changing its plan (or renewing it): straight there
+    if (blocked && paid.length === 1) {
+      return <Navigate to={`/purchase?type=CHANGE&sub=${paid[0].id}`} replace state={LIMIT_REACHED} />;
+    }
+    const limitReached = (location.state as typeof LIMIT_REACHED | null)?.limitReached === true;
+    if (blocked) {
+      body = (
+        <>
+          {paymentsOff ? <PaymentsOffBanner /> : <WarningBanner title={t("purchase.limitTitle")} hint={t("purchase.limitPickHint")} />}
+          {paid.map((sub) => (
+            <SubscriptionCard key={sub.id} sub={sub} compact>
+              <div className="grid grid-cols-2 gap-3">
+                {renewable(sub) && (
+                  <ButtonLink to={renewPath(sub)} variant="glass" size="md" className="w-full">
+                    <RefreshCw className="size-4" />
+                    {t("home.renew")}
+                  </ButtonLink>
+                )}
+                <ButtonLink to={`/purchase?type=CHANGE&sub=${sub.id}`} variant="glassSolid" size="md" className="col-end-3 w-full">
+                  <Settings2 className="size-4" />
+                  {t("home.changePlan")}
+                </ButtonLink>
+              </div>
+            </SubscriptionCard>
+          ))}
+        </>
+      );
+    } else if (plans.every((p) => p.id === currentPlanId)) {
       body = (
         <PageEmpty
           warning
@@ -218,7 +251,22 @@ export function PurchasePage() {
       );
     } else body = (
       <>
-        {paymentsOff ? <PaymentsOffBanner /> : blocked && <WarningBanner title={t("purchase.limitTitle")} hint={t("purchase.limitHint")} />}
+        {paymentsOff ? (
+          <PaymentsOffBanner />
+        ) : (
+          limitReached &&
+          changing && (
+            // the current plan can't be picked here, so renewing it gets its own way out
+            <WarningBanner title={t("purchase.limitTitle")} hint={t("purchase.limitChangeHint")}>
+              {renewable(changing) && (
+                <ButtonLink to={renewPath(changing)} variant="glass" size="md" className="mt-2 self-start">
+                  <RefreshCw className="size-4" />
+                  {t("purchase.limitRenewInstead")}
+                </ButtonLink>
+              )}
+            </WarningBanner>
+          )
+        )}
         <div className="grid auto-rows-fr gap-5">
           {plans.map((plan) => (
             <PlanCard
@@ -226,7 +274,8 @@ export function PurchasePage() {
               plan={plan}
               currency={catalog.data.anchor_currency}
               current={plan.id === currentPlanId}
-              to={blocked || paymentsOff || plan.id === currentPlanId ? undefined : `/purchase/${plan.id}${query}`}
+              to={paymentsOff || plan.id === currentPlanId ? undefined : `/purchase/${plan.id}${query}`}
+              state={limitReached ? LIMIT_REACHED : undefined}
             />
           ))}
         </div>
