@@ -1,19 +1,21 @@
 import { Gift, House, Zap } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { useCatalogQuery, type Plan } from "@entities/plan/api";
+import { useCatalogQuery, useRenewalCatalogQueries, type Plan } from "@entities/plan/api";
 import { PlanIcon } from "@entities/plan/PlanIcon";
 import { PlanDescription } from "@entities/plan/PlanDescription";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery } from "@entities/subscription/api";
-import { canBuyMore } from "@entities/subscription/lib";
+import { canBuyMore, canRenew, isRunningPaid } from "@entities/subscription/lib";
 import { bestMonthlyRate, effectivePrice, minPrice } from "@features/purchase/savings";
 import { durationLabel, parseWizardParams } from "@features/purchase/wizard";
+import type { RENEWAL_ASKED } from "@features/purchase/wizard";
 import { formatPrice } from "@shared/lib/format";
 import { buttonClass } from "@shared/ui/button-class";
 import { ButtonLink } from "@shared/ui/ButtonLink";
+import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 import { ErrorCard } from "@shared/ui/ErrorCard";
 import { PageEmpty } from "@shared/ui/PageEmpty";
 import { Ripple } from "@shared/ui/Ripple";
@@ -154,6 +156,21 @@ export function PurchasePage() {
   const catalog = useCatalogQuery(access);
   const settings = useCabinetSettingsQuery();
   const subscriptions = useSubscriptionsQuery();
+  const running = type === "NEW" ? (subscriptions.data?.items ?? []).filter(isRunningPaid) : [];
+  const renewals = useRenewalCatalogQueries(running.map((s) => s.id));
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [buyAnother, setBuyAnother] = useState(
+    () => (location.state as typeof RENEWAL_ASKED | null)?.renewalAsked === true,
+  );
+  // a second subscription is more often a missed renewal than a wish; only what a renewal would accept counts,
+  // a plan closed to renewal has nothing to offer instead. Asked only while one more can be bought at all
+  const askRenewal =
+    !buyAnother &&
+    settings.data !== undefined &&
+    settings.data.payments_enabled &&
+    canBuyMore(settings.data.max_active_subscriptions, subscriptions.data?.items ?? []) &&
+    running.some((s, i) => canRenew(s, renewals[i]?.data?.items ?? []));
   const supportAvailable = useSupport().available;
 
   const title = type === "CHANGE" ? t("purchase.changeTitle") : t("purchase.catalog");
@@ -222,6 +239,15 @@ export function PurchasePage() {
       {/* the catalog is the sidebar's "Buy"; a renewal or a plan change came from the home page and keeps its arrow */}
       <PageHeader title={title} backTo="/" navItem={type === "NEW"} />
       <div className="flex flex-col gap-5">{body}</div>
+      <ConfirmDialog
+        open={askRenewal}
+        title={t("purchase.renewInsteadTitle")}
+        text={t("purchase.renewInsteadHint")}
+        confirmLabel={t("purchase.renewInsteadConfirm")}
+        onConfirm={() => setBuyAnother(true)}
+        // the home page holds the renew buttons
+        onClose={() => void navigate("/")}
+      />
     </>
   );
 }

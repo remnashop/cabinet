@@ -12,6 +12,7 @@ import {
   daysLeft,
   inGrace,
   isCutOff,
+  isRunningPaid,
   isSwitchedOff,
   isUnlimited,
   timeLeft,
@@ -147,6 +148,14 @@ it("canBuyMore counts an expired subscription, not a trial", () => {
   expect(canBuyMore(3, paid)).toBe(true);
   expect(canBuyMore(2, paid)).toBe(false);
   expect(canBuyMore(2, [sub(), sub({ is_trial: true })])).toBe(true);
+});
+
+it("isRunningPaid: a paid subscription still active or limited, not a trial or an expired one", () => {
+  expect(isRunningPaid(sub())).toBe(true);
+  expect(isRunningPaid(sub({ status: "LIMITED" }))).toBe(true);
+  expect(isRunningPaid(sub({ is_trial: true }))).toBe(false);
+  expect(isRunningPaid(sub({ status: "EXPIRED" }))).toBe(false);
+  expect(isRunningPaid(sub({ status: "DISABLED" }))).toBe(false);
 });
 
 it("planTermsChanged: the plan's limits or strategy moved since the purchase", () => {

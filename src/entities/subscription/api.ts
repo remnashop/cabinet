@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { RecurringTerms } from "@entities/plan/api";
 import { apiDelete, apiGet, apiPost, apiPut } from "@shared/api/http";
 import { isMiniApp } from "@shared/telegram";
 
@@ -139,5 +140,46 @@ export function useActivateTrial() {
         client.invalidateQueries({ queryKey: ["subscriptions"] }),
         client.invalidateQueries({ queryKey: ["trial"] }),
       ]),
+  });
+}
+
+export interface AutoRenewState {
+  subscription_id: number;
+  terms: RecurringTerms | null;
+  accepted_terms: RecurringTerms | null;
+  enabled: boolean;
+  available: boolean;
+  customer_disabled: boolean;
+  can_disable: boolean;
+  paused: boolean;
+  retrying: boolean;
+  payment_pending: boolean;
+  payment_in_flight: boolean;
+  next_payment_at: string | null;
+  next_retry_at: string | null;
+  amount_limit: string | null;
+  currency: string | null;
+  duration_days: number | null;
+  last_error: string | null;
+}
+
+const autoRenewKey = (subscriptionId: number) => ["auto-renew", subscriptionId];
+
+/** null: no subscription to ask about, nothing is fetched */
+export function useAutoRenewQuery(subscriptionId: number | null) {
+  return useQuery({
+    queryKey: autoRenewKey(subscriptionId ?? 0),
+    enabled: subscriptionId !== null,
+    queryFn: ({ signal }) =>
+      apiGet<AutoRenewState>(`/subscriptions/me/${subscriptionId}/auto-renew`, signal),
+  });
+}
+
+export function useSetAutoRenew(subscriptionId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { enabled: boolean; terms_id?: string }) =>
+      apiPut<AutoRenewState, typeof body>(`/subscriptions/me/${subscriptionId}/auto-renew`, body),
+    onSuccess: (state) => queryClient.setQueryData(autoRenewKey(subscriptionId), state),
   });
 }
