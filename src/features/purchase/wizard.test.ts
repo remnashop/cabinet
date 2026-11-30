@@ -10,6 +10,7 @@ import {
   methodLabel,
   isValidEmail,
   parseDaysParam,
+  changePath,
   parseWizardParams,
   retryPath,
   typeNoticeKey,
@@ -38,10 +39,15 @@ it("parseWizardParams falls back to NEW without a subscription or with an unknow
   expect(parseWizardParams(new URLSearchParams(""))).toEqual(NEW);
 });
 
-it("parseWizardParams takes a plan link's code for a new purchase only", () => {
+it("parseWizardParams takes a plan link's code for a new purchase or a change, not a renewal", () => {
   expect(parseWizardParams(new URLSearchParams("?code=Vip_2-x"))).toEqual({
     ...NEW,
     access: { ...PUBLIC_ACCESS, plan_code: "Vip_2-x" },
+  });
+  expect(parseWizardParams(new URLSearchParams("?type=CHANGE&sub=7&code=vip")).access).toEqual({
+    ...PUBLIC_ACCESS,
+    plan_code: "vip",
+    change_subscription_id: 7,
   });
   expect(parseWizardParams(new URLSearchParams("?type=RENEW&sub=5&code=vip")).access.plan_code).toBeNull();
   expect(parseWizardParams(new URLSearchParams("?code=a%20b"))).toEqual(NEW);
@@ -102,4 +108,9 @@ it("parseDaysParam keeps 0 (unlimited) and drops a missing or broken value", () 
   expect(parseDaysParam(new URLSearchParams(""))).toBeNull();
   expect(parseDaysParam(new URLSearchParams("?days="))).toBeNull();
   expect(parseDaysParam(new URLSearchParams("?days=abc"))).toBeNull();
+});
+
+it("changePath keeps a plan link's code", () => {
+  expect(changePath(7, null)).toBe("/purchase?type=CHANGE&sub=7");
+  expect(changePath(7, "vip")).toBe("/purchase?type=CHANGE&sub=7&code=vip");
 });

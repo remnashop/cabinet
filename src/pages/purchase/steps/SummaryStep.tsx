@@ -1,12 +1,22 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
-import { CreditCard, Star } from "lucide-react";
+import { CreditCard, RefreshCw, Square, SquareCheck, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { createCheckout, useQuoteQuery, type PaymentMethod, type Plan, type PlanAccess, type PurchaseType } from "@entities/plan/api";
+import {
+  createCheckout,
+  useQuoteQuery,
+  useRecurringTermsQuery,
+  type CheckoutInput,
+  type PaymentMethod,
+  type Plan,
+  type PlanAccess,
+  type PurchaseType,
+} from "@entities/plan/api";
 import { useShownLegalLocale } from "@entities/legal/api";
 import { LegalNotice } from "@entities/legal/LegalNotice";
 import { useMeQuery } from "@entities/session/api";
+import { useAutoRenewQuery } from "@entities/subscription/api";
 import { AwaitPaymentButton } from "@features/payment/AwaitPaymentButton";
 import { StarsInvoiceError, UnsafePaymentUrlError } from "@features/payment/start-payment";
 import { isValidEmail, methodLabel, typeNoticeKey } from "@features/purchase/wizard";
@@ -18,6 +28,7 @@ import { Card } from "@shared/ui/Card";
 import { InfoRow } from "@shared/ui/InfoRow";
 import { Input } from "@shared/ui/Input";
 import { FormError } from "@shared/ui/FormError";
+import { OptionRow } from "@shared/ui/OptionRow";
 import { Skeleton } from "@shared/ui/Skeleton";
 
 import { NoMethods } from "./MethodStep";
@@ -66,8 +77,12 @@ export function SummaryStep({
   const checkout = useMutation({
     mutationFn: createCheckout,
     onSuccess: async (result) => setAwaited(await onCreated(result)),
-    // an attempt may spend a one-time discount: the next total must come from a fresh quote
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["quote"] }),
+    // an attempt may spend a one-time discount: the next total must come from a fresh quote,
+    // and terms refused as changed must be shown again before a new tick
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["quote"] });
+      void queryClient.invalidateQueries({ queryKey: ["recurring-terms"] });
+    },
   });
   // null until the user types: the field follows me.email even if it loads after mount
   const email = (typedEmail ?? me.data?.email ?? "").trim();
@@ -76,6 +91,32 @@ export function SummaryStep({
   const amount = quote.data ? formatMoney(quote.data.final_price, quote.data.currency, locale) : null;
 
   const legal = useShownLegalLocale();
+
+  const selection: CheckoutInput = {
+    plan_id: plan.id,
+    duration_days: days,
+    currency: method.currency,
+    purchase_type: type,
+    ...(method.gateway_type && { gateway_type: method.gateway_type }),
+    ...(legal && { legal_locale: legal }),
+    ...(subId !== null && { target_subscription_id: subId }),
+    ...(access.plan_code && { plan_code: access.plan_code }),
+  };
+  const recurring = useRecurringTermsQuery(method.recurring_available ? selection : null);
+  const terms = recurring.data?.terms ?? null;
+  // a tick accepts only the terms it was given, not ones shown later; a box the shop starts ticked
+  // follows the terms shown until the customer unticks it
+  const [consentedTo, setConsentedTo] = useState<string | null>(null);
+  const [declined, setDeclined] = useState(false);
+  const consented = terms !== null && (consentedTo === terms.terms_id || (!!recurring.data?.prechecked && !declined));
+  const setConsent = (checked: boolean) => {
+    setDeclined(!checked);
+    setConsentedTo(checked && terms ? terms.terms_id : null);
+  };
+  const consentRequired = !!method.recurring_required && !!quote.data && Number(quote.data.final_price) > 0;
+  // paying by hand without a new consent: what happens to the auto-renewal already on
+  const current = useAutoRenewQuery(type !== "NEW" ? subId : null).data;
+  const keepsAutoRenew = !!current?.enabled && !current.customer_disabled && !consented && !method.recurring_required;
 
   // isPending only lands on the next render: two taps in one frame would create two orders
   const inFlight = useRef(false);
@@ -86,17 +127,11 @@ export function SummaryStep({
     setStopReason(null);
     checkout.mutate(
       {
-        plan_id: plan.id,
-        duration_days: days,
-        currency: method.currency,
-        purchase_type: type,
-        ...(method.gateway_type && { gateway_type: method.gateway_type }),
+        ...selection,
         ...(quote.data && { expected_price: quote.data.final_price }),
-        ...(legal && { legal_locale: legal }),
-        ...(subId !== null && { target_subscription_id: subId }),
-        ...(access.plan_code && { plan_code: access.plan_code }),
         ...(email && { customer_email: email }),
         ...(replacesOrderId !== null && { replaces_order_id: replacesOrderId }),
+        ...(consented && terms && { recurring_consent: true, recurring_terms_id: terms.terms_id }),
       },
       { onError: () => (inFlight.current = false) },
     );
@@ -114,7 +149,13 @@ export function SummaryStep({
 
   // isSuccess too: the page is leaving for the gateway, a second click would open a second order
   const canPay =
-    awaited === null && !!quote.data && !quote.isFetching && emailOk && !checkout.isPending && !checkout.isSuccess;
+    awaited === null &&
+    !!quote.data &&
+    !quote.isFetching &&
+    emailOk &&
+    (!consentRequired || consented) &&
+    !checkout.isPending &&
+    !checkout.isSuccess;
 
   // no method to pay with: only a free order goes through, which the quote has to show first
   if (!method.gateway_type && !quote.data && !quote.isError) return <Skeleton round className="h-64" />;
@@ -180,10 +221,36 @@ export function SummaryStep({
         </FormError>
       )}
       {stopReason && <FormError>{stopReason}</FormError>}
+      {terms && (
+        <Card round>
+          <div className="flex flex-col gap-3">
+            {/* a full-width switch, not a small box: what the purchase does next is the customer's call */}
+            <OptionRow round selected={consented} onClick={() => setConsent(!consented)}>
+              <span className="flex items-center gap-2.5 text-sm">
+                {consented ? (
+                  <SquareCheck className="size-4 shrink-0 text-primary" />
+                ) : (
+                  <Square className="size-4 shrink-0" />
+                )}
+                {t(consented ? "purchase.recurring.enabled" : "purchase.recurring.turnOn")}
+              </span>
+            </OptionRow>
+            <p className="px-1 text-xs text-foreground/80">{terms.summary}</p>
+            {consentRequired && !consented && (
+              <p className="px-1 text-xs text-warning">{t("purchase.recurring.required")}</p>
+            )}
+          </div>
+        </Card>
+      )}
       {/* what paying does to the subscription the order is for */}
       {type !== "NEW" && quote.data && (
         <p className="px-3 text-xs text-warning">
           {t(`purchase.typeNotice.${typeNoticeKey(type, quote.data)}`, { count: quote.data.change_credit_days })}
+        </p>
+      )}
+      {keepsAutoRenew && (
+        <p className="px-3 text-xs text-warning">
+          {t(type === "CHANGE" ? "purchase.recurring.planChange" : "purchase.recurring.preserved")}
         </p>
       )}
       <div className="flex flex-col gap-2">
@@ -196,7 +263,21 @@ export function SummaryStep({
               : t("purchase.pay", { amount: amount ?? "…" })}
           </Button>
         )}
-        <LegalNotice kinds={["OFFER"]} message="payNotice" />
+        <LegalNotice
+          kinds={["OFFER"]}
+          message="payNotice"
+          extra={
+            consented && terms
+              ? {
+                  key: "RECURRING_TERMS",
+                  link: t("purchase.recurring.termsLink"),
+                  title: t("purchase.recurring.termsTitle"),
+                  icon: RefreshCw,
+                  body: terms.text,
+                }
+              : null
+          }
+        />
       </div>
     </form>
   );

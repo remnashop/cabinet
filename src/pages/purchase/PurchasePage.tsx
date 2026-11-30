@@ -1,25 +1,27 @@
-import { Gift, House, Zap } from "lucide-react";
-import type { ReactNode } from "react";
+import { Gift, House, RefreshCw, Settings2, Zap } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { useCatalogQuery, type Plan } from "@entities/plan/api";
+import { useCatalogQuery, useRenewalCatalogQueries, type Plan } from "@entities/plan/api";
 import { PlanIcon } from "@entities/plan/PlanIcon";
 import { PlanDescription } from "@entities/plan/PlanDescription";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
-import { useSubscriptionsQuery } from "@entities/subscription/api";
-import { canBuyMore } from "@entities/subscription/lib";
+import { useSubscriptionsQuery, type OwnSubscription } from "@entities/subscription/api";
+import { canBuyMore, canRenew, isRunningPaid } from "@entities/subscription/lib";
 import { bestMonthlyRate, effectivePrice, minPrice } from "@features/purchase/savings";
-import { durationLabel, parseWizardParams } from "@features/purchase/wizard";
+import { changePath, durationLabel, LIMIT_REACHED, parseWizardParams, type RENEWAL_ASKED } from "@features/purchase/wizard";
 import { formatPrice } from "@shared/lib/format";
 import { buttonClass } from "@shared/ui/button-class";
 import { ButtonLink } from "@shared/ui/ButtonLink";
+import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 import { ErrorCard } from "@shared/ui/ErrorCard";
 import { PageEmpty } from "@shared/ui/PageEmpty";
 import { Ripple } from "@shared/ui/Ripple";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { PageHeader } from "@widgets/page-header/PageHeader";
 import { SupportButton } from "@widgets/support/SupportButton";
+import { SubscriptionCard } from "@widgets/subscription-cards/SubscriptionCard";
 import { useSupport } from "@widgets/support/use-support";
 
 import { PlanLimits } from "./PlanLimits";
@@ -43,8 +45,8 @@ function OldPrice({ price, percent, dimmed }: { price: string; percent: number |
   );
 }
 
-function PlanCard(props: { plan: Plan; currency: string; to?: string; current?: boolean }) {
-  const { plan, currency, to, current } = props;
+function PlanCard(props: { plan: Plan; currency: string; to?: string; state?: object; current?: boolean }) {
+  const { plan, currency, to, state, current } = props;
   const { t, i18n } = useTranslation();
   const price = minPrice(plan, currency);
   // no room for one more: the card and its badge muted
@@ -139,12 +141,14 @@ function PlanCard(props: { plan: Plan; currency: string; to?: string; current?: 
     );
   }
   return (
-    <Link to={to} className={`${frame} text-foreground`}>
+    <Link to={to} state={state} className={`${frame} text-foreground`}>
       {body}
       <Ripple />
     </Link>
   );
 }
+
+const renewPath = (sub: OwnSubscription) => `/purchase/${sub.plan_id}?type=RENEW&sub=${sub.id}`;
 
 export function PurchasePage() {
   const { t } = useTranslation();
@@ -154,6 +158,29 @@ export function PurchasePage() {
   const catalog = useCatalogQuery(access);
   const settings = useCabinetSettingsQuery();
   const subscriptions = useSubscriptionsQuery();
+  const owned = subscriptions.data?.items ?? [];
+  const atCap = settings.data !== undefined && !canBuyMore(settings.data.max_active_subscriptions, owned);
+  const running = type === "NEW" ? owned.filter(isRunningPaid) : [];
+  // each one's own renewal catalog, as on the home page: the open one misses a plan off sale or reached by a link.
+  // At the cap a purchase lists every paid one to renew; below it, only a running one is worth asking about; a change
+  // renews only its own
+  const renewChecked =
+    type !== "NEW" ? owned.filter((s) => s.id === subId) : atCap ? owned.filter((s) => !s.is_trial) : running;
+  const renewals = useRenewalCatalogQueries(renewChecked.map((s) => s.id));
+  const renewable = (sub: OwnSubscription) => canRenew(sub, renewals[renewChecked.indexOf(sub)]?.data?.items ?? []);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [buyAnother, setBuyAnother] = useState(
+    () => (location.state as typeof RENEWAL_ASKED | null)?.renewalAsked === true,
+  );
+  // a second subscription is more often a missed renewal than a wish; only what a renewal would accept counts,
+  // a plan closed to renewal has nothing to offer instead. Asked only while one more can be bought at all
+  const askRenewal =
+    !buyAnother &&
+    settings.data !== undefined &&
+    settings.data.payments_enabled &&
+    !atCap &&
+    running.some(renewable);
   const supportAvailable = useSupport().available;
 
   const title = type === "CHANGE" ? t("purchase.changeTitle") : t("purchase.catalog");
@@ -162,29 +189,58 @@ export function PurchasePage() {
   let body: ReactNode;
   if (catalog.isError && !catalog.data) body = <ErrorCard round error={catalog.error} onRetry={() => void catalog.refetch()} />;
   else if (change && subscriptions.isError && !subscriptions.data) body = <ErrorCard round error={subscriptions.error} onRetry={() => void subscriptions.refetch()} />;
-  else if (!catalog.data || (change && !subscriptions.data)) {
+  // a plan link's change may turn into a renewal: its renewal catalog decides, before anything shows
+  else if (!catalog.data || (change && (!subscriptions.data || (code && renewals.some((r) => r.isPending))))) {
     body = [0, 1, 2].map((i) => <Skeleton round key={i} className="h-[212px]" />);
   } else {
-    const max = settings.data?.max_active_subscriptions ?? null;
     // unknown until both load: don't flash the banner or block the cards meanwhile
-    const blocked =
-      type === "NEW" &&
-      settings.data !== undefined &&
-      subscriptions.data !== undefined &&
-      !canBuyMore(max, subscriptions.data.items);
+    const blocked = type === "NEW" && subscriptions.data !== undefined && atCap;
     // unknown while loading: the cards stay open, the checkout itself refuses
     const paymentsOff = settings.data?.payments_enabled === false;
     // a plan change lists the one the subscription is already on too, first, marked and not to pick
-    const currentPlanId =
-      change ? subscriptions.data?.items.find((s) => s.id === subId)?.plan_id : undefined;
+    const changing = change ? subscriptions.data?.items.find((s) => s.id === subId) : undefined;
+    const currentPlanId = changing?.plan_id;
     const plans = [...catalog.data.items].sort((a, b) => Number(b.id === currentPlanId) - Number(a.id === currentPlanId));
-    const query = type !== "NEW" ? `?type=${type}&sub=${subId}` : code ? `?code=${code}` : "";
-    // a plan link opens its plan's wizard straight away, once it's known there's room for one more
-    const linked = code && catalog.data.items.length === 1 ? catalog.data.items[0] : null;
+    const query = type !== "NEW" ? `?type=${type}&sub=${subId}${code ? `&code=${code}` : ""}` : code ? `?code=${code}` : "";
+    // a plan link opens its plan's wizard straight away, once it's known there's room for one more; at the cap it
+    // becomes a plan change, which shows the plan with the banner first
+    const linked = code && !change && catalog.data.items.length === 1 ? catalog.data.items[0] : null;
     if (linked && settings.data && subscriptions.data && !blocked && !paymentsOff) {
       return <Navigate to={`/purchase/${linked.id}${query}`} replace />;
     }
-    if (plans.every((p) => p.id === currentPlanId)) {
+    const paid = subscriptions.data?.items.filter((s) => !s.is_trial) ?? [];
+    // at the cap with one subscription, buying can only mean changing its plan (or renewing it): straight there
+    if (blocked && paid.length === 1) {
+      return <Navigate to={changePath(paid[0].id, code)} replace state={LIMIT_REACHED} />;
+    }
+    // the link's plan is the one the subscription is on: following it means renewing, where it renews at all
+    if (code && changing && plans.length === 1 && plans[0].id === currentPlanId && renewable(changing)) {
+      return <Navigate to={renewPath(changing)} replace />;
+    }
+    const limitReached = (location.state as typeof LIMIT_REACHED | null)?.limitReached === true;
+    if (blocked) {
+      body = (
+        <>
+          {paymentsOff ? <PaymentsOffBanner /> : <WarningBanner title={t("purchase.limitTitle")} hint={t("purchase.limitPickHint")} />}
+          {paid.map((sub) => (
+            <SubscriptionCard key={sub.id} sub={sub} compact>
+              <div className="grid grid-cols-2 gap-3">
+                {renewable(sub) && (
+                  <ButtonLink to={renewPath(sub)} variant="glass" size="md" className="w-full">
+                    <RefreshCw className="size-4" />
+                    {t("home.renew")}
+                  </ButtonLink>
+                )}
+                <ButtonLink to={changePath(sub.id, code)} variant="glassSolid" size="md" className="col-end-3 w-full">
+                  <Settings2 className="size-4" />
+                  {t("home.changePlan")}
+                </ButtonLink>
+              </div>
+            </SubscriptionCard>
+          ))}
+        </>
+      );
+    } else if (plans.every((p) => p.id === currentPlanId)) {
       body = (
         <PageEmpty
           warning
@@ -201,7 +257,22 @@ export function PurchasePage() {
       );
     } else body = (
       <>
-        {paymentsOff ? <PaymentsOffBanner /> : blocked && <WarningBanner title={t("purchase.limitTitle")} hint={t("purchase.limitHint")} />}
+        {paymentsOff ? (
+          <PaymentsOffBanner />
+        ) : (
+          limitReached &&
+          changing && (
+            // the current plan can't be picked here, so renewing it gets its own way out
+            <WarningBanner title={t("purchase.limitTitle")} hint={t("purchase.limitChangeHint")}>
+              {renewable(changing) && (
+                <ButtonLink to={renewPath(changing)} variant="glass" size="md" className="mt-2 self-start">
+                  <RefreshCw className="size-4" />
+                  {t("purchase.limitRenewInstead")}
+                </ButtonLink>
+              )}
+            </WarningBanner>
+          )
+        )}
         <div className="grid auto-rows-fr gap-5">
           {plans.map((plan) => (
             <PlanCard
@@ -209,7 +280,8 @@ export function PurchasePage() {
               plan={plan}
               currency={catalog.data.anchor_currency}
               current={plan.id === currentPlanId}
-              to={blocked || paymentsOff || plan.id === currentPlanId ? undefined : `/purchase/${plan.id}${query}`}
+              to={paymentsOff || plan.id === currentPlanId ? undefined : `/purchase/${plan.id}${query}`}
+              state={limitReached ? LIMIT_REACHED : undefined}
             />
           ))}
         </div>
@@ -222,6 +294,15 @@ export function PurchasePage() {
       {/* the catalog is the sidebar's "Buy"; a renewal or a plan change came from the home page and keeps its arrow */}
       <PageHeader title={title} backTo="/" navItem={type === "NEW"} />
       <div className="flex flex-col gap-5">{body}</div>
+      <ConfirmDialog
+        open={askRenewal}
+        title={t("purchase.renewInsteadTitle")}
+        text={t("purchase.renewInsteadHint")}
+        confirmLabel={t("purchase.renewInsteadConfirm")}
+        onConfirm={() => setBuyAnother(true)}
+        // the home page holds the renew buttons
+        onClose={() => void navigate("/")}
+      />
     </>
   );
 }

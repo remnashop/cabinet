@@ -5,7 +5,8 @@ import { formatGb } from "@shared/lib/format";
 import { LINK_CODE } from "@shared/lib/link-code";
 
 /** RENEW/CHANGE only make sense for a subscription; anything else is a plain purchase.
-    access: the renewed subscription for RENEW; a plan link's code (the bot's plan_<code>) for a new purchase. */
+    access: the renewed subscription for RENEW; a plan link's code (the bot's plan_<code>) for a new purchase or a
+    change (a customer at the subscription cap followed the link). */
 export function parseWizardParams(search: URLSearchParams): {
   type: PurchaseType;
   subId: number | null;
@@ -13,20 +14,26 @@ export function parseWizardParams(search: URLSearchParams): {
 } {
   const type = search.get("type");
   const subId = Number(search.get("sub"));
+  const code = search.get("code");
+  const plan_code = code && LINK_CODE.test(code) ? code : null;
   if ((type === "RENEW" || type === "CHANGE") && Number.isInteger(subId) && subId > 0) {
     return {
       type,
       subId,
       access: {
         ...PUBLIC_ACCESS,
+        plan_code: type === "CHANGE" ? plan_code : null,
         renew_subscription_id: type === "RENEW" ? subId : null,
         change_subscription_id: type === "CHANGE" ? subId : null,
       },
     };
   }
-  const code = search.get("code");
-  const plan_code = code && LINK_CODE.test(code) ? code : null;
   return { type: "NEW", subId: null, access: { ...PUBLIC_ACCESS, plan_code } };
+}
+
+/** The plan change of a subscription; a plan link's code goes along, so its plan is the one offered. */
+export function changePath(subId: number, code: string | null): string {
+  return `/purchase?type=CHANGE&sub=${subId}${code ? `&code=${code}` : ""}`;
 }
 
 /** Which "what happens to your subscription" text the summary shows, from what the quote credits: an unlimited
@@ -103,3 +110,10 @@ export function parseDaysParam(search: URLSearchParams): number | null {
   const days = raw ? Number(raw) : NaN;
   return Number.isInteger(days) && days >= 0 ? days : null;
 }
+
+/** Navigation state of a return to the catalog from the wizard: the customer already answered the renewal question. */
+export const RENEWAL_ASKED = { renewalAsked: true };
+
+/** Navigation state of a plan change opened by "buy" at the subscription cap: it says why, and the wizard keeps it
+    on the way back. */
+export const LIMIT_REACHED = { limitReached: true };

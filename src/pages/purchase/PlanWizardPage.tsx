@@ -1,14 +1,14 @@
 import { Settings2, ShoppingCart } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useCatalogQuery, usePaymentMethodsQuery, useQuoteQuery, type PaymentMethod, type Plan } from "@entities/plan/api";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery, useTrialQuery, type Trial } from "@entities/subscription/api";
 import { planTermsChanged } from "@entities/subscription/lib";
 import { startPayment } from "@features/payment/start-payment";
-import { freeOrderMethod, parseDaysParam, parseWizardParams } from "@features/purchase/wizard";
+import { freeOrderMethod, LIMIT_REACHED, parseDaysParam, parseWizardParams, RENEWAL_ASKED } from "@features/purchase/wizard";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { ErrorCard } from "@shared/ui/ErrorCard";
 import { PageEmpty } from "@shared/ui/PageEmpty";
@@ -43,6 +43,8 @@ function trialPlan(trial: Trial | undefined, planId: number): Plan | undefined {
 export function PlanWizardPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // came from a plan change opened at the cap: going back keeps its banner
+  const limitReached = (useLocation().state as typeof LIMIT_REACHED | null)?.limitReached === true;
   const planId = Number(useParams().planId);
   const [search] = useSearchParams();
   const { type, subId, access } = parseWizardParams(search);
@@ -62,7 +64,13 @@ export function PlanWizardPage() {
 
   // RENEW comes straight from the home card, and the catalog has nothing to renew into; a plan link's page
   // would send the user straight back here, so it leaves for the catalog
-  const exitTo = type === "RENEW" ? "/" : type === "CHANGE" ? `/purchase?type=CHANGE&sub=${subId}` : "/purchase";
+  // changePath's address, spelled out: a call here stops the React Compiler keeping onBack's memoization
+  const exitTo =
+    type === "RENEW"
+      ? "/"
+      : type === "CHANGE"
+        ? `/purchase?type=CHANGE&sub=${subId}${access.plan_code ? `&code=${access.plan_code}` : ""}`
+        : "/purchase";
   const catalogPlan = catalog.data?.items.find((p) => p.id === planId);
   const trialOffer = catalogPlan ? undefined : trialPlan(trial.data, planId);
   const plan = catalogPlan ?? trialOffer;
@@ -95,9 +103,10 @@ export function PlanWizardPage() {
   const step = (days === null ? 0 : Math.max(chosenStep === 1 && skipMethod ? 2 : chosenStep, firstStep)) as 0 | 1 | 2;
 
   const onBack = useCallback(() => {
-    if (step === firstStep) void navigate(isTrial ? "/" : exitTo, { replace: true });
-    else setStep(step === 2 && skipMethod ? 0 : ((step - 1) as 0 | 1));
-  }, [step, firstStep, isTrial, skipMethod, exitTo, navigate]);
+    if (step === firstStep) {
+      void navigate(isTrial ? "/" : exitTo, { replace: true, state: limitReached ? { ...RENEWAL_ASKED, ...LIMIT_REACHED } : RENEWAL_ASKED });
+    } else setStep(step === 2 && skipMethod ? 0 : ((step - 1) as 0 | 1));
+  }, [step, firstStep, isTrial, skipMethod, exitTo, limitReached, navigate]);
 
   // every step says what's going on (a purchase, a renewal, a change); the plan's name is on the card under it
   const title = plan ? t(`purchase.titles.${type}`) : t("pages.purchase");

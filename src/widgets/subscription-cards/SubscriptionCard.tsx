@@ -1,5 +1,5 @@
 import { ChevronRight, Clock, Gift, Smartphone, Zap, type LucideIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import type { ParseKeys } from "i18next";
 import { Link } from "react-router";
@@ -86,13 +86,15 @@ interface SubscriptionCardProps {
   noticeApart?: boolean;
   /** the card picked in a row, or the only one: its edge runs */
   selected?: boolean;
+  /** actions at the card's foot, under the pills */
+  children?: ReactNode;
 }
 
 /**
  * A subscription styled as a bank card; a strip at its foot says what's wrong, if anything. Its height is its
  * content's, so the strip never needs room carved out of a fixed shape.
  */
-export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart, selected }: SubscriptionCardProps) {
+export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart, selected, children }: SubscriptionCardProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   // fixed per mount: the day count needn't tick while the page is open
@@ -203,6 +205,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
               />
           )}
           </div>
+          {children}
         </div>
 
         {notice && !noticeApart && (

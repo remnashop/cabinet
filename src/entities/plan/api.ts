@@ -53,6 +53,20 @@ export interface PaymentMethod {
   requires_email: boolean;
   /** false: the shop sends its own email to the gateway, so the customer's isn't asked; absent on older backends */
   asks_email?: boolean;
+  /** YooKassa can save the method for auto-renewal; absent on older backends */
+  recurring_available?: boolean;
+  /** the shop sells this method only with auto-renewal: no payment without the customer's consent */
+  recurring_required?: boolean;
+}
+
+/** terms_id fingerprints exactly this text */
+export interface RecurringTerms {
+  terms_id: string;
+  summary: string;
+  text: string;
+  amount_limit: string;
+  currency: string;
+  duration_days: number;
 }
 
 /** What opens a plan the public catalog leaves out: a plan link's code, or the subscription being renewed.
@@ -99,6 +113,10 @@ export interface CheckoutInput {
   expected_price?: string;
   // the customer's earlier unpaid order this one replaces: canceled, so it holds neither a slot nor the discount
   replaces_order_id?: number;
+  // the customer ticked the auto-renewal box; without it no consent is recorded
+  recurring_consent?: boolean;
+  // the fingerprint of the terms the customer consented to
+  recurring_terms_id?: string;
 }
 
 export interface PromocodeActivation {
@@ -110,17 +128,28 @@ export interface PromocodeActivation {
   reward_addon_id: number | null;
 }
 
-/** With a plan link's code: just the plan it opens; with a subscription to renew: the plan it renews into. */
-export function useCatalogQuery(access: PlanAccess = PUBLIC_ACCESS) {
+function catalogQuery(access: PlanAccess) {
   const params = new URLSearchParams();
   if (access.plan_code) params.set("plan_code", access.plan_code);
   if (access.renew_subscription_id !== null) params.set("renew_subscription_id", String(access.renew_subscription_id));
   const query = params.size ? `?${params}` : "";
-  return useQuery({
+  return {
     // what the request sends: a change asks for the same catalog as a new purchase
     queryKey: ["catalog", access.plan_code, access.renew_subscription_id],
-    queryFn: ({ signal }) =>
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
       apiGet<{ items: Plan[]; total: number; anchor_currency: string }>(`/plans/catalog${query}`, signal),
+  };
+}
+
+/** With a plan link's code: just the plan it opens; with a subscription to renew: the plan it renews into. */
+export function useCatalogQuery(access: PlanAccess = PUBLIC_ACCESS) {
+  return useQuery(catalogQuery(access));
+}
+
+/** Each subscription's renewal catalog, on the same cache as useCatalogQuery. */
+export function useRenewalCatalogQueries(subscriptionIds: number[]) {
+  return useQueries({
+    queries: subscriptionIds.map((id) => catalogQuery({ ...PUBLIC_ACCESS, renew_subscription_id: id })),
   });
 }
 
@@ -154,6 +183,20 @@ export function useQuoteQueries(inputs: QuoteInput[]) {
 
 /** While payments are off: a Telegram message once they're back. */
 export const joinPaymentWaitlist = () => apiPost<null, object>("/checkout/waitlist", {});
+
+export function useRecurringTermsQuery(input: CheckoutInput | null) {
+  return useQuery({
+    queryKey: ["recurring-terms", input],
+    enabled: input !== null,
+    queryFn: ({ signal }) =>
+      // prechecked: the box starts ticked, the customer may untick it; absent on older backends
+      apiPost<{ terms: RecurringTerms | null; prechecked?: boolean }, CheckoutInput>(
+        "/checkout/recurring-terms",
+        input!,
+        signal,
+      ),
+  });
+}
 
 export function createCheckout(body: CheckoutInput) {
   return apiPost<{ order_id: number; confirmation_url: string | null }, CheckoutInput>("/checkout", body);

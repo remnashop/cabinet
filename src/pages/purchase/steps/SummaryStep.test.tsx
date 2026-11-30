@@ -20,7 +20,16 @@ const QUOTE = {
   final_price: "100",
   currency: "RUB",
 };
+const TERMS = {
+  terms_id: "a".repeat(64),
+  summary: "Charges up to 100 RUB every 30 days",
+  text: "Full renewal terms",
+  amount_limit: "100",
+  currency: "RUB",
+  duration_days: 30,
+};
 const fetchQuote = vi.hoisted(() => vi.fn());
+const fetchTerms = vi.hoisted(() => vi.fn());
 
 // vitest hoists these above the imports; the quote is a real query so invalidation can be observed
 vi.mock("@entities/plan/api", async () => {
@@ -28,8 +37,17 @@ vi.mock("@entities/plan/api", async () => {
   return {
     createCheckout: vi.fn(async () => ({ order_id: 1, confirmation_url: null })),
     useQuoteQuery: (input: object) => useQuery({ queryKey: ["quote", input], queryFn: fetchQuote }),
+    useRecurringTermsQuery: (input: object | null) =>
+      useQuery({ queryKey: ["recurring-terms", input], queryFn: fetchTerms, enabled: input !== null }),
   };
 });
+const autoRenew = vi.hoisted(() => ({ current: null as object | null, asked: [] as (number | null)[] }));
+vi.mock("@entities/subscription/api", () => ({
+  useAutoRenewQuery: (id: number | null) => {
+    autoRenew.asked.push(id);
+    return { data: id === null ? undefined : autoRenew.current };
+  },
+}));
 vi.mock("@entities/session/api", () => ({ useMeQuery: () => ({ data: { email: null } }) }));
 // the wait itself (polling, the result screen) is its own; here only how the summary hands over and takes back
 vi.mock("@features/payment/AwaitPaymentButton", () => ({
@@ -67,12 +85,14 @@ async function render(
   access: PlanAccess = { plan_code: null, renew_subscription_id: type === "RENEW" ? subId : null, change_subscription_id: null },
   replacesOrderId: number | null = null,
   asksEmail = true,
+  recurring: { recurring_available?: boolean; recurring_required?: boolean } = {},
 ) {
   const method: PaymentMethod = {
     gateway_type: "YOOKASSA",
     currency: "RUB",
     requires_email: requiresEmail,
     asks_email: asksEmail,
+    ...recurring,
   };
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   await act(async () => {
@@ -91,12 +111,15 @@ async function render(
   });
 }
 
-const payButton = () => [...container.querySelectorAll("button")].at(-1)!;
+// the first button under the form's last block: the legal links follow it
+const payButton = () => container.querySelector<HTMLButtonElement>("form > div:last-child button")!;
 const checkoutBody = () => vi.mocked(createCheckout).mock.calls[0][0];
 
 beforeEach(() => {
   vi.mocked(createCheckout).mockClear();
+  autoRenew.current = null;
   fetchQuote.mockReset().mockResolvedValue(QUOTE);
+  fetchTerms.mockReset().mockResolvedValue({ terms: TERMS });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -258,5 +281,99 @@ describe("SummaryStep", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await until(() => expect(payButton().disabled).toBe(false));
+  });
+});
+
+describe("SummaryStep auto-renewal", () => {
+  // the full-width switch: "Turn on auto-renewal" while off, "Auto-renewal on" while on
+  const consentToggle = () =>
+    [...container.querySelectorAll("button")].find((b) => /Turn on auto-renewal|Auto-renewal on/.test(b.textContent ?? ""))!;
+  const isOn = () => consentToggle().textContent!.includes("Auto-renewal on");
+
+  it("starts unchecked and sends consent only once it is ticked", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => consentToggle().click());
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).toMatchObject({ recurring_consent: true, recurring_terms_id: TERMS.terms_id });
+  });
+
+  it("pays without consent when the customer leaves it off", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody().recurring_terms_id).toBeUndefined();
+    expect(checkoutBody().recurring_consent).toBeUndefined();
+  });
+
+  it("names the terms beside the offer only while auto-renewal is on", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    expect(container.textContent).not.toContain("auto-renewal terms");
+    await act(async () => consentToggle().click());
+    await until(() => expect(container.textContent).toContain("auto-renewal terms"));
+  });
+
+  it("starts ticked when the shop says so, and sends nothing once the customer unticks it", async () => {
+    fetchTerms.mockResolvedValue({ terms: TERMS, prechecked: true });
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    await until(() => expect(isOn()).toBe(true));
+    await act(async () => consentToggle().click());
+    expect(isOn()).toBe(false);
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody().recurring_consent).toBeUndefined();
+  });
+
+  it("sends the shown terms when the shop's ticked box is left on", async () => {
+    fetchTerms.mockResolvedValue({ terms: TERMS, prechecked: true });
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).toMatchObject({ recurring_consent: true, recurring_terms_id: TERMS.terms_id });
+  });
+
+  it.each([
+    ["RENEW", "does not cancel auto-renewal"],
+    ["CHANGE", "turns off auto-renewal of the previous subscription"],
+  ] as const)("on %s says what happens to the auto-renewal already on", async (type, notice) => {
+    autoRenew.current = { enabled: true, customer_disabled: false };
+    await render(type, 9, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    expect(container.textContent).toContain(notice);
+    await act(async () => consentToggle().click());
+    expect(container.textContent).not.toContain(notice);
+    autoRenew.current = { enabled: false, customer_disabled: true };
+    await render(type, 9, false, undefined, undefined, null, true, { recurring_available: true });
+    await tick();
+    expect(container.textContent).not.toContain(notice);
+  });
+
+  it("asks nothing about auto-renewal for a new subscription", async () => {
+    autoRenew.asked.length = 0;
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    expect(autoRenew.asked.every((id) => id === null)).toBe(true);
+  });
+
+  it("keeps pay disabled for a recurring-only method until the customer consents", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, {
+      recurring_available: true,
+      recurring_required: true,
+    });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    await tick();
+    expect(payButton().disabled).toBe(true);
+    await act(async () => consentToggle().click());
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => consentToggle().click());
+    await until(() => expect(payButton().disabled).toBe(true));
   });
 });
