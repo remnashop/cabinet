@@ -1,4 +1,4 @@
-import type { ConnectApp, ConnectGuide, ConnectPlatform, ConnectStep, PlatformId } from "./api";
+import type { ConnectApp, ConnectButton, ConnectGuide, ConnectPlatform, ConnectStep, LocalizedText, PlatformId } from "./api";
 
 const SUBSCRIPTION_LINK_TOKEN = "{{SUBSCRIPTION_LINK}}";
 
@@ -17,6 +17,21 @@ export function splitSteps(steps: ConnectStep[]) {
   if (first === -1) return { app: steps, add: [], done: [] };
   const last = steps.findLastIndex(adds);
   return { app: steps.slice(0, first), add: steps.slice(first, last + 1), done: steps.slice(last + 1) };
+}
+
+export type ExternalButton = Extract<ConnectButton, { kind: "external" }>;
+
+/** The install step's store links: every external button before the subscription is added, else the first of any step. */
+export function installLinks(steps: ConnectStep[]): ExternalButton[] {
+  const external = (list: ConnectStep[]) =>
+    list.flatMap((step) => step.buttons).filter((b): b is ExternalButton => b.kind === "external");
+  const own = external(splitSteps(steps).app);
+  return own.length ? own : external(steps).slice(0, 1);
+}
+
+/** The text in this language, else English, else whichever the catalog has. */
+export function pickText(text: LocalizedText, language: string): string {
+  return text[language] ?? text.en ?? Object.values(text)[0] ?? "";
 }
 
 /**
