@@ -191,7 +191,11 @@
     "SUBSCRIPTION_NOT_FOUND": "Subscription not found",
     "USER_NOT_FOUND": "Account not found, please sign in again",
     "PURCHASE_SUPERSEDED": "This purchase is already in progress in another tab or on another device. Refresh the page",
-    "LAST_SIGN_IN_METHOD": "This is your only sign-in method — connect another one first"
+    "LAST_SIGN_IN_METHOD": "This is your only sign-in method — connect another one first",
+    "RECURRING_CONSENT_REQUIRED": "This payment method requires consent to auto-renewal.",
+    "RECURRING_PAYMENT_IN_PROGRESS": "An automatic renewal payment for this subscription is already in progress.",
+    "RECURRING_TERMS_CHANGED": "The auto-renewal terms changed. Review them and confirm again.",
+    "RECURRING_NOT_AVAILABLE": "Auto-renewal isn’t available for this subscription."
   },
   "connect": {
     "reissueCooldown": "You can reissue the connection link again in {{wait}}",
@@ -460,7 +464,16 @@
     "renewUnavailableHint": "Choose another plan for the subscription",
     "emptyHint": "The shop has no plans yet, check back later",
     "emptyChangeHint": "There is nothing to switch the subscription to right now",
-    "noMethodsHint": "No payment method is set up for this plan yet"
+    "noMethodsHint": "No payment method is set up for this plan yet",
+    "recurring": {
+      "termsLink": "auto-renewal terms",
+      "termsTitle": "Auto-renewal terms",
+      "turnOn": "Turn on auto-renewal",
+      "enabled": "Auto-renewal on",
+      "preserved": "A one-time payment does not cancel auto-renewal you turned on earlier. You can turn it off on the subscription card.",
+      "planChange": "Changing the plan turns off auto-renewal of the previous subscription. The new plan needs separate consent.",
+      "required": "This payment method works only with auto-renewal: turn it on to pay."
+    }
   },
   "payment": {
     "waitingButton": "Waiting for the payment…",
@@ -731,6 +744,7 @@
   "legal": {
     "loginNotice": "By continuing, you accept {{documents}}",
     "payNotice": "By paying, you accept {{documents}}",
+    "enableNotice": "By turning on auto-renewal, you accept {{documents}}",
     "and": " and ",
     "goBack": "Go back",
     "empty": "No documents published",
@@ -743,11 +757,61 @@
     "link": {
       "OFFER": "the Public offer",
       "USER_AGREEMENT": "the User agreement",
-      "PRIVACY_POLICY": "the Privacy policy"
+      "PRIVACY_POLICY": "the Privacy policy",
+      "RECURRING_TERMS": "the Auto-renewal terms"
     }
   },
   "units": {
     "gb": "GB",
     "mb": "MB"
+  },
+  "subscription": {
+    "autoRenew": {
+      "status": {
+        "on": "Auto-renewal is on",
+        "off": "Auto-renewal is off",
+        "paused": "Auto-renewal is paused",
+        "retrying": "Auto-payment failed",
+        "inFlight": "Auto-payment is processing"
+      },
+      "inFlightNote": "Waiting for the bank to confirm. Turning off auto-renewal won't cancel this payment, only the next ones.",
+      "reason": "Reason: {{reason}}.",
+      "reasons": {
+        "admin_closed": "the shop closed the pending payment",
+        "bank_declined": "the bank declined the payment",
+        "insufficient_funds": "insufficient funds on the card",
+        "issuer_unavailable": "the bank is temporarily unavailable",
+        "payment_method_unavailable": "the payment method is temporarily unavailable",
+        "provider_request_rejected": "the payment service refused the charge to the saved card",
+        "provider_rejected": "the payment service declined the payment",
+        "permission_revoked": "permission to charge was revoked in the payment service",
+        "payment_method_restricted": "the saved payment method is no longer valid",
+        "card_expired": "the card has expired",
+        "fraud_suspected": "the bank blocked the payment",
+        "price_changed": "the plan price exceeds the agreed limit",
+        "subscription_changed": "the subscription terms changed",
+        "consent_required": "the auto-renewal terms need to be accepted again",
+        "payment_status_unknown": "the previous payment's outcome is not known yet",
+        "pending_timeout": "the payment has been awaiting confirmation too long",
+        "retries_exhausted": "payment retries ran out",
+        "payment_method_not_saved": "the payment service did not save the payment method",
+        "renewal_window_expired": "the agreed retry period ended"
+      },
+      "nextPayment": "Next payment: {{when}}",
+      "retry": {
+        "declined": "The bank declined the charge: {{reason}}.",
+        "failed": "The charge failed: {{reason}}.",
+        "failedPlain": "The charge failed.",
+        "topUp": "Top up the card and we will try again on {{when}}.",
+        "again": "We will try again on {{when}}.",
+        "manual": "You don't have to wait: renew the subscription by hand."
+      },
+      "enable": "Turn on auto-renewal",
+      "disable": "Turn off auto-renewal",
+      "disableTitle": "Turn off auto-renewal?",
+      "disableText": "While auto-renewal is on, the subscription renews by itself — no need to watch the date, and a notice with the amount comes before each charge.\n\nWithout it, access ends on {{date}} unless you renew by hand.",
+      "keep": "Keep auto-renewal",
+      "disableAnyway": "Turn off anyway"
+    }
   }
 }

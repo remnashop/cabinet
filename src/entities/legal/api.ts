@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet, apiPost } from "@shared/api/http";
 import i18n from "@shared/i18n";
 
-export type LegalKind = "OFFER" | "USER_AGREEMENT" | "PRIVACY_POLICY";
+export type LegalKind = "OFFER" | "USER_AGREEMENT" | "PRIVACY_POLICY" | "RECURRING_TERMS";
 
 export interface LegalDocument {
   kind: LegalKind;
