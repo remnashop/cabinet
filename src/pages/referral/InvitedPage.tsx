@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { User, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -13,7 +14,7 @@ import { Skeleton } from "@shared/ui/Skeleton";
 import { PageHeader } from "@widgets/page-header/PageHeader";
 
 /** What one invitee has earned the customer, "+49 баллов · +3 дня"; none, a dash. */
-function earned(user: InvitedUser, t: ReturnType<typeof useTranslation>["t"], locale: string): string | null {
+function earned(user: InvitedUser, t: TFunction, locale: string): string | null {
   const parts: string[] = [];
   const points = user.reward_amounts.POINTS;
   const days = user.reward_amounts.EXTRA_DAYS;

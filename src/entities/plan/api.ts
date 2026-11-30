@@ -176,7 +176,12 @@ export function useRecurringTermsQuery(input: CheckoutInput | null) {
     queryKey: ["recurring-terms", input],
     enabled: input !== null,
     queryFn: ({ signal }) =>
-      apiPost<{ terms: RecurringTerms | null }, CheckoutInput>("/checkout/recurring-terms", input!, signal),
+      // prechecked: the box starts ticked, the customer may untick it; absent on older backends
+      apiPost<{ terms: RecurringTerms | null; prechecked?: boolean }, CheckoutInput>(
+        "/checkout/recurring-terms",
+        input!,
+        signal,
+      ),
   });
 }
 

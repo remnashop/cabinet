@@ -347,7 +347,7 @@ export function SubscriptionPage() {
           {/* a phone's browser, once per browser */}
           <InstallPromptCard />
           <div className="mt-5">
-            <AutoRenewCard key={selected.id} subscriptionId={selected.id} />
+            <AutoRenewCard key={selected.id} subscriptionId={selected.id} expiresAt={selected.expire_at} />
           </div>
           <div className="mt-5 lg:flex lg:flex-1 lg:flex-col lg:*:flex-1">
             <DevicesCard key={selected.id} subscription={selected} canConnect={!cutOff} />

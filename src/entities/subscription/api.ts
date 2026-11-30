@@ -163,9 +163,11 @@ export interface AutoRenewState {
 
 const autoRenewKey = (subscriptionId: number) => ["auto-renew", subscriptionId];
 
-export function useAutoRenewQuery(subscriptionId: number) {
+/** null: no subscription to ask about, nothing is fetched */
+export function useAutoRenewQuery(subscriptionId: number | null) {
   return useQuery({
-    queryKey: autoRenewKey(subscriptionId),
+    queryKey: autoRenewKey(subscriptionId ?? 0),
+    enabled: subscriptionId !== null,
     queryFn: ({ signal }) =>
       apiGet<AutoRenewState>(`/subscriptions/me/${subscriptionId}/auto-renew`, signal),
   });

@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import Markdown from "react-markdown";
 
 import { Modal } from "@shared/ui/Modal";
@@ -15,11 +16,18 @@ export function LegalDocumentDialog({
   document,
   onClose,
 }: {
-  document: { title: string; body: string } | null;
+  /** icon: the header's circle, for a document that has one of its own */
+  document: { title: string; body: string; icon?: LucideIcon } | null;
   onClose: () => void;
 }) {
   return (
-    <Modal fullScreen open={document !== null} onClose={onClose} title={document?.title ?? ""}>
+    <Modal
+      fullScreen
+      open={document !== null}
+      onClose={onClose}
+      title={document?.title ?? ""}
+      icon={document?.icon}
+    >
       {document && <LegalMarkdown>{document.body}</LegalMarkdown>}
     </Modal>
   );

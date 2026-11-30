@@ -23,6 +23,7 @@ vi.mock("@entities/subscription/api", () => ({
   useAutoRenewQuery: () => ({ data: state.current }),
   useSetAutoRenew: () => ({ mutate, isPending: false, error: null }),
 }));
+vi.mock("@entities/legal/api", () => ({ useLegalDocumentsQuery: () => ({ data: { items: [] } }) }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -70,29 +71,57 @@ afterEach(() => {
 describe("AutoRenewCard", () => {
   it("shows nothing for a subscription without auto-renewal", async () => {
     state.current = base({});
-    await act(async () => root.render(<AutoRenewCard subscriptionId={7} />));
+    await act(async () => root.render(<AutoRenewCard subscriptionId={7} expiresAt="2026-12-19T10:00:00Z" />));
     expect(container.textContent).toBe("");
   });
 
-  it("disables auto-renewal after the customer confirms", async () => {
+  it("asks to keep auto-renewal before turning it off", async () => {
     state.current = base({ enabled: true, can_disable: true, accepted_terms: TERMS });
-    await act(async () => root.render(<AutoRenewCard subscriptionId={7} />));
-    await act(async () => button("Disable auto-renewal").click());
-    await until(() => expect(button("Disable")).toBeTruthy());
-    const confirm = [...document.body.querySelectorAll("button")].filter((b) =>
-      b.textContent?.includes("Disable"),
-    );
-    await act(async () => confirm.at(-1)!.click());
+    await act(async () => root.render(<AutoRenewCard subscriptionId={7} expiresAt="2026-12-19T10:00:00Z" />));
+    await act(async () => button("Turn off auto-renewal").click());
+    await until(() => expect(document.body.textContent).toContain("access ends on"));
+    expect(mutate).not.toHaveBeenCalled();
+    await act(async () => button("Keep auto-renewal").click());
+    expect(mutate).not.toHaveBeenCalled();
+    await act(async () => button("Turn off auto-renewal").click());
+    await until(() => expect(button("Turn off anyway")).toBeTruthy());
+    await act(async () => button("Turn off anyway").click());
     expect(mutate).toHaveBeenCalledWith({ enabled: false }, expect.anything());
   });
 
-  it("enables auto-renewal only with the terms it showed", async () => {
+  it("enables auto-renewal with the terms it showed, named beside the button", async () => {
     state.current = base({ available: true, terms: TERMS });
-    await act(async () => root.render(<AutoRenewCard subscriptionId={7} />));
+    await act(async () => root.render(<AutoRenewCard subscriptionId={7} expiresAt="2026-12-19T10:00:00Z" />));
     expect(container.textContent).toContain(TERMS.summary);
-    await act(async () => button("Enable auto-renewal").click());
+    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+    await act(async () => button("auto-renewal terms").click());
     await until(() => expect(document.body.textContent).toContain(TERMS.text));
-    await act(async () => button("I agree, enable").click());
-    expect(mutate).toHaveBeenCalledWith({ enabled: true, terms_id: TERMS.terms_id }, expect.anything());
+    await act(async () => button("Turn on auto-renewal").click());
+    expect(mutate).toHaveBeenCalledWith({ enabled: true, terms_id: TERMS.terms_id });
+  });
+
+  it("says a failed charge will be retried and can be paid by hand meanwhile", async () => {
+    state.current = base({
+      enabled: true,
+      retrying: true,
+      can_disable: true,
+      last_error: "insufficient_funds",
+      next_payment_at: "2026-11-29T14:54:00Z",
+    });
+    await act(async () => root.render(<AutoRenewCard subscriptionId={7} expiresAt="2026-12-19T10:00:00Z" />));
+    expect(container.textContent).toContain("Auto-payment failed");
+    expect(container.textContent).toContain("The bank declined the charge: insufficient funds on the card.");
+    expect(container.textContent).toContain("Top up the card and we will try again on");
+    expect(container.textContent).toContain("renew the subscription by hand");
+    expect(container.textContent).not.toContain("Reason:");
+  });
+
+  it("says why auto-renewal is paused when the reason means something to the customer", async () => {
+    state.current = base({ enabled: true, paused: true, can_disable: true, last_error: "insufficient_funds" });
+    await act(async () => root.render(<AutoRenewCard subscriptionId={7} expiresAt="2026-12-19T10:00:00Z" />));
+    expect(container.textContent).toContain("Reason: insufficient funds on the card.");
+    state.current = base({ enabled: true, paused: true, can_disable: true, last_error: "shop_changed" });
+    await act(async () => root.render(<AutoRenewCard subscriptionId={7} expiresAt="2026-12-19T10:00:00Z" />));
+    expect(container.textContent).not.toContain("Reason:");
   });
 });
