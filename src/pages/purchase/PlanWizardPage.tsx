@@ -64,7 +64,13 @@ export function PlanWizardPage() {
 
   // RENEW comes straight from the home card, and the catalog has nothing to renew into; a plan link's page
   // would send the user straight back here, so it leaves for the catalog
-  const exitTo = type === "RENEW" ? "/" : type === "CHANGE" ? `/purchase?type=CHANGE&sub=${subId}` : "/purchase";
+  // changePath's address, spelled out: a call here stops the React Compiler keeping onBack's memoization
+  const exitTo =
+    type === "RENEW"
+      ? "/"
+      : type === "CHANGE"
+        ? `/purchase?type=CHANGE&sub=${subId}${access.plan_code ? `&code=${access.plan_code}` : ""}`
+        : "/purchase";
   const catalogPlan = catalog.data?.items.find((p) => p.id === planId);
   const trialOffer = catalogPlan ? undefined : trialPlan(trial.data, planId);
   const plan = catalogPlan ?? trialOffer;

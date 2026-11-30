@@ -10,7 +10,7 @@ import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery, type OwnSubscription } from "@entities/subscription/api";
 import { canBuyMore, canRenew, isRunningPaid } from "@entities/subscription/lib";
 import { bestMonthlyRate, effectivePrice, minPrice } from "@features/purchase/savings";
-import { durationLabel, LIMIT_REACHED, parseWizardParams, type RENEWAL_ASKED } from "@features/purchase/wizard";
+import { changePath, durationLabel, LIMIT_REACHED, parseWizardParams, type RENEWAL_ASKED } from "@features/purchase/wizard";
 import { formatPrice } from "@shared/lib/format";
 import { buttonClass } from "@shared/ui/button-class";
 import { ButtonLink } from "@shared/ui/ButtonLink";
@@ -189,7 +189,8 @@ export function PurchasePage() {
   let body: ReactNode;
   if (catalog.isError && !catalog.data) body = <ErrorCard round error={catalog.error} onRetry={() => void catalog.refetch()} />;
   else if (change && subscriptions.isError && !subscriptions.data) body = <ErrorCard round error={subscriptions.error} onRetry={() => void subscriptions.refetch()} />;
-  else if (!catalog.data || (change && !subscriptions.data)) {
+  // a plan link's change may turn into a renewal: its renewal catalog decides, before anything shows
+  else if (!catalog.data || (change && (!subscriptions.data || (code && renewals.some((r) => r.isPending))))) {
     body = [0, 1, 2].map((i) => <Skeleton round key={i} className="h-[212px]" />);
   } else {
     // unknown until both load: don't flash the banner or block the cards meanwhile
@@ -200,16 +201,21 @@ export function PurchasePage() {
     const changing = change ? subscriptions.data?.items.find((s) => s.id === subId) : undefined;
     const currentPlanId = changing?.plan_id;
     const plans = [...catalog.data.items].sort((a, b) => Number(b.id === currentPlanId) - Number(a.id === currentPlanId));
-    const query = type !== "NEW" ? `?type=${type}&sub=${subId}` : code ? `?code=${code}` : "";
-    // a plan link opens its plan's wizard straight away, once it's known there's room for one more
-    const linked = code && catalog.data.items.length === 1 ? catalog.data.items[0] : null;
+    const query = type !== "NEW" ? `?type=${type}&sub=${subId}${code ? `&code=${code}` : ""}` : code ? `?code=${code}` : "";
+    // a plan link opens its plan's wizard straight away, once it's known there's room for one more; at the cap it
+    // becomes a plan change, which shows the plan with the banner first
+    const linked = code && !change && catalog.data.items.length === 1 ? catalog.data.items[0] : null;
     if (linked && settings.data && subscriptions.data && !blocked && !paymentsOff) {
       return <Navigate to={`/purchase/${linked.id}${query}`} replace />;
     }
     const paid = subscriptions.data?.items.filter((s) => !s.is_trial) ?? [];
     // at the cap with one subscription, buying can only mean changing its plan (or renewing it): straight there
     if (blocked && paid.length === 1) {
-      return <Navigate to={`/purchase?type=CHANGE&sub=${paid[0].id}`} replace state={LIMIT_REACHED} />;
+      return <Navigate to={changePath(paid[0].id, code)} replace state={LIMIT_REACHED} />;
+    }
+    // the link's plan is the one the subscription is on: following it means renewing, where it renews at all
+    if (code && changing && plans.length === 1 && plans[0].id === currentPlanId && renewable(changing)) {
+      return <Navigate to={renewPath(changing)} replace />;
     }
     const limitReached = (location.state as typeof LIMIT_REACHED | null)?.limitReached === true;
     if (blocked) {
@@ -225,7 +231,7 @@ export function PurchasePage() {
                     {t("home.renew")}
                   </ButtonLink>
                 )}
-                <ButtonLink to={`/purchase?type=CHANGE&sub=${sub.id}`} variant="glassSolid" size="md" className="col-end-3 w-full">
+                <ButtonLink to={changePath(sub.id, code)} variant="glassSolid" size="md" className="col-end-3 w-full">
                   <Settings2 className="size-4" />
                   {t("home.changePlan")}
                 </ButtonLink>
