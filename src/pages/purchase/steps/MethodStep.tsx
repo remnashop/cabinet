@@ -9,8 +9,8 @@ import {
   type PlanAccess,
   type Quote,
 } from "@entities/plan/api";
-import { GATEWAY_LOGOS } from "@entities/plan/gateway-logos";
-import { methodLabel } from "@features/purchase/wizard";
+import { paymentLogo } from "@entities/plan/gateway-logos";
+import { methodKey, methodLabel } from "@features/purchase/wizard";
 import { formatMoney } from "@shared/lib/format";
 import { AlertMark } from "@shared/ui/AlertMark";
 import { ButtonLink } from "@shared/ui/ButtonLink";
@@ -78,18 +78,19 @@ export function MethodStep({
       </h2>
       {methods.data.items.map((m) => {
         const price = prices.find((p) => p.currency === m.currency);
+        const logo = paymentLogo(m.gateway_type, m.method);
         return (
           <OptionRow
             round
-            key={`${m.gateway_type}-${m.currency}`}
+            key={methodKey(m)}
             disabled={!price}
             onClick={() => onSelect(m)}
             aside={price ? <MethodPrice price={price} quote={quoteIn(price.currency)} /> : t("purchase.noPrice")}
           >
             <span className="flex min-w-0 items-center gap-3">
-              {GATEWAY_LOGOS[m.gateway_type] ? (
+              {logo ? (
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/[0.06]">
-                  <img src={GATEWAY_LOGOS[m.gateway_type]} alt="" draggable={false} className="size-[22px] object-contain" />
+                  <img src={logo} alt="" draggable={false} className="size-[22px] object-contain" />
                 </span>
               ) : (
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">

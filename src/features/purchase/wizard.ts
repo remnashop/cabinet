@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 
-import { PUBLIC_ACCESS, type PaymentMethod, type Plan, type PlanAccess, type PurchaseType, type Quote } from "@entities/plan/api";
+import { PUBLIC_ACCESS, type PaymentMethod, type PaymentMethodKind, type Plan, type PlanAccess, type PurchaseType, type Quote } from "@entities/plan/api";
 import { formatGb } from "@shared/lib/format";
 import { LINK_CODE } from "@shared/lib/link-code";
 
@@ -102,6 +102,16 @@ export function gatewayLabel(type: string | null, t: TFunction): string {
 /** What the shop calls a checkout method; the gateway's own name on an older backend. */
 export function methodLabel(method: PaymentMethod, t: TFunction): string {
   return method.name || gatewayLabel(method.gateway_type, t);
+}
+
+/** A checkout row's identity: one gateway may come as several rows, one per method. */
+export function methodKey(method: PaymentMethod): string {
+  return `${method.gateway_type}-${method.method ?? ""}-${method.currency}`;
+}
+
+/** How an order was paid: its method when known, otherwise its gateway. */
+export function paidWithLabel(tx: { gateway_type: string | null; payment_method?: PaymentMethodKind | null }, t: TFunction): string {
+  return tx.payment_method ? t(`paymentMethods.${tx.payment_method}`) : gatewayLabel(tx.gateway_type, t);
 }
 
 /** ?days= of "buy again": 0 is unlimited, so a missing or broken value is null, never 0. */
