@@ -104,6 +104,16 @@ describe("PaymentsPage infinite list", () => {
   });
 });
 
+it("names the method an order was paid with", async () => {
+  const page = base.data.pages[0]!;
+  const items = [{ ...page.items[0], payment_method: "SBP" }];
+  query.current = { ...base, data: { pages: [{ ...page, items }] }, isFetchNextPageError: false };
+  const { container, unmount } = await render();
+  expect(container.textContent).toContain("СБП");
+  expect(container.textContent).not.toContain("YooKassa");
+  await unmount();
+});
+
 describe("PaymentsPage link", () => {
   it("opens the linked payment and drops the param", async () => {
     query.current = { ...base, isFetchNextPageError: false };

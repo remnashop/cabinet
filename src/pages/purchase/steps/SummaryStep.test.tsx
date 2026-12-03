@@ -85,7 +85,7 @@ async function render(
   access: PlanAccess = { plan_code: null, renew_subscription_id: type === "RENEW" ? subId : null, change_subscription_id: null },
   replacesOrderId: number | null = null,
   asksEmail = true,
-  recurring: { recurring_available?: boolean; recurring_required?: boolean } = {},
+  recurring: Partial<PaymentMethod> = {},
 ) {
   const method: PaymentMethod = {
     gateway_type: "YOOKASSA",
@@ -163,6 +163,22 @@ describe("SummaryStep", () => {
     await act(async () => payButton().click());
     await until(() => expect(createCheckout).toHaveBeenCalled());
     expect(checkoutBody()).toMatchObject({ expected_price: "100" });
+  });
+
+  it("sends the chosen row's method", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, { method: "SBP" });
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).toMatchObject({ gateway_type: "YOOKASSA", payment_method: "SBP" });
+  });
+
+  it("sends no method for a row without one", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, { method: null });
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).not.toHaveProperty("payment_method");
   });
 
   it("replaces the order an earlier pay created", async () => {

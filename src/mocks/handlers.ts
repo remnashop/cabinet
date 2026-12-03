@@ -387,6 +387,7 @@ const historyTransactions = Array.from({ length: 25 }, (_, i) => {
     currency: stars ? "XTR" : "RUB",
     purchase_type: ["NEW", "RENEW", "CHANGE"][i % 3],
     gateway_type: GATEWAYS[i % 3],
+    payment_method: GATEWAYS[i % 3] === "YOOKASSA" ? "SBP" : null,
     plan_name: ["Премиум", "Базовый", "Безлимит"][i % 3],
     duration_days: [30, 90, 365][i % 3],
     created_at: i === 24 ? null : daysFromNow(-i * 6 - 1),
@@ -402,6 +403,7 @@ interface MockOrder {
     currency: string;
     purchase_type: string;
     gateway_type: string;
+    payment_method?: string;
     target_subscription_id?: number;
   };
 }
@@ -752,14 +754,16 @@ export const handlers = [
       unauthorized(request) ??
       HttpResponse.json({
         items: [
-          {
+          ...(["SBP", "BANK_CARD"] as const).map((method) => ({
             gateway_type: "YOOKASSA",
             currency: "RUB",
+            method,
+            name: method === "SBP" ? "СБП" : "Банковская карта",
             requires_email: true,
             asks_email: true,
             recurring_available: true,
             recurring_required: false,
-          },
+          })),
           { gateway_type: "ROBOKASSA", currency: "RUB", requires_email: false, asks_email: true },
           {
             gateway_type: "TELEGRAM_STARS",
@@ -958,6 +962,7 @@ export const handlers = [
       currency: order.body.currency,
       purchase_type: order.body.purchase_type,
       gateway_type: order.body.gateway_type,
+      payment_method: order.body.payment_method ?? null,
       plan_name: plan?.name ?? "",
       duration_days: order.body.duration_days,
       created_at: new Date().toISOString(),
