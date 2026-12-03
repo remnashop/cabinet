@@ -98,6 +98,7 @@ export function SummaryStep({
     currency: method.currency,
     purchase_type: type,
     ...(method.gateway_type && { gateway_type: method.gateway_type }),
+    ...(method.method && { payment_method: method.method }),
     ...(legal && { legal_locale: legal }),
     ...(subId !== null && { target_subscription_id: subId }),
     ...(access.plan_code && { plan_code: access.plan_code }),

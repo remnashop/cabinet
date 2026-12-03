@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 
-import type { DiscountSource, PurchaseType } from "@entities/plan/api";
+import type { DiscountSource, PaymentMethodKind, PurchaseType } from "@entities/plan/api";
 import { apiGet } from "@shared/api/http";
 
 export interface Transaction {
@@ -18,6 +18,8 @@ export interface Transaction {
   purchase_type: PurchaseType;
   // null: a free order, paid through no gateway
   gateway_type: string | null;
+  // the method chosen at checkout or paid with on the gateway's page; absent on older backends
+  payment_method?: PaymentMethodKind | null;
   plan_name: string;
   // absent on older backends
   plan_icon_emoji_id?: string | null;

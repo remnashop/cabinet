@@ -667,6 +667,14 @@
       "step2": "Choose “Add to Home screen” or “Install app”, then confirm"
     }
   },
+  "paymentMethods": {
+    "SBP": "SBP",
+    "BANK_CARD": "Bank card",
+    "SBERPAY": "SberPay",
+    "TPAY": "T-Pay",
+    "ALFA_PAY": "Alfa Pay",
+    "YOO_MONEY": "YooMoney"
+  },
   "gateways": {
     "TELEGRAM_STARS": "Telegram Stars",
     "YOOKASSA": "YooKassa",

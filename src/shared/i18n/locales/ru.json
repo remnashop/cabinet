@@ -721,6 +721,14 @@
       "step2": "Выберите «Добавить на главный экран» или «Установить приложение» и подтвердите"
     }
   },
+  "paymentMethods": {
+    "SBP": "СБП",
+    "BANK_CARD": "Банковская карта",
+    "SBERPAY": "SberPay",
+    "TPAY": "T-Pay",
+    "ALFA_PAY": "Alfa Pay",
+    "YOO_MONEY": "ЮMoney"
+  },
   "gateways": {
     "TELEGRAM_STARS": "Telegram Stars",
     "YOOKASSA": "YooKassa",

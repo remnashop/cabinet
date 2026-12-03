@@ -1,10 +1,10 @@
 import { CalendarDays, CreditCard, Package, Percent, Receipt } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { GATEWAY_LOGOS } from "@entities/plan/gateway-logos";
+import { paymentLogo } from "@entities/plan/gateway-logos";
 import { PlanIcon } from "@entities/plan/PlanIcon";
 import type { Transaction } from "@entities/transaction/api";
-import { durationLabel, gatewayLabel } from "@features/purchase/wizard";
+import { durationLabel, paidWithLabel } from "@features/purchase/wizard";
 import { formatDateTime, formatMoney } from "@shared/lib/format";
 import { Badge } from "@shared/ui/Badge";
 import { Modal } from "@shared/ui/Modal";
@@ -64,10 +64,10 @@ export function PaymentDetailsDialog({ transaction, onClose }: { transaction: Tr
               label={t("payments.method")}
               value={
                 <>
-                  {tx.gateway_type && GATEWAY_LOGOS[tx.gateway_type] && (
-                    <img src={GATEWAY_LOGOS[tx.gateway_type]} alt="" draggable={false} className="size-4 shrink-0 object-contain" />
+                  {paymentLogo(tx.gateway_type, tx.payment_method) && (
+                    <img src={paymentLogo(tx.gateway_type, tx.payment_method)} alt="" draggable={false} className="size-4 shrink-0 object-contain" />
                   )}
-                  <span className="truncate">{gatewayLabel(tx.gateway_type, t)}</span>
+                  <span className="truncate">{paidWithLabel(tx, t)}</span>
                 </>
               }
             />

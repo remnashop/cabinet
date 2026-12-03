@@ -45,9 +45,14 @@ export interface Plan {
   icon_emoji_fallback?: string | null;
 }
 
+/** A YooKassa payment method the customer goes straight to; null on a row: the gateway's own page. */
+export type PaymentMethodKind = "SBP" | "BANK_CARD" | "SBERPAY" | "TPAY" | "ALFA_PAY" | "YOO_MONEY";
+
 export interface PaymentMethod {
   gateway_type: string;
   currency: string;
+  /** one gateway may come as several rows, one per method; absent on older backends */
+  method?: PaymentMethodKind | null;
   /** gateway-name from the shop's translations in the customer's language; absent on older backends */
   name?: string;
   requires_email: boolean;
@@ -105,6 +110,8 @@ export interface CheckoutInput {
   purchase_type: PurchaseType;
   // omitted only for an order that costs nothing: the backend records it without a gateway
   gateway_type?: string;
+  // the chosen row's method; omitted: the gateway's own page
+  payment_method?: PaymentMethodKind;
   target_subscription_id?: number;
   plan_code?: string;
   customer_email?: string;
@@ -157,7 +164,7 @@ export function useRenewalCatalogQueries(subscriptionIds: number[]) {
 export function usePaymentMethodsQuery() {
   return useQuery({
     queryKey: ["payment-methods"],
-    queryFn: ({ signal }) => apiGet<{ items: PaymentMethod[] }>("/checkout/methods", signal),
+    queryFn: ({ signal }) => apiGet<{ items: PaymentMethod[] }>("/checkout/methods?split_methods=true", signal),
     select: (data) =>
       isMiniApp() ? data : { items: data.items.filter((m) => m.gateway_type !== "TELEGRAM_STARS") },
   });

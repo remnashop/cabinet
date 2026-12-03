@@ -7,7 +7,9 @@ import {
   durationUnit,
   freeOrderMethod,
   gatewayLabel,
+  methodKey,
   methodLabel,
+  paidWithLabel,
   isValidEmail,
   parseDaysParam,
   changePath,
@@ -80,6 +82,19 @@ it("names a method as the shop does, its gateway on an older backend", () => {
   expect(methodLabel({ ...method, name: "Карта / СБП" }, t)).toBe("Карта / СБП");
   expect(methodLabel(method, t)).toBe("YooKassa");
   expect(methodLabel(freeOrderMethod("RUB"), t)).toBe(t("gateways.free"));
+});
+
+it("keeps two methods of one gateway apart", () => {
+  const row = { gateway_type: "YOOKASSA", currency: "RUB", requires_email: false };
+  expect(methodKey({ ...row, method: "SBP" })).not.toBe(methodKey({ ...row, method: "BANK_CARD" }));
+  expect(methodKey({ ...row, method: null })).toBe(methodKey(row));
+});
+
+it("names how an order was paid: its method, else its gateway", () => {
+  const t = i18n.getFixedT("ru");
+  expect(paidWithLabel({ gateway_type: "YOOKASSA", payment_method: "SBP" }, t)).toBe("СБП");
+  expect(paidWithLabel({ gateway_type: "YOOKASSA", payment_method: null }, t)).toBe("YooKassa");
+  expect(paidWithLabel({ gateway_type: null }, t)).toBe(t("gateways.free"));
 });
 
 it("retryPath reopens the same plan and duration, a renewal or change for its subscription", () => {
