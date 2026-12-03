@@ -1,6 +1,6 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import { PurchasePage } from "./PurchasePage";
@@ -135,5 +135,31 @@ describe("PurchasePage at the subscription cap", () => {
     expect(where()).toBe("/purchase?type=CHANGE&sub=5&code=vip");
     state.renewPlans = [9, 3];
     await unmount();
+  });
+});
+
+describe("PurchasePage while fading out", () => {
+  it("doesn't pull the customer back to the plan change on leaving", async () => {
+    state.max = 1;
+    state.subs = [sub(5, 9)];
+    state.plans = [9, 3];
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    // the app shell keeps the outgoing page mounted, reading the new location, until its fade ends
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/purchase"]}>
+          <PurchasePage />
+          <Link to="/profile" id="leave" />
+          <Where />
+        </MemoryRouter>,
+      ),
+    );
+    const where = () => container.querySelector("[data-testid=where]")?.textContent;
+    expect(where()).toBe("/purchase?type=CHANGE&sub=5");
+    await act(async () => container.querySelector<HTMLElement>("#leave")?.click());
+    expect(where()).toBe("/profile");
+    await act(async () => root.unmount());
   });
 });
