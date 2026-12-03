@@ -1,7 +1,7 @@
 import { Gift, House, RefreshCw, Settings2, Zap } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, matchPath, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { useCatalogQuery, useRenewalCatalogQueries, type Plan } from "@entities/plan/api";
 import { PlanIcon } from "@entities/plan/PlanIcon";
@@ -205,16 +205,18 @@ export function PurchasePage() {
     // a plan link opens its plan's wizard straight away, once it's known there's room for one more; at the cap it
     // becomes a plan change, which shows the plan with the banner first
     const linked = code && !change && catalog.data.items.length === 1 ? catalog.data.items[0] : null;
-    if (linked && settings.data && subscriptions.data && !blocked && !paymentsOff) {
+    // the app shell keeps this page while it fades out, reading the next page's URL: no redirects from there
+    const here = matchPath("/purchase", location.pathname) !== null;
+    if (here && linked && settings.data && subscriptions.data && !blocked && !paymentsOff) {
       return <Navigate to={`/purchase/${linked.id}${query}`} replace />;
     }
     const paid = subscriptions.data?.items.filter((s) => !s.is_trial) ?? [];
     // at the cap with one subscription, buying can only mean changing its plan (or renewing it): straight there
-    if (blocked && paid.length === 1) {
+    if (here && blocked && paid.length === 1) {
       return <Navigate to={changePath(paid[0].id, code)} replace state={LIMIT_REACHED} />;
     }
     // the link's plan is the one the subscription is on: following it means renewing, where it renews at all
-    if (code && changing && plans.length === 1 && plans[0].id === currentPlanId && renewable(changing)) {
+    if (here && code && changing && plans.length === 1 && plans[0].id === currentPlanId && renewable(changing)) {
       return <Navigate to={renewPath(changing)} replace />;
     }
     const limitReached = (location.state as typeof LIMIT_REACHED | null)?.limitReached === true;
