@@ -26,7 +26,8 @@ import { PromoLinkGate } from "@widgets/promo/PromoLinkGate";
 import { useSupportFromLink } from "@widgets/support/use-support";
 
 // The panel's AnimatedOutlet: a fade keyed by the first path segment, so /profile → /profile/payments doesn't
-// fade the section; useOutlet() keeps the exiting page rendering its own route while it fades out.
+// fade the section; useOutlet() keeps the exiting page rendering its own route while it fades out, though
+// useLocation() there already reads the next URL.
 function AnimatedOutlet({ className }: { className?: string }) {
   const { pathname } = useLocation();
   const outlet = useOutlet();
