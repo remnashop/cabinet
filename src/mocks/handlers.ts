@@ -764,6 +764,7 @@ export const handlers = [
             asks_email: true,
             recurring_available: true,
             recurring_required: false,
+            is_recommended: method === "SBP",
           })),
           { gateway_type: "ROBOKASSA", currency: "RUB", requires_email: false, asks_email: true },
           {

@@ -84,6 +84,8 @@ export function MethodStep({
             round
             key={methodKey(m)}
             disabled={!price}
+            // the accent of a picked row: nothing is picked on this step, so it marks the recommended one
+            selected={m.is_recommended}
             onClick={() => onSelect(m)}
             aside={price ? <MethodPrice price={price} quote={quoteIn(price.currency)} /> : t("purchase.noPrice")}
           >
@@ -97,7 +99,18 @@ export function MethodStep({
                   <CreditCard className="size-4" />
                 </span>
               )}
-              <span className="text-sm font-semibold">{methodLabel(m, t)}</span>
+              {/* the mark wraps under the name only when the row is too narrow for both */}
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-sm font-semibold">{methodLabel(m, t)}</span>
+                {m.is_recommended && (
+                  <span
+                    data-recommended
+                    className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground"
+                  >
+                    {t("purchase.recommendedMethod")}
+                  </span>
+                )}
+              </span>
             </span>
           </OptionRow>
         );

@@ -415,6 +415,7 @@
     "toCatalog": "Go to plans",
     "choose": "Choose",
     "currentPlan": "Current plan",
+    "recommendedMethod": "Recommended",
     "badge": {
       "POPULAR": "Popular",
       "BEST_VALUE": "Best value"

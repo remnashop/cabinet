@@ -62,6 +62,8 @@ export interface PaymentMethod {
   recurring_available?: boolean;
   /** the shop sells this method only with auto-renewal: no payment without the customer's consent */
   recurring_required?: boolean;
+  /** the shop's one recommended method; absent on older backends */
+  is_recommended?: boolean;
 }
 
 /** terms_id fingerprints exactly this text */
