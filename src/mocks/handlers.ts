@@ -828,6 +828,10 @@ export const handlers = [
     const denied = unauthorized(request);
     if (denied) return denied;
     const body = (await request.json()) as MockOrder["body"];
+    // a trial is replaced by a NEW purchase, never renewed or changed
+    if (body.purchase_type !== "NEW" && subscriptions.some((s) => s.id === body.target_subscription_id && s.is_trial)) {
+      return apiError(400, "TRIAL_NOT_RENEWABLE", "Cannot renew or change a trial");
+    }
     const orderId = nextOrderId++;
     orders[orderId] = { polls: 0, body };
     saveOrders();

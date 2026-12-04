@@ -37,13 +37,15 @@ vi.mock("@entities/subscription/api", () => ({
       items: [
         { id: 5, plan_id: 9, is_trial: false, expire_at: "2030-01-01T00:00:00Z" },
         { id: 7, plan_id: 3, is_trial: false, expire_at: "2030-01-01T00:00:00Z" },
+        { id: 8, plan_id: 3, is_trial: true, expire_at: "2030-01-01T00:00:00Z" },
       ],
     },
   }),
 }));
 vi.mock("@entities/subscription/lib", () => ({
   canBuyMore: () => true,
-  canRenew: (s: { plan_id: number }, items: { id: number }[]) => items.some((p) => p.id === s.plan_id),
+  canRenew: (s: { plan_id: number; is_trial: boolean }, items: { id: number }[]) =>
+    !s.is_trial && items.some((p) => p.id === s.plan_id),
   cardNotice: () => null,
   isCutOff: () => false,
 }));
@@ -80,7 +82,8 @@ async function render(url: string) {
     ),
   );
   const text = (id: string) => container.querySelector(`[data-testid=${id}]`)?.textContent;
-  return { text, unmount: () => act(async () => root.unmount()) };
+  const links = () => [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+  return { text, links, unmount: () => act(async () => root.unmount()) };
 }
 
 describe("SubscriptionPage notification links", () => {
@@ -109,6 +112,22 @@ describe("SubscriptionPage notification links", () => {
     const { text, unmount } = await render("/?sub=7&renew=1");
     expect(text("where")).toBe("/purchase?type=CHANGE&sub=7");
     await unmount();
+  });
+
+  it("buys a plan instead of renewing a trial", async () => {
+    const { text, unmount } = await render("/?sub=8&renew=1");
+    expect(text("where")).toBe("/purchase");
+    await unmount();
+  });
+
+  it("changes a paid plan but buys one over a trial", async () => {
+    const paid = await render("/?sub=7");
+    expect(paid.links()).toContain("/purchase?type=CHANGE&sub=7");
+    await paid.unmount();
+    const trial = await render("/?sub=8");
+    expect(trial.links()).toContain("/purchase");
+    expect(trial.links().some((href) => href?.includes("type=CHANGE"))).toBe(false);
+    await trial.unmount();
   });
 
   it("stays home without params when the subscription is unknown", async () => {
