@@ -9,6 +9,8 @@ export interface AuthMethods {
   telegram_webapp: boolean;
   telegram_deeplink: boolean;
   email: boolean;
+  // email + a password set in the profile; absent on older backends
+  password?: boolean;
   oauth: string[];
   // null: any domain may sign up
   allowed_email_domains: string[] | null;
@@ -62,6 +64,14 @@ export const authApi = {
     apiPost<AccessToken, object>("/auth/email/verify", {
       email,
       code,
+      ...withLegal(legal),
+    }),
+  // signs in only, never signs up: no attribution to carry
+  passwordSignIn: (email: string, password: string, captchaToken?: string, legal?: string) =>
+    apiPost<AccessToken, object>("/auth/password", {
+      email,
+      password,
+      ...(captchaToken && { captcha_token: captchaToken }),
       ...withLegal(legal),
     }),
   oauthAuthorize: (name: string) =>

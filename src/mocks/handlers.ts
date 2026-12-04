@@ -10,6 +10,8 @@ const scenario = loadScenario();
 
 const API = API_BASE;
 const MOCK_CODE = "000000";
+// every address signs in with it
+const MOCK_PASSWORD = "password";
 const MOCK_CSRF = "mock-csrf";
 // any well-formed VAPID public key (65 bytes, base64url)
 const MOCK_VAPID_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
@@ -503,6 +505,7 @@ export const handlers = [
       telegram_webapp: true,
       telegram_deeplink: !scenario.miniAppOnly,
       email: !scenario.miniAppOnly,
+      password: !scenario.miniAppOnly,
       oauth: scenario.miniAppOnly ? [] : ["telegram", "google", "yandex"],
       allowed_email_domains: ["gmail.com", "yandex.ru", "mail.ru"],
       captcha: null,
@@ -523,6 +526,13 @@ export const handlers = [
   http.post(`${API}/auth/email/verify`, async ({ request }) => {
     const { email, code } = (await request.json()) as { email: string; code: string };
     if (code !== MOCK_CODE) return apiError(401, "EMAIL_CODE_INVALID", "Invalid code");
+    me = { ...me, email };
+    return signedIn();
+  }),
+
+  http.post(`${API}/auth/password`, async ({ request }) => {
+    const { email, password } = (await request.json()) as { email: string; password: string };
+    if (password !== MOCK_PASSWORD) return apiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
     me = { ...me, email };
     return signedIn();
   }),
