@@ -537,6 +537,8 @@
     "openQr": "Open the QR code",
     "noCode": "Your referral link isn't available yet",
     "yourLink": "Your invite link",
+    "linkTelegram": "For Telegram",
+    "linkBrowser": "For a browser",
     "redeemShort": "Apply days",
     "resetCode": "New link",
     "resetCodeTitle": "Create a new link?",

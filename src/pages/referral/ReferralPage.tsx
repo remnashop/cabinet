@@ -74,6 +74,7 @@ export function ReferralPage() {
           data={{
             program,
             main,
+            links,
             linkPending,
             invited,
             points: referral.data.points,
