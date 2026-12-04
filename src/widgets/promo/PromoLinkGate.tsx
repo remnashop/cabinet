@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import { usePendingLegalQuery } from "@entities/legal/api";
 import { activateAdLinkPromocode, activatePromocodeByLink } from "@entities/plan/api";
-import { useMeQuery } from "@entities/session/api";
+import { lacksRequiredEmail, useMeQuery } from "@entities/session/api";
 import { useAuthMethodsQuery } from "@features/auth/api";
 import { ApiError } from "@shared/api/http";
 import { takePromoLink } from "@shared/lib/promo-link";
@@ -22,7 +22,7 @@ export function PromoLinkGate() {
     (pendingLegal.data?.items.length ?? 0) === 0 &&
     !methods.isPending &&
     !me.isPending &&
-    !(methods.data?.email_required && me.data && !me.data.email);
+    !lacksRequiredEmail(methods.data?.email_required, me.data);
 
   useEffect(() => {
     if (!ready) return;

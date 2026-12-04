@@ -18,7 +18,10 @@ const state = vi.hoisted(() => ({
 vi.mock("@entities/legal/api", () => ({
   usePendingLegalQuery: () => ({ isPending: false, data: { items: Array(state.pendingLegal).fill({}) } }),
 }));
-vi.mock("@entities/session/api", () => ({ useMeQuery: () => ({ isPending: false, data: { email: "a@b.c" } }) }));
+vi.mock("@entities/session/api", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useMeQuery: () => ({ isPending: false, data: { email: "a@b.c", role: "USER" } }),
+}));
 vi.mock("@features/auth/api", () => ({ useAuthMethodsQuery: () => ({ isPending: false, data: { email_required: false } }) }));
 vi.mock("@entities/plan/api", () => ({
   activatePromocodeByLink: state.activateByLink,

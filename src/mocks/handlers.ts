@@ -75,6 +75,7 @@ let me = {
   id: 1,
   name: "Dev User",
   email: null as string | null,
+  role: "USER",
   telegram_id: null as number | null,
   username: null,
   language: "ru",
