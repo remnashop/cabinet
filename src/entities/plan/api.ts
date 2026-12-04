@@ -90,6 +90,19 @@ export interface QuoteInput extends PlanAccess {
   plan_id: number;
   duration_days: number;
   currency: string;
+  // the payment button the price is for: its method's markup is in; omitted: the price before one is picked
+  gateway_type?: string;
+  payment_method?: PaymentMethodKind;
+}
+
+/** A method row's quote input: same keys as the summary's, so both read one cache entry. */
+export function methodQuoteInput(base: QuoteInput, method: PaymentMethod): QuoteInput {
+  return {
+    ...base,
+    currency: method.currency,
+    ...(method.gateway_type && { gateway_type: method.gateway_type }),
+    ...(method.method && { payment_method: method.method }),
+  };
 }
 
 export interface Quote {
