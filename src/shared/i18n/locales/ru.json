@@ -573,6 +573,8 @@
     "openQr": "Открыть QR-код",
     "noCode": "Реферальная ссылка пока недоступна",
     "yourLink": "Ваша ссылка-приглашение",
+    "linkTelegram": "Для Telegram",
+    "linkBrowser": "Для браузера",
     "redeemShort": "Применить дни",
     "resetCode": "Новая ссылка",
     "resetCodeTitle": "Создать новую ссылку?",

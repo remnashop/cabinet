@@ -31,6 +31,8 @@ export interface InviteData {
   program: ReferralProgram;
   /** the link to share: the bot's in the Mini App, the cabinet's on the web; null without a code */
   main: string | null;
+  /** both links, shown side by side so a friend without Telegram can be invited too */
+  links: { bot: string | null; cabinet: string | null };
   /** the bot link is unknown until the settings arrive */
   linkPending: boolean;
   invited: number;
@@ -51,7 +53,21 @@ function LinkField({ data }: { data: InviteData }) {
   const { t } = useTranslation();
   if (data.linkPending) return <Skeleton corners="rounded-full" className="h-15 w-full" />;
   if (!data.main) return <p className="text-sm text-muted-foreground">{t("referral.noCode")}</p>;
-  return <CopyLinkField url={data.main} caption={t("referral.yourLink")} />;
+  const { bot, cabinet } = data.links;
+  if (!bot || !cabinet) return <CopyLinkField url={data.main} caption={t("referral.yourLink")} />;
+  const fields = [
+    { url: bot, caption: t("referral.linkTelegram") },
+    { url: cabinet, caption: t("referral.linkBrowser") },
+  ];
+  // the main link, the one Share and the QR use, goes first
+  if (data.main !== bot) fields.reverse();
+  return (
+    <div className="flex flex-col gap-2">
+      {fields.map((field) => (
+        <CopyLinkField key={field.url} url={field.url} caption={field.caption} />
+      ))}
+    </div>
+  );
 }
 
 function BalanceTiles({ data }: { data: InviteData }) {
