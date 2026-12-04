@@ -1,4 +1,5 @@
 import type { Identity } from "@entities/identity/api";
+import type { Me } from "@entities/session/api";
 import type { AuthMethods } from "@features/auth/api";
 
 /** A linked method always stays visible (it can be unlinked even if sign-in was switched off since);
@@ -11,6 +12,16 @@ export function visibleIdentities(items: Identity[], methods: AuthMethods): Iden
     YANDEX: methods.oauth.includes("yandex"),
   };
   return items.filter((i) => i.linked || enabled[i.kind]);
+}
+
+export type PasswordRow = "set" | "change" | "needsEmail" | null;
+
+/** The password's row: none while the method is off, and none for staff, whose password is the dashboard's (the
+ *  backend refuses them here). Without an email there is no address to sign in with yet. */
+export function passwordRow(me: Me, methods: AuthMethods): PasswordRow {
+  if (!methods.password || me.role !== "USER") return null;
+  if (!me.email) return "needsEmail";
+  return me.has_password ? "change" : "set";
 }
 
 export type RowAction =

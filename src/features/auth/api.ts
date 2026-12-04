@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { apiGet, apiPost } from "@shared/api/http";
+import { apiGet, apiPost, apiPut } from "@shared/api/http";
 import { setAccessToken, type AccessToken } from "@shared/api/tokens";
 import { clearAttribution, readAttribution } from "@shared/lib/attribution";
 import { getPlatform } from "@shared/telegram";
@@ -42,6 +42,10 @@ const withPlatform = (platform: string | null) =>
 /** Ends every session but this one. */
 export const revokeOtherSessions = () =>
   apiPost<null, object>("/auth/sessions/actions/revoke-others", {});
+
+/** Sets or replaces the password of the email sign-in; the backend ends every session but this one. */
+export const savePassword = (password: string) =>
+  apiPut<null, object>("/users/me/password", { new_password: password });
 
 // the first step of every flow that may create a user carries the first-touch ref/ad and landing data;
 // the Mini App's codes travel inside the signed initData instead, with only its platform alongside

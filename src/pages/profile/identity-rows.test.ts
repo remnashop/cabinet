@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import type { Identity } from "@entities/identity/api";
+import type { Me } from "@entities/session/api";
 import type { AuthMethods } from "@features/auth/api";
 
-import { rowAction, visibleIdentities } from "./identity-rows";
+import { passwordRow, rowAction, visibleIdentities } from "./identity-rows";
 
 const items: Identity[] = [
   { kind: "TELEGRAM", linked: true, label: "@dev", editable: true },
@@ -29,6 +30,44 @@ describe("visibleIdentities", () => {
   });
   it("shows unlinked methods that are enabled", () => {
     expect(kinds(methods({ email: true, oauth: ["google"] }))).toEqual(["TELEGRAM", "EMAIL", "GOOGLE", "YANDEX"]);
+  });
+});
+
+describe("passwordRow", () => {
+  const me = (over: Partial<Me>): Me => ({
+    id: 1,
+    name: "Ann",
+    email: "ann@mail.ru",
+    role: "USER",
+    telegram_id: null,
+    username: null,
+    language: "en",
+    created_at: null,
+    points: "0",
+    bonus_days: 0,
+    personal_discount: 0,
+    purchase_discount: 0,
+    loyalty_discount: 0,
+    ...over,
+  });
+  const on = methods({ password: true });
+
+  it("offers to set a password, then to change it", () => {
+    expect(passwordRow(me({}), on)).toBe("set");
+    expect(passwordRow(me({ has_password: true }), on)).toBe("change");
+  });
+
+  it("asks for an email first: the password signs in by it", () => {
+    expect(passwordRow(me({ email: null }), on)).toBe("needsEmail");
+  });
+
+  it("shows nothing while the method is off or the backend is older", () => {
+    expect(passwordRow(me({ has_password: true }), methods({ password: false }))).toBeNull();
+    expect(passwordRow(me({}), methods({}))).toBeNull();
+  });
+
+  it("shows nothing to staff: their password is the dashboard's", () => {
+    expect(passwordRow(me({ role: "ADMIN" }), on)).toBeNull();
   });
 });
 

@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { unlinkIdentity, type Identity, type IdentityKind } from "@entities/identity/api";
 import { useHasLegalDocuments } from "@entities/legal/api";
 import { useChangeLanguage, useMeQuery, type Me } from "@entities/session/api";
+import { SetPasswordDialog } from "@features/auth/ui/SetPasswordDialog";
 import { SignOutOthersDialog } from "@features/auth/ui/SignOutOthersDialog";
 import { useSignOutOthersLink } from "@features/auth/ui/use-sign-out-others-link";
 import { MergeDialog } from "@features/link-identity/MergeDialog";
@@ -145,6 +146,7 @@ export function ProfilePage() {
   const [inBrowserOpen, setInBrowserOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [othersOpen, setOthersOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   useSignOutOthersLink(() => setOthersOpen(true));
   const [linkSheet, setLinkSheet] = useState<"email" | "telegram" | null>(null);
   // errors that outlive their sheet: an expired merge offer, the last sign-in method
@@ -224,6 +226,7 @@ export function ProfilePage() {
             onDocuments: hasDocuments ? () => setDocumentsOpen(true) : undefined,
             onWithdraw: support.available ? support.open : undefined,
             onUnlinkInBrowser: () => setInBrowserOpen(true),
+            onSetPassword: () => setPasswordOpen(true),
             onLanguage: () => setLanguageOpen(true),
             onSignOutOthers: () => setOthersOpen(true),
             languageName: LANGUAGE_NAMES[i18n.language as SupportedLanguage] ?? i18n.language,
@@ -258,6 +261,7 @@ export function ProfilePage() {
       />
       <SignOutDialog open={signOutOpen} onClose={() => setSignOutOpen(false)} />
       <SignOutOthersDialog open={othersOpen} onClose={() => setOthersOpen(false)} />
+      <SetPasswordDialog open={passwordOpen} onClose={() => setPasswordOpen(false)} />
       <Modal
         narrow
         bare
@@ -318,7 +322,10 @@ export function ProfilePage() {
             ? t("profile.unlinkEmailTitle")
             : t("profile.unlinkTitle", { kind: unlinkTitleKind ? t(`profile.kinds.${unlinkTitleKind}`) : "" })
         }
-        text={t("profile.unlinkText")}
+        // the password signs in by the email: the backend removes it with the address
+        text={t(
+          unlinkTitleKind === "EMAIL" && me.data.has_password ? "profile.unlinkEmailPasswordText" : "profile.unlinkText",
+        )}
         confirmLabel={t("profile.unlink")}
         danger
         icon={Link2Off}

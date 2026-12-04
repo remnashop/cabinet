@@ -1,6 +1,7 @@
 import {
   ChevronRight,
   FileText,
+  KeyRound,
   Languages,
   MonitorX,
   ReceiptText,
@@ -23,13 +24,15 @@ import { FormError } from "@shared/ui/FormError";
 import { Skeleton } from "@shared/ui/Skeleton";
 
 import { KIND_ICON } from "./identity-icons";
-import { rowAction, visibleIdentities, type RowAction } from "./identity-rows";
+import { passwordRow, rowAction, visibleIdentities, type RowAction } from "./identity-rows";
 
 export interface ProfileActions {
   onConnect: (kind: IdentityKind) => void;
   onUnlink: (identity: Identity) => void;
   /** the Mini App's Telegram: a warning that it unlinks in a browser only */
   onUnlinkInBrowser: () => void;
+  /** the dialog that sets or replaces the email sign-in's password */
+  onSetPassword: () => void;
   onPayments: () => void;
   /** the legal documents, as the menu's "Information"; none published, no tile */
   onDocuments?: () => void;
@@ -119,6 +122,29 @@ function IdentityRows({ actions }: { actions: ProfileActions }) {
   );
 }
 
+function PasswordRow({ me, onSetPassword }: { me: Me; onSetPassword: () => void }) {
+  const { t } = useTranslation();
+  const methods = useAuthMethodsQuery();
+  const row = methods.data ? passwordRow(me, methods.data) : null;
+  if (!row) return null;
+  return (
+    <EventRow
+      icon={<IconCircle icon={KeyRound} />}
+      title={t("profile.password")}
+      caption={t(row === "change" ? "profile.passwordSet" : "profile.passwordNotSet")}
+      aside={
+        row === "needsEmail" ? (
+          <span className="text-right text-xs text-muted-foreground">{t("profile.passwordNeedsEmail")}</span>
+        ) : (
+          <Button variant="secondary" size="sm" onClick={onSetPassword}>
+            {t(row === "change" ? "profile.passwordChange" : "profile.passwordAdd")}
+          </Button>
+        )
+      }
+    />
+  );
+}
+
 /** linkError: a sign-in method's link or unlink that failed, said under their list */
 export function ProfileBlocks({ me, actions, linkError }: { me: Me; actions: ProfileActions; linkError: string | null }) {
   const { t, i18n } = useTranslation();
@@ -161,6 +187,7 @@ export function ProfileBlocks({ me, actions, linkError }: { me: Me; actions: Pro
         <Card round variant="list">
           <EventList>
             <IdentityRows actions={actions} />
+            <PasswordRow me={me} onSetPassword={actions.onSetPassword} />
           </EventList>
           {/* the panel's Sessions, set off from the accounts by a line, as its SectionRows divided */}
           <EventList className="mt-2 border-t border-white/[0.08] pt-2">

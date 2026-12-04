@@ -136,6 +136,7 @@
     "EMAIL_DOMAIN_NOT_ALLOWED": "Эта почта не поддерживается, укажите другой адрес",
     "CABINET_EMAIL_DISABLED": "Вход по почте выключен",
     "CABINET_PASSWORD_DISABLED": "Вход по паролю выключен",
+    "CABINET_PASSWORD_EMAIL_REQUIRED": "Сначала подключите почту, затем задайте пароль",
     "INVALID_CREDENTIALS": "Неверная почта или пароль",
     "CABINET_TELEGRAM_DISABLED": "Вход через Telegram выключен",
     "OAUTH_PROVIDER_UNSUPPORTED": "Этот способ входа недоступен",
@@ -694,7 +695,14 @@
     "unlink": "Отвязать",
     "unlinkTitle": "Отвязать {{kind}}?",
     "unlinkEmailTitle": "Отвязать почту?",
-    "unlinkText": "Вы больше не сможете входить этим способом."
+    "unlinkText": "Вы больше не сможете входить этим способом.",
+    "unlinkEmailPasswordText": "Вы больше не сможете входить этим способом, а ваш пароль будет удалён.",
+    "password": "Пароль",
+    "passwordSet": "Задан",
+    "passwordNotSet": "Не задан",
+    "passwordAdd": "Задать",
+    "passwordChange": "Изменить",
+    "passwordNeedsEmail": "Сначала подключите почту"
   },
   "push": {
     "title": "Пуш-уведомления",
@@ -785,6 +793,15 @@
       "CANCELED": "Отменён",
       "REFUNDED": "Возврат"
     }
+  },
+  "password": {
+    "hint": "Не короче {{min}} символов. Входить нужно будет по почте и этому паролю, на остальных устройствах вы выйдете из кабинета.",
+    "new": "Новый пароль",
+    "repeat": "Повторите пароль",
+    "tooShort": "Пароль короче {{min}} символов",
+    "mismatch": "Пароли не совпадают",
+    "saved": "Пароль сохранён",
+    "savedHint": "Теперь можно входить по почте и этому паролю"
   },
   "link": {
     "emailTitle": "Подключить почту",

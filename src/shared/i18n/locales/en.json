@@ -136,6 +136,7 @@
     "EMAIL_DOMAIN_NOT_ALLOWED": "This email provider isn't supported, use another address",
     "CABINET_EMAIL_DISABLED": "Email sign-in is turned off",
     "CABINET_PASSWORD_DISABLED": "Password sign-in is turned off",
+    "CABINET_PASSWORD_EMAIL_REQUIRED": "Connect an email first, then set a password",
     "INVALID_CREDENTIALS": "Wrong email or password",
     "CABINET_TELEGRAM_DISABLED": "Telegram sign-in is turned off",
     "OAUTH_PROVIDER_UNSUPPORTED": "This sign-in method isn't available",
@@ -640,7 +641,14 @@
     "unlink": "Unlink",
     "unlinkTitle": "Unlink {{kind}}?",
     "unlinkEmailTitle": "Unlink the email?",
-    "unlinkText": "You will no longer be able to sign in this way."
+    "unlinkText": "You will no longer be able to sign in this way.",
+    "unlinkEmailPasswordText": "You will no longer be able to sign in this way, and your password will be removed.",
+    "password": "Password",
+    "passwordSet": "Set",
+    "passwordNotSet": "Not set",
+    "passwordAdd": "Set",
+    "passwordChange": "Change",
+    "passwordNeedsEmail": "Connect an email first"
   },
   "push": {
     "title": "Push notifications",
@@ -731,6 +739,15 @@
       "CANCELED": "Canceled",
       "REFUNDED": "Refunded"
     }
+  },
+  "password": {
+    "hint": "At least {{min}} characters. You'll sign in with your email and this password, and your other devices will be signed out.",
+    "new": "New password",
+    "repeat": "Repeat the password",
+    "tooShort": "The password is shorter than {{min}} characters",
+    "mismatch": "The passwords don't match",
+    "saved": "Password saved",
+    "savedHint": "You can now sign in with your email and this password"
   },
   "link": {
     "emailTitle": "Connect email",
