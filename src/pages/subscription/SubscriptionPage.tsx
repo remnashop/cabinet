@@ -222,12 +222,10 @@ export function SubscriptionPage() {
   // the catalog didn't load: offer "renew" anyway (a trial never), the wizard says so if its plan is gone
   const renewable =
     selected !== undefined && (catalog.isError && !catalog.data ? !selected.is_trial : canRenew(selected, catalog.data?.items ?? []));
+  // a trial is neither renewed nor changed: a plain purchase replaces it
+  const changeTo = selected && (selected.is_trial ? "/purchase" : `/purchase?type=CHANGE&sub=${selected.id}`);
   // without a plan to renew into, changing the plan stands for renewing
-  const renewTo =
-    selected &&
-    (renewable
-      ? `/purchase/${selected.plan_id}?type=RENEW&sub=${selected.id}`
-      : `/purchase?type=CHANGE&sub=${selected.id}`);
+  const renewTo = selected && (renewable ? `/purchase/${selected.plan_id}?type=RENEW&sub=${selected.id}` : changeTo);
   // no days or no traffic left, or switched off by the admin: a new device would get no connection, so "connect" is
   // gone until a renewal (or the admin turns it back on). The grace config still connects
   const notice = selected && cardNotice(selected, now);
@@ -270,10 +268,10 @@ export function SubscriptionPage() {
       )}
       <ActionTile
         round
-        to={`/purchase?type=CHANGE&sub=${selected.id}`}
-        icon={Settings2}
-        label={t("home.changePlan")}
-        desktopLabel={t("home.changePlanDesktop")}
+        to={changeTo}
+        icon={selected.is_trial ? ShoppingCart : Settings2}
+        label={selected.is_trial ? t("nav.purchase") : t("home.changePlan")}
+        desktopLabel={selected.is_trial ? t("home.buy") : t("home.changePlanDesktop")}
       />
       {/* 2×2 with one short (nothing to renew into): the last one takes the row */}
       <ActionTile
