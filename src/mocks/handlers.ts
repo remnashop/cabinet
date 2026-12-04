@@ -51,7 +51,8 @@ function autoRenewState(subscriptionId: number) {
     terms: enabled ? null : mockRecurringTerms(30),
     accepted_terms: enabled ? mockRecurringTerms(30) : null,
     enabled,
-    available: true,
+    // a trial is never renewed, so never automatically either
+    available: !subscriptions.find((s) => s.id === subscriptionId)?.is_trial,
     customer_disabled: !enabled && autoRenew.has(subscriptionId),
     can_disable: enabled,
     paused: false,
