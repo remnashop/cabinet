@@ -506,7 +506,7 @@ export const handlers = [
       telegram_webapp: true,
       telegram_deeplink: !scenario.miniAppOnly,
       email: !scenario.miniAppOnly,
-      password: !scenario.miniAppOnly,
+      password: scenario.passwordSignIn && !scenario.miniAppOnly,
       oauth: scenario.miniAppOnly ? [] : ["telegram", "google", "yandex"],
       allowed_email_domains: ["gmail.com", "yandex.ru", "mail.ru"],
       captcha: null,
