@@ -437,6 +437,7 @@
     "toCatalog": "Перейти к тарифам",
     "choose": "Выбрать",
     "currentPlan": "Текущий тариф",
+    "recommendedMethod": "Рекомендуем",
     "badge": {
       "POPULAR": "Популярно",
       "BEST_VALUE": "Выгодно"
