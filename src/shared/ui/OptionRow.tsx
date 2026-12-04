@@ -1,31 +1,31 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 
-import { useSurface } from "./surface";
+import { DialogContext, useSurface } from "./surface";
 import { Ripple } from "./Ripple";
 
-/** One choice of several: a bordered row, the picked one in the accent. aside: on the right, e.g. a price. */
+/** One choice of several: a bordered row, the picked one in the accent. aside: on the right, e.g. a price. A pill on a
+ *  page, as every list row; a dialog's 12px plate inside one. */
 export function OptionRow({
   selected,
   disabled,
   onClick,
   children,
   aside,
-  round,
 }: {
   selected?: boolean;
   disabled?: boolean;
   onClick: () => void;
   children: ReactNode;
   aside?: ReactNode;
-  round?: boolean;
 }) {
-  const { shape, fill } = useSurface(round);
+  const { shape, fill } = useSurface();
+  const inDialog = useContext(DialogContext);
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`relative flex w-full items-center justify-between gap-3 ${shape} px-3.5 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`relative flex w-full items-center justify-between gap-3 ${inDialog ? shape : "rounded-full"} px-3.5 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
         selected ? "border border-primary/45 bg-primary/10" : `${fill} enabled:hover:bg-white/[0.06]`
       }`}
     >

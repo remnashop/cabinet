@@ -81,7 +81,6 @@ export function MethodStep({
         const logo = paymentLogo(m.gateway_type, m.method);
         return (
           <OptionRow
-            round
             key={methodKey(m)}
             disabled={!price}
             // the accent of a picked row: nothing is picked on this step, so it marks the recommended one

@@ -226,7 +226,7 @@ export function SummaryStep({
         <Card round>
           <div className="flex flex-col gap-3">
             {/* a full-width switch, not a small box: what the purchase does next is the customer's call */}
-            <OptionRow round selected={consented} onClick={() => setConsent(!consented)}>
+            <OptionRow selected={consented} onClick={() => setConsent(!consented)}>
               <span className="flex items-center gap-2.5 text-sm">
                 {consented ? (
                   <SquareCheck className="size-4 shrink-0 text-primary" />
