@@ -269,9 +269,9 @@ export function SubscriptionPage() {
       <ActionTile
         round
         to={changeTo}
-        icon={Settings2}
-        label={t("home.changePlan")}
-        desktopLabel={t("home.changePlanDesktop")}
+        icon={selected.is_trial ? ShoppingCart : Settings2}
+        label={selected.is_trial ? t("nav.purchase") : t("home.changePlan")}
+        desktopLabel={selected.is_trial ? t("home.buy") : t("home.changePlanDesktop")}
       />
       {/* 2×2 with one short (nothing to renew into): the last one takes the row */}
       <ActionTile
