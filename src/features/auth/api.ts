@@ -82,6 +82,13 @@ export const authApi = {
       token,
       ...withLegal(legal),
     }),
+  // the site-review account's login and password, issued from the dashboard
+  review: (login: string, password: string, legal?: string) =>
+    apiPost<AccessToken, object>("/auth/review", {
+      login,
+      password,
+      ...withLegal(legal),
+    }),
   logout: () => apiPost<null, object>("/auth/logout", {}, undefined, true),
 };
 

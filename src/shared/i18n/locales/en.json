@@ -78,6 +78,11 @@
     "changeEmail": "Change email",
     "callbackFailed": "Sign-in was cancelled or failed",
     "backToLogin": "Back to sign in",
+    "reviewTitle": "Site review sign-in",
+    "reviewHint": "Enter the login and password the shop gave you",
+    "reviewLogin": "Login",
+    "reviewPassword": "Password",
+    "reviewSubmit": "Sign in",
     "sessionExpired": "Your session has expired, sign in again",
     "bootFailed": "Couldn't sign you in",
     "unavailable": "The service is temporarily unavailable",
@@ -115,6 +120,8 @@
     "newVersionTitle": "The cabinet has been updated"
   },
   "apiErrors": {
+    "INVALID_CREDENTIALS": "Wrong login or password",
+    "REVIEW_ACCOUNT_RESTRICTED": "Not available to the site review account",
     "INVALID_INIT_DATA": "Couldn't sign in with Telegram. Close the app and open it again",
     "EMAIL_CODE_INVALID": "Wrong code",
     "EMAIL_CODE_EXPIRED": "The code has expired, request a new one",
