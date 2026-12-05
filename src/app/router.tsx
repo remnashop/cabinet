@@ -3,8 +3,9 @@ import { createBrowserRouter } from "react-router";
 import { GuestOnly, RequireAuth, Root, ShellIfSignedIn } from "@app/guards";
 import {
   BotSignInPage,
-  ReviewSignInPage,
   ConnectPage,
+  InvitedPage,
+  LegalPage,
   LinkBotPage,
   LoginCallbackPage,
   LoginPage,
@@ -16,10 +17,9 @@ import {
   ProfilePage,
   PurchasePage,
   ReferralPage,
-  InvitedPage,
+  ReviewSignInPage,
   SubscriptionPage,
   UnsubscribePage,
-  LegalPage,
 } from "@app/lazy-pages";
 import { RouteErrorPage } from "@pages/route-error/RouteErrorPage";
 import { AppShell } from "@widgets/app-shell/AppShell";
