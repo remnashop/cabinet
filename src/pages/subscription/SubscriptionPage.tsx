@@ -167,6 +167,9 @@ export function SubscriptionPage() {
   const [chosenId, setChosenId] = useState<number | null>(linkedId);
   const [trialActivated, setTrialActivated] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
+  const [buyInView, setBuyInView] = useState(false);
+  // the "buy" slide in view on a phone: what's below still belongs to the last card, so it steps back
+  const away = `transition-opacity ${buyInView ? "max-lg:pointer-events-none max-lg:opacity-30" : ""}`;
   // fixed per mount, as on the cards
   const [now] = useState(() => new Date());
   const items = subscriptions.data?.items ?? [];
@@ -325,14 +328,15 @@ export function SubscriptionPage() {
                 single={single}
                 canBuy={canBuyMore(settings.data.max_active_subscriptions, items)}
                 onBuy={() => void navigate("/purchase")}
+                onBuyInView={setBuyInView}
               />
             </div>
             {/* the strip decides for itself, on its own clock (the page's is the one it mounted with); none: no row */}
-            <div className={single ? "empty:hidden lg:col-span-2" : "empty:hidden"}>
+            <div className={`${away} ${single ? "empty:hidden lg:col-span-2" : "empty:hidden"}`}>
               <NoticeBar sub={selected} to={renewTo} />
             </div>
             <div
-              className={`grid gap-5 ${renewable ? "grid-cols-3" : "grid-cols-2"} ${
+              className={`${away} grid gap-5 ${renewable ? "grid-cols-3" : "grid-cols-2"} ${
                 single ? "lg:auto-rows-fr lg:grid-cols-2" : ROW_GRID[tileCount]
               }`}
             >
@@ -344,10 +348,10 @@ export function SubscriptionPage() {
           <PushPromptCard />
           {/* a phone's browser, once per browser */}
           <InstallPromptCard />
-          <div className="mt-5">
+          <div className={`${away} mt-5`}>
             <AutoRenewCard key={selected.id} subscriptionId={selected.id} expiresAt={selected.expire_at} />
           </div>
-          <div className="mt-5 lg:flex lg:flex-1 lg:flex-col lg:*:flex-1">
+          <div className={`${away} mt-5 lg:flex lg:flex-1 lg:flex-col lg:*:flex-1`}>
             <DevicesCard key={selected.id} subscription={selected} canConnect={!cutOff} />
           </div>
         </div>
