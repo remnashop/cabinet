@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 
-import { apiGet, apiPost } from "@shared/api/http";
+import { apiGet, apiPost, apiPut } from "@shared/api/http";
 import { setAccessToken, type AccessToken } from "@shared/api/tokens";
 import { clearAttribution, readAttribution } from "@shared/lib/attribution";
 import { getPlatform } from "@shared/telegram";
@@ -9,6 +9,8 @@ export interface AuthMethods {
   telegram_webapp: boolean;
   telegram_deeplink: boolean;
   email: boolean;
+  // email + a password set in the profile; absent on older backends
+  password?: boolean;
   oauth: string[];
   // null: any domain may sign up
   allowed_email_domains: string[] | null;
@@ -41,6 +43,10 @@ const withPlatform = (platform: string | null) =>
 export const revokeOtherSessions = () =>
   apiPost<null, object>("/auth/sessions/actions/revoke-others", {});
 
+/** Sets or replaces the password of the email sign-in; the backend ends every session but this one. */
+export const savePassword = (password: string) =>
+  apiPut<null, object>("/users/me/password", { new_password: password });
+
 // the first step of every flow that may create a user carries the first-touch ref/ad and landing data;
 // the Mini App's codes travel inside the signed initData instead, with only its platform alongside
 export const authApi = {
@@ -62,6 +68,14 @@ export const authApi = {
     apiPost<AccessToken, object>("/auth/email/verify", {
       email,
       code,
+      ...withLegal(legal),
+    }),
+  // signs in only, never signs up: no attribution to carry
+  passwordSignIn: (email: string, password: string, captchaToken?: string, legal?: string) =>
+    apiPost<AccessToken, object>("/auth/password", {
+      email,
+      password,
+      ...(captchaToken && { captcha_token: captchaToken }),
       ...withLegal(legal),
     }),
   oauthAuthorize: (name: string) =>

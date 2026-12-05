@@ -8,6 +8,8 @@ export interface Me {
   id: number;
   name: string;
   email: string | null;
+  // a password for the email sign-in is set; absent on older backends
+  has_password?: boolean;
   role: "USER" | "ADMIN" | "OWNER" | "SYSTEM";
   telegram_id: number | null;
   username: string | null;

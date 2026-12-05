@@ -1,13 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BrandMark } from "@entities/appearance/BrandMark";
 import { useShownLegalLocale } from "@entities/legal/api";
 import { LegalNotice } from "@entities/legal/LegalNotice";
-import { authApi, completeLogin, useAuthMethodsQuery } from "@features/auth/api";
+import { authApi, completeLogin, useAuthMethodsQuery, type CaptchaConfig } from "@features/auth/api";
 import { EmailLogin } from "@features/auth/ui/EmailLogin";
 import { OAuthButtons } from "@features/auth/ui/OAuthButtons";
+import { PasswordLogin } from "@features/auth/ui/PasswordLogin";
 import { TelegramBotLogin } from "@features/auth/ui/TelegramBotLogin";
 import { getErrorMessage } from "@shared/api/http";
 import { wasSessionExpired } from "@shared/api/tokens";
@@ -40,6 +41,26 @@ function MiniAppLogin({ heading }: { heading: ReactNode }) {
   );
 }
 
+/** The ways in by an email address. The code leads: it is the one that also signs a new customer up. */
+function EmailSignIn({ code, password, captcha }: { code: boolean; password: boolean; captcha: CaptchaConfig | null }) {
+  const { t } = useTranslation();
+  const [byPassword, setByPassword] = useState(!code);
+  return (
+    <>
+      {byPassword ? <PasswordLogin captcha={captcha} /> : <EmailLogin captcha={captcha} />}
+      {code && password && (
+        <button
+          type="button"
+          className="text-sm text-muted-foreground underline"
+          onClick={() => setByPassword((value) => !value)}
+        >
+          {t(byPassword ? "auth.byCode" : "auth.byPassword")}
+        </button>
+      )}
+    </>
+  );
+}
+
 function BrowserLogin({ heading }: { heading: ReactNode }) {
   const { t } = useTranslation();
   const methods = useAuthMethodsQuery();
@@ -53,9 +74,9 @@ function BrowserLogin({ heading }: { heading: ReactNode }) {
       </>
     );
   }
-  const { oauth, email, telegram_deeplink, telegram_webapp, bot_username, captcha } = methods.data;
+  const { oauth, email, password = false, telegram_deeplink, telegram_webapp, bot_username, captcha } = methods.data;
   // no way in: no title inviting to sign in, only the lines saying so
-  if (!oauth.length && !email && !telegram_deeplink) {
+  if (!oauth.length && !email && !password && !telegram_deeplink) {
     // Mini App only: the bot is the way in
     if (telegram_webapp && bot_username) {
       return (
@@ -92,10 +113,10 @@ function BrowserLogin({ heading }: { heading: ReactNode }) {
           {telegram_deeplink && <TelegramBotLogin />}
         </div>
       )}
-      {(oauth.length > 0 || telegram_deeplink) && email && (
+      {(oauth.length > 0 || telegram_deeplink) && (email || password) && (
         <LabeledDivider className="w-full">{t("auth.or")}</LabeledDivider>
       )}
-      {email && <EmailLogin captcha={captcha ?? null} />}
+      {(email || password) && <EmailSignIn code={email} password={password} captcha={captcha ?? null} />}
       {/* what signing in accepts: under the ways in, gone with them */}
       <LegalNotice kinds={["USER_AGREEMENT", "PRIVACY_POLICY"]} message="loginNotice" />
     </>

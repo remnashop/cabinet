@@ -52,6 +52,7 @@ const FIELDS: [Key, string, Option[]][] = [
   ["legalPending", "Принять документы заново", yesNo],
   ["miniAppOnly", "Только Mini App", yesNo],
   ["emailRequired", "Обязательная почта", yesNo],
+  ["passwordSignIn", "Вход по паролю", yesNo],
   ["feed", "Лента уведомлений", (["normal", "empty", "error"] as MockFeed[]).map((s) => [s, s])],
   ["pushConfigured", "Пуш настроен", yesNo],
   ["restricted", "Сервис закрыт (техработы)", yesNo],

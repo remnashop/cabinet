@@ -10,6 +10,8 @@ const scenario = loadScenario();
 
 const API = API_BASE;
 const MOCK_CODE = "000000";
+// every address signs in with it; one set in the profile replaces it until a reload
+let mockPassword = "password";
 const MOCK_CSRF = "mock-csrf";
 // any well-formed VAPID public key (65 bytes, base64url)
 const MOCK_VAPID_KEY = "BEl62iUYgUivxIkv69yViEuiBIa-Ib9-SkvMeAtA3LFgDzkrxZJjSgSnfckjBJuBkr3qBUYIHBQFLXYp5Nksh8U";
@@ -76,6 +78,7 @@ let me = {
   id: 1,
   name: "Dev User",
   email: null as string | null,
+  has_password: false,
   role: "USER",
   telegram_id: null as number | null,
   username: null,
@@ -503,6 +506,7 @@ export const handlers = [
       telegram_webapp: true,
       telegram_deeplink: !scenario.miniAppOnly,
       email: !scenario.miniAppOnly,
+      password: scenario.passwordSignIn && !scenario.miniAppOnly,
       oauth: scenario.miniAppOnly ? [] : ["telegram", "google", "yandex"],
       allowed_email_domains: ["gmail.com", "yandex.ru", "mail.ru"],
       captcha: null,
@@ -523,6 +527,13 @@ export const handlers = [
   http.post(`${API}/auth/email/verify`, async ({ request }) => {
     const { email, code } = (await request.json()) as { email: string; code: string };
     if (code !== MOCK_CODE) return apiError(401, "EMAIL_CODE_INVALID", "Invalid code");
+    me = { ...me, email };
+    return signedIn();
+  }),
+
+  http.post(`${API}/auth/password`, async ({ request }) => {
+    const { email, password } = (await request.json()) as { email: string; password: string };
+    if (password !== mockPassword) return apiError(401, "INVALID_CREDENTIALS", "Invalid email or password");
     me = { ...me, email };
     return signedIn();
   }),
@@ -882,6 +893,8 @@ export const handlers = [
     const { email, code } = (await request.json()) as { email: string; code: string };
     // link errors come as 400: a 401 would read as a dead session
     if (code !== MOCK_CODE) return apiError(400, "EMAIL_CODE_INVALID", "Wrong code");
+    // the profile offers a password once the account has an address
+    me = { ...me, email };
     return linked("EMAIL", email);
   }),
 
@@ -920,6 +933,17 @@ export const handlers = [
       return apiError(409, "LAST_SIGN_IN_METHOD", "Can't unlink the last sign-in method");
     }
     Object.assign(identity, { linked: false, label: null });
+    // the password goes with the address it signs in by
+    if (identity.kind === "EMAIL") me = { ...me, email: null, has_password: false };
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.put(`${API}/users/me/password`, async ({ request }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    if (!me.email) return apiError(400, "CABINET_PASSWORD_EMAIL_REQUIRED", "A password needs a linked email");
+    mockPassword = ((await request.json()) as { new_password: string }).new_password;
+    me = { ...me, has_password: true };
     return new HttpResponse(null, { status: 204 });
   }),
 

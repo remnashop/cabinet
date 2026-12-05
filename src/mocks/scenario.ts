@@ -31,6 +31,7 @@ export interface Scenario {
   legalPending: boolean; // the admin asked to accept the documents again: the re-acceptance gate
   miniAppOnly: boolean; // every browser sign-in off: the login page sends to the bot
   emailRequired: boolean; // the shop requires an email: a customer without one is held at the email screen
+  passwordSignIn: boolean; // the shop has password sign-in on: its link on the login page, its row in the profile
   feed: MockFeed; // the bell's notifications
   pushConfigured: boolean; // the backend has a VAPID key
   restricted: boolean; // the admin closed the service: every call but sign-in answers ACCESS_RESTRICTED
@@ -62,6 +63,7 @@ const DEFAULT_SCENARIO: Scenario = {
   legalPending: false,
   miniAppOnly: false,
   emailRequired: false,
+  passwordSignIn: true,
   feed: "normal",
   pushConfigured: true,
   restricted: false,

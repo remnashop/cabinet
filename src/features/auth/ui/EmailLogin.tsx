@@ -20,7 +20,7 @@ const RESEND_SECONDS = 60;
 
 const CODE_LENGTH = 6;
 
-const emailError = (input: HTMLInputElement) =>
+export const emailError = (input: HTMLInputElement) =>
   input.validity.valueMissing ? "auth.emailRequired" : input.validity.valid ? null : "auth.emailInvalid";
 const EMAIL_FIELD_CODES = new Set(["EMAIL_DOMAIN_NOT_ALLOWED", "EMAIL_TAKEN"]);
 

@@ -107,6 +107,34 @@ describe("LoginPage legal notice", () => {
   });
 });
 
+describe("LoginPage password sign-in", () => {
+  const link = (key: "auth.byPassword" | "auth.byCode") =>
+    [...container.querySelectorAll("button")].find((b) => b.textContent === i18n.t(key));
+  const passwordField = () => container.querySelector("input[type=password]");
+
+  it("keeps the code form first and swaps to the password form by its link, and back", async () => {
+    await render([], false, { password: true });
+    expect(passwordField()).toBeNull();
+
+    await act(async () => link("auth.byPassword")!.click());
+    expect(passwordField()).not.toBeNull();
+
+    await act(async () => link("auth.byCode")!.click());
+    expect(passwordField()).toBeNull();
+  });
+
+  it("offers no password link while the method is off", async () => {
+    await render([]);
+    expect(link("auth.byPassword")).toBeUndefined();
+  });
+
+  it("opens on the password form when the code is off, with nothing to swap to", async () => {
+    await render([], false, { email: false, password: true });
+    expect(passwordField()).not.toBeNull();
+    expect(link("auth.byCode")).toBeUndefined();
+  });
+});
+
 describe("LoginPage Mini App only", () => {
   it("sends a browser to the bot when no other way in is on", async () => {
     await render([], false, { email: false, telegram_webapp: true, bot_username: "shop_bot" });
