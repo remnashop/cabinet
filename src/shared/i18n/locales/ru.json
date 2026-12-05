@@ -77,6 +77,8 @@
     "resendIn": "Отправить ещё раз через {{seconds}} с",
     "changeEmail": "Изменить почту",
     "callbackFailed": "Вход отменён или не удался",
+    "reviewLogin": "Логин",
+    "reviewPassword": "Пароль",
     "backToLogin": "Назад ко входу",
     "bootFailed": "Не удалось войти",
     "sessionExpired": "Сессия истекла, войдите снова",
@@ -115,6 +117,8 @@
     "newVersionTitle": "Кабинет обновился"
   },
   "apiErrors": {
+    "INVALID_CREDENTIALS": "Неверный логин или пароль",
+    "REVIEW_ACCOUNT_RESTRICTED": "Недоступно учётной записи для проверки",
     "INVALID_INIT_DATA": "Не удалось войти через Telegram. Закройте приложение и откройте его снова",
     "EMAIL_CODE_INVALID": "Неверный код",
     "EMAIL_CODE_EXPIRED": "Код истёк, запросите новый",

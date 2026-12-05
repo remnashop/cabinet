@@ -20,6 +20,8 @@ export interface Me {
   personal_discount: number;
   purchase_discount: number;
   loyalty_discount: number;
+  // the site-review account: no email to ask for, no sign-in methods to link; absent on older backends
+  is_review_account?: boolean;
 }
 
 /** The biggest of the user's three discounts, percent; 0 = none. */
@@ -29,7 +31,7 @@ export function maxDiscount(me: Me): number {
 
 /** The shop requires an email and this customer has none; staff link theirs in the dashboard, the cabinet refuses them. */
 export function lacksRequiredEmail(emailRequired: boolean | undefined, me: Me | undefined): boolean {
-  return Boolean(emailRequired && me && me.role === "USER" && !me.email);
+  return Boolean(emailRequired && me && me.role === "USER" && !me.email && !me.is_review_account);
 }
 
 export function useMeQuery() {
