@@ -7,6 +7,7 @@ import { useShownLegalLocale } from "@entities/legal/api";
 import { LegalNotice } from "@entities/legal/LegalNotice";
 import { authApi, completeLogin } from "@features/auth/api";
 import { getErrorMessage } from "@shared/api/http";
+import { wasSessionExpired } from "@shared/api/tokens";
 import { Button } from "@shared/ui/Button";
 import { FormError } from "@shared/ui/FormError";
 import { Input } from "@shared/ui/Input";
@@ -33,9 +34,11 @@ export function ReviewSignInPage() {
   return (
     <FullScreen>
       <BrandMark className="size-14 text-primary" />
+      {/* the customers' sign-in screen, the issued login and password in place of its ways in */}
       <div className="mb-2">
-        <h1 className="text-xl font-bold tracking-tight">{t("auth.reviewTitle")}</h1>
-        <p className="mt-2.5 text-sm text-muted-foreground">{t("auth.reviewHint")}</p>
+        <h1 className="text-xl font-bold tracking-tight">{t("auth.title")}</h1>
+        <p className="mt-2.5 text-sm text-muted-foreground">{t("auth.subtitle")}</p>
+        {wasSessionExpired() && <p className="mt-2 text-xs text-muted-foreground">{t("auth.sessionExpired")}</p>}
       </div>
       <form id={formId} onSubmit={onSubmit} className="flex w-full flex-col gap-2">
         <Input
@@ -58,7 +61,7 @@ export function ReviewSignInPage() {
           className="w-full"
         />
         <Button type="submit" form={formId} variant="glassAccent" className="w-full" disabled={signIn.isPending}>
-          {t("auth.reviewSubmit")}
+          {t("common.continue")}
         </Button>
         {signIn.isError && <FormError>{getErrorMessage(signIn.error, t("errors.generic"))}</FormError>}
       </form>
