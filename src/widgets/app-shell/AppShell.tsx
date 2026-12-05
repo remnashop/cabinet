@@ -56,7 +56,9 @@ export function AppShell() {
   const [leaving, setLeaving] = useState(false);
   const sidebarCollapsed = useSidebarCollapsed();
   const { i18n } = useTranslation();
-  const accountLanguage = useMeQuery().data?.language;
+  const me = useMeQuery().data;
+  // the site review account is made in the dashboard, its language a placeholder: the reviewer's browser decides
+  const accountLanguage = me?.is_review_account ? undefined : me?.language;
   // the account's language, the bot's too, over this device's guess (a Mac's Telegram reports the system's)
   useEffect(() => {
     if (isSupportedLanguage(accountLanguage ?? null) && accountLanguage !== i18n.language) {
