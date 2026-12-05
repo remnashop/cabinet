@@ -18,6 +18,7 @@ interface CardsSliderProps {
   single?: boolean;
   canBuy: boolean;
   onBuy: () => void;
+  onBuyInView: (inView: boolean) => void;
 }
 
 // below lg a slide is the page's full width, the dots say there are more (a gap as wide as the gutter keeps the next
@@ -60,6 +61,7 @@ export function CardsSlider({
   single = false,
   canBuy,
   onBuy,
+  onBuyInView,
 }: CardsSliderProps) {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
@@ -71,6 +73,8 @@ export function CardsSlider({
       subscriptions.findIndex((s) => s.id === selectedId),
     ),
   );
+  const buyInView = !single && visible === subscriptions.length;
+  useEffect(() => onBuyInView(buyInView), [buyInView, onBuyInView]);
   const ids = subscriptions.map((s) => s.id).join(",");
   // a dot's target while the track glides there: the slides it passes on the way don't count
   const targetRef = useRef<number | null>(null);
