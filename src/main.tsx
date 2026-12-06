@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "@app/App";
 import { queryClient } from "@app/query-client";
 import { ShaderBackground } from "@app/ShaderBackground";
+import { Snowfall } from "@app/Snowfall";
 import { ApplyAppearance } from "@entities/appearance/ApplyAppearance";
 import { detectPlatform } from "@entities/connect-guide/lib";
 import "@shared/i18n";
@@ -52,6 +53,7 @@ async function start(): Promise<void> {
       <MotionConfig reducedMotion="user">
         <QueryClientProvider client={queryClient}>
           <ShaderBackground />
+          <Snowfall />
           <ApplyAppearance />
           <App />
         </QueryClientProvider>

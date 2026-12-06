@@ -37,6 +37,14 @@ describe("toAppearance", () => {
     expect(result.faviconUrl).toBe("/api/appearance/cabinet/favicon?v=1");
     expect(result.shaderEnabled).toBe(false);
   });
+
+  it("takes the snowfall switch", () => {
+    expect(toAppearance({ ...EMPTY, snow_enabled: true }, 1).snowEnabled).toBe(true);
+  });
+
+  it("keeps the snowfall off when the server doesn't send it", () => {
+    expect(toAppearance(EMPTY, 1).snowEnabled).toBe(false);
+  });
 });
 
 describe("useAppearanceQuery", () => {
