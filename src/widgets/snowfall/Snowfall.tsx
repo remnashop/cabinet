@@ -1,0 +1,428 @@
+import { useEffect, useRef, useSyncExternalStore } from "react";
+
+import { useAppearanceQuery } from "@entities/appearance/api";
+
+const FLAKE_COUNT = 80;
+const OPACITY_LEVELS = [0.45, 0.65, 0.85] as const;
+const MIN_FRAME_INTERVAL_MS = 1000 / 30;
+// a long hidden tab must not teleport every flake on return
+const MAX_FRAME_SECONDS = 0.05;
+// no input for this long and the snow stops falling: no new flakes, the loop ends once the last one is gone
+const IDLE_TIMEOUT_MS = 30_000;
+const ACTIVITY_EVENTS = ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"] as const;
+// full frame rate this long after a scroll, so caps stay glued to their cards
+const SCROLL_SMOOTH_MS = 400;
+
+const DRIFT_CELL = 4;
+const CAP_HEIGHT = 9;
+const CAP_SELECTOR = ".glass-panel";
+// the header capsule is glass only on desktop
+const DESKTOP_CAP_SELECTOR = ".glass-panel, .lg\\:glass-panel";
+const DESKTOP_QUERY = "(min-width: 64rem)";
+// a phone's page-long drift canvas stays under iOS's canvas area limit (16.7M pixels)
+const MAX_DRIFT_PIXELS = 12_000_000;
+const DRIFT_FILL = "rgba(240, 245, 255, 0.92)";
+// drifts settle in over this instead of popping up
+const APPEAR_SECONDS = 2;
+
+interface Flake {
+  x: number;
+  y: number;
+  radius: number;
+  speed: number;
+  level: number;
+  phase: number;
+  falling: boolean;
+}
+
+// above the screen, up to a screen high, so flakes trickle in instead of already being there
+function spawnFlake(width: number, height: number): Flake {
+  return {
+    x: Math.random() * width,
+    y: -Math.random() * height,
+    radius: 1 + Math.random() * 2,
+    speed: 20 + Math.random() * 40,
+    level: Math.floor(Math.random() * OPACITY_LEVELS.length),
+    phase: Math.random() * Math.PI * 2,
+    falling: true,
+  };
+}
+
+interface Fade {
+  masked: boolean;
+  start: number;
+  size: number;
+  bottomSize: number;
+}
+
+function scrollerOf(element: Element): Element | null {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    const { overflowY } = getComputedStyle(parent);
+    if (overflowY === "auto" || overflowY === "scroll") return parent;
+  }
+  return null;
+}
+
+// the scroller's own mask, so a cap fades and clips exactly like the card under it
+function measureFade(scroller: Element): Fade {
+  const style = getComputedStyle(scroller);
+  const masked = (style.maskImage || style.getPropertyValue("-webkit-mask-image")) !== "none";
+  if (!masked) return { masked, start: 0, size: 0, bottomSize: 0 };
+  // the variable is inherited by scrollers inside, so the class decides
+  if (scroller.classList.contains("scroll-fade-top")) {
+    return { masked, start: 0, size: parseFloat(style.getPropertyValue("--page-fade-size")), bottomSize: 0 };
+  }
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:absolute;visibility:hidden;height:var(--fade-top-start,0px);width:var(--fade-top-size,12px);min-height:0";
+  const bottomProbe = document.createElement("div");
+  bottomProbe.style.cssText = "position:absolute;visibility:hidden;height:var(--fade-bottom-size,16px)";
+  scroller.append(probe, bottomProbe);
+  const fade = { masked, start: probe.offsetHeight, size: probe.offsetWidth, bottomSize: bottomProbe.offsetHeight };
+  probe.remove();
+  bottomProbe.remove();
+  return fade;
+}
+
+// cards fade in and out on page changes while already in place: the cap follows their opacity
+function opacityOf(element: Element): number {
+  let opacity = 1;
+  for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+    opacity *= parseFloat(getComputedStyle(node).opacity);
+    if (opacity < 0.01) return 0;
+  }
+  return opacity;
+}
+
+function ramp(value: number, size: number): number {
+  return size > 0 ? Math.max(0, Math.min(1, value / size)) : value >= 0 ? 1 : 0;
+}
+
+// smooth bumps in [0, 1], tapered to 0 at both ends
+function driftProfile(cols: number, seed: number): Float32Array {
+  const heights = new Float32Array(cols);
+  for (let i = 0; i < cols; i++) {
+    const x = i * DRIFT_CELL;
+    const wave = Math.sin(x * 0.02 + seed) * 0.5 + Math.sin(x * 0.055 + seed * 2) * 0.3 + Math.sin(x * 0.13 + seed * 3) * 0.2;
+    // the last sin(π) rounds to a tiny negative, and sqrt of it is NaN
+    const taper = Math.sqrt(Math.max(0, Math.sin((Math.PI * i) / Math.max(cols - 1, 1))));
+    heights[i] = (0.55 + 0.45 * wave) * taper;
+  }
+  return heights;
+}
+
+interface Corners {
+  left: number;
+  right: number;
+}
+
+const SQUARE: Corners = { left: 0, right: 0 };
+const STEEPEST_COS = Math.cos((50 * Math.PI) / 180);
+
+// the base follows a rounded top edge and the snow thins out into each corner; corners are
+// traced pixel by pixel, the straight part cell by cell
+function fillDrift(
+  context: CanvasRenderingContext2D,
+  left: number,
+  width: number,
+  baseY: number,
+  heights: Float32Array,
+  scale: number,
+  corners: Corners = SQUARE,
+) {
+  const right = left + width;
+  const cell = width / Math.max(heights.length - 1, 1);
+  const base = (x: number) => {
+    const fromLeft = x - left;
+    const fromRight = right - x;
+    let r = 0;
+    let edge = Infinity;
+    if (fromLeft < corners.left) [r, edge] = [corners.left, fromLeft];
+    else if (fromRight < corners.right) [r, edge] = [corners.right, fromRight];
+    if (edge === Infinity) return { y: baseY, fade: 1 };
+    const dx = r - Math.max(edge, 0);
+    const rise = Math.sqrt(Math.max(r * r - dx * dx, 0));
+    // cos of the slope: snow holds on the flat of the corner and is gone past ~50°
+    const fade = Math.max(0, (rise / r - STEEPEST_COS) / (1 - STEEPEST_COS));
+    return { y: baseY + r - rise, fade };
+  };
+  const heightAt = (x: number) => {
+    const at = Math.min(Math.max((x - left) / cell, 0), heights.length - 1);
+    const i = Math.floor(at);
+    const next = heights[Math.min(i + 1, heights.length - 1)];
+    return heights[i] + (next - heights[i]) * (at - i);
+  };
+  const xs: number[] = [];
+  for (let x = left; x < right; ) {
+    xs.push(x);
+    const inCorner = x - left < corners.left || right - x <= corners.right + DRIFT_CELL;
+    x += inCorner ? 1 : DRIFT_CELL;
+  }
+  xs.push(right);
+
+  context.beginPath();
+  for (const x of xs) {
+    const { y, fade } = base(x);
+    context.lineTo(x, y - heightAt(x) * scale * fade);
+  }
+  for (let i = xs.length - 1; i >= 0; i--) context.lineTo(xs[i], base(xs[i]).y);
+  context.closePath();
+  context.fill();
+}
+
+function capCols(rect: DOMRect): number {
+  return Math.max(2, Math.floor(rect.width / DRIFT_CELL) + 1);
+}
+
+// The app frame holds the drifts' canvas under its dialogs, so a dialog and its backdrop
+// cover the drifts like the rest of the page; elsewhere drifts share the flakes' canvas.
+let driftSlot: HTMLCanvasElement | null = null;
+const slotListeners = new Set<() => void>();
+
+function setDriftSlot(canvas: HTMLCanvasElement | null) {
+  driftSlot = canvas;
+  slotListeners.forEach((listener) => listener());
+}
+
+function useDriftSlot(): HTMLCanvasElement | null {
+  return useSyncExternalStore(
+    (listener) => {
+      slotListeners.add(listener);
+      return () => slotListeners.delete(listener);
+    },
+    () => driftSlot,
+  );
+}
+
+/** Goes right before the frame's dialog root. Desktop: fixed over the frame, its containing block. A phone, where
+ *  the page itself scrolls: as tall as the frame, scrolling with it. */
+// under the dialogs (z-40) and, on a phone, the bottom nav (z-10): the frame is no stacking context there
+export function SnowDriftLayer() {
+  return (
+    <canvas
+      ref={setDriftSlot}
+      className="pointer-events-none absolute inset-x-0 top-0 z-[5] w-full lg:fixed lg:inset-0 lg:h-full"
+    />
+  );
+}
+
+export function Snowfall() {
+  // a stored appearance from before the switches has neither
+  const appearance = useAppearanceQuery().data;
+  const enabled = appearance?.snowEnabled ?? false;
+  const drifts = appearance?.snowDriftsEnabled ?? false;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const slot = useDriftSlot();
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+    const driftCanvas = slot ?? canvas;
+    const driftContext = slot?.getContext("2d") ?? context;
+
+    let width = 0;
+    let height = 0;
+    const caps = new WeakMap<Element, Float32Array>();
+    // media queries change corners and which box scrolls: a resize drops all three
+    let radii = new WeakMap<Element, Corners>();
+    let scrollers = new WeakMap<Element, Element | null>();
+    let fades = new Map<Element, Fade>();
+
+    const visibility = (element: Element, y: number, frameRects: Map<Element, DOMRect>): number => {
+      let scroller = scrollers.get(element);
+      if (scroller === undefined) {
+        scroller = scrollerOf(element);
+        scrollers.set(element, scroller);
+      }
+      if (!scroller) return 1;
+      let fade = fades.get(scroller);
+      if (!fade) {
+        fade = measureFade(scroller);
+        fades.set(scroller, fade);
+      }
+      let box = frameRects.get(scroller);
+      if (!box) {
+        box = scroller.getBoundingClientRect();
+        frameRects.set(scroller, box);
+      }
+      return Math.min(ramp(y - box.top - fade.start, fade.size), ramp(box.bottom - y, fade.bottomSize));
+    };
+    const cornersOf = (element: Element, rect: DOMRect): Corners => {
+      let own = radii.get(element);
+      if (!own) {
+        const style = getComputedStyle(element);
+        own = { left: parseFloat(style.borderTopLeftRadius) || 0, right: parseFloat(style.borderTopRightRadius) || 0 };
+        radii.set(element, own);
+      }
+      // CSS clamps a pill's 9999px radius to half its size
+      const limit = Math.min(rect.width / 2, rect.height / 2);
+      return { left: Math.min(own.left, limit), right: Math.min(own.right, limit) };
+    };
+    const capFor = (element: Element, rect: DOMRect, index: number): Float32Array => {
+      const cols = capCols(rect);
+      let heights = caps.get(element);
+      if (heights?.length !== cols) {
+        heights = driftProfile(cols, index + 1);
+        caps.set(element, heights);
+      }
+      return heights;
+    };
+
+    // the panel moves and resizes with the sidebar, not only with the window
+    const fitDrifts = () => {
+      if (!slot) return;
+      // a phone scrolls the page: the canvas spans the frame and scrolls with it, so caps never trail the cards
+      if (getComputedStyle(slot).position === "absolute") {
+        const frame = slot.parentElement?.getBoundingClientRect();
+        const pageHeight = frame ? `${Math.ceil(frame.height)}px` : "";
+        if (slot.style.height !== pageHeight) slot.style.height = pageHeight;
+      } else if (slot.style.height) {
+        slot.style.height = "";
+      }
+      const box = slot.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_DRIFT_PIXELS / Math.max(1, box.width * box.height)));
+      const w = Math.round(box.width * ratio);
+      const h = Math.round(box.height * ratio);
+      if (slot.width !== w || slot.height !== h) {
+        slot.width = w;
+        slot.height = h;
+      }
+      driftContext.setTransform(ratio, 0, 0, ratio, -box.left * ratio, -box.top * ratio);
+    };
+    const resize = () => {
+      const ratio = window.devicePixelRatio || 1;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      fades = new Map();
+      radii = new WeakMap();
+      scrollers = new WeakMap();
+    };
+    resize();
+    const flakes = Array.from({ length: FLAKE_COUNT }, () => spawnFlake(width, height));
+
+    let frame = 0;
+    let running = false;
+    let last = 0;
+    let lastDraw = 0;
+    let lastActivity = performance.now();
+    let smoothUntil = 0;
+    let appear = 0;
+
+    // drifts toggled restarts this effect, whose cleanup clears the slot: off means nothing to redraw
+    const drawCaps = () => {
+      if (!drifts) return;
+      fitDrifts();
+      if (driftCanvas !== canvas) {
+        driftContext.save();
+        driftContext.setTransform(1, 0, 0, 1, 0, 0);
+        driftContext.clearRect(0, 0, driftCanvas.width, driftCanvas.height);
+        driftContext.restore();
+      }
+      const frameRects = new Map<Element, DOMRect>();
+      driftContext.fillStyle = DRIFT_FILL;
+      document.querySelectorAll(window.matchMedia(DESKTOP_QUERY).matches ? DESKTOP_CAP_SELECTOR : CAP_SELECTOR).forEach((element, index) => {
+        const rect = element.getBoundingClientRect();
+        // a screen beyond either edge too: a page-long canvas scrolls them in before the next frame
+        if (rect.bottom < -height || rect.top > height * 2 || rect.width < 48) return;
+        // judged at the element's own top edge: a bar flush with its scroller's top keeps its cap
+        const alpha = visibility(element, rect.top + 0.5, frameRects) * opacityOf(element);
+        if (alpha <= 0) return;
+        driftContext.globalAlpha = alpha * appear;
+        fillDrift(driftContext, rect.left, rect.width, rect.top, capFor(element, rect, index), CAP_HEIGHT, cornersOf(element, rect));
+      });
+      driftContext.globalAlpha = 1;
+    };
+
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw);
+      if (now >= smoothUntil && now - lastDraw < MIN_FRAME_INTERVAL_MS) return;
+      lastDraw = now;
+      const dt = Math.min((now - last) / 1000, MAX_FRAME_SECONDS);
+      last = now;
+      appear = Math.min(1, appear + dt / APPEAR_SECONDS);
+      const idle = now - lastActivity > IDLE_TIMEOUT_MS;
+
+      context.clearRect(0, 0, width, height);
+      const paths = OPACITY_LEVELS.map(() => new Path2D());
+      let falling = 0;
+      for (const flake of flakes) {
+        if (!flake.falling) continue;
+        flake.y += flake.speed * dt;
+        flake.phase += dt;
+        if (flake.y - flake.radius > height) {
+          if (idle) {
+            flake.falling = false;
+            continue;
+          }
+          Object.assign(flake, spawnFlake(width, height), { y: -flake.radius });
+        }
+        falling++;
+        const x = flake.x + Math.sin(flake.phase) * 10;
+        const path = paths[flake.level];
+        path.moveTo(x + flake.radius, flake.y);
+        path.arc(x, flake.y, flake.radius, 0, Math.PI * 2);
+      }
+      context.fillStyle = "#fff";
+      paths.forEach((path, level) => {
+        context.globalAlpha = OPACITY_LEVELS[level];
+        context.fill(path);
+      });
+      context.globalAlpha = 1;
+      drawCaps();
+
+      // the last flake is gone: nothing moves until the next input
+      if (idle && falling === 0 && appear === 1) stop();
+    };
+
+    const start = () => {
+      if (running || document.hidden) return;
+      running = true;
+      last = performance.now();
+      frame = requestAnimationFrame(draw);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(frame);
+    };
+    const onActivity = () => {
+      lastActivity = performance.now();
+      for (const flake of flakes) if (!flake.falling) Object.assign(flake, spawnFlake(width, height));
+      start();
+    };
+    const onScroll = () => {
+      smoothUntil = performance.now() + SCROLL_SMOOTH_MS;
+      onActivity();
+    };
+    const onVisibility = () => (document.hidden ? stop() : start());
+    const onResize = () => {
+      resize();
+      onActivity();
+    };
+
+    start();
+    window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    ACTIVITY_EVENTS.forEach((event) => window.addEventListener(event, onActivity, { passive: true, capture: true }));
+    return () => {
+      stop();
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("scroll", onScroll, { capture: true });
+      ACTIVITY_EVENTS.forEach((event) => window.removeEventListener(event, onActivity, { capture: true }));
+      if (slot) {
+        driftContext.setTransform(1, 0, 0, 1, 0, 0);
+        driftContext.clearRect(0, 0, slot.width, slot.height);
+        slot.style.height = "";
+      }
+    };
+  }, [enabled, reducedMotion, drifts, slot]);
+
+  if (!enabled || reducedMotion) return null;
+  return <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 z-50 h-full w-full" />;
+}

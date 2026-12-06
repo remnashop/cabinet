@@ -6,13 +6,13 @@ import { createRoot } from "react-dom/client";
 import { App } from "@app/App";
 import { queryClient } from "@app/query-client";
 import { ShaderBackground } from "@app/ShaderBackground";
-import { Snowfall } from "@app/Snowfall";
 import { ApplyAppearance } from "@entities/appearance/ApplyAppearance";
 import { detectPlatform } from "@entities/connect-guide/lib";
 import "@shared/i18n";
 import { captureAttribution } from "@shared/lib/attribution";
 import { capturePromoLink } from "@shared/lib/promo-link";
 import { getStartParam, initTelegram } from "@shared/telegram";
+import { Snowfall } from "@widgets/snowfall/Snowfall";
 
 import "@app/styles.css";
 

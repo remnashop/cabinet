@@ -607,6 +607,7 @@ export const handlers = [
       shader_tones: null,
       shader_enabled: true,
       snow_enabled: false,
+      snow_drifts_enabled: false,
       has_logo: false,
       has_favicon: false,
     }),
