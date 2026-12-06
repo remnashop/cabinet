@@ -27,14 +27,8 @@ export function RouteErrorPage() {
   if (reloading) return null;
   return (
     <FullScreenMessage
-      tone="error"
-      art={
-        stale ? (
-          <span className="flex size-16 items-center justify-center rounded-full border border-white/[0.14] bg-white/[0.06] text-muted-foreground">
-            <RefreshCw className="size-7" />
-          </span>
-        ) : undefined
-      }
+      tone={stale ? undefined : "error"}
+      icon={stale ? RefreshCw : undefined}
       title={t(stale ? "errors.newVersionTitle" : "errors.pageTitle")}
       text={t(stale ? "errors.newVersion" : "errors.generic")}
     >

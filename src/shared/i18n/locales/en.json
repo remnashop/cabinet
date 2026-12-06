@@ -108,6 +108,9 @@
     "invalidHint": "Open the link from the email again — it may have been copied only partially"
   },
   "errors": {
+    "eyebrowError": "Error",
+    "eyebrowWarning": "Heads up",
+    "eyebrowCode": "Error {{code}}",
     "generic": "Something went wrong",
     "network": "Can't reach the service, try again later",
     "offline": "No internet connection",
