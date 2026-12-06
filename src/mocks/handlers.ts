@@ -422,6 +422,8 @@ const MOCK_LINK_TOKEN = "mock_link_token_0123456789";
 const mockSignature = async (url: string) => (crypto.subtle ? linkDigest(url) : "");
 
 // a full-page OAuth round trip restarts the mocks, so only in-page links stay visible in the list
+let telegramLinkPolls = 0;
+
 function linked(kind: string, label: string) {
   const identity = identities.find((i) => i.kind === kind);
   const already = identity?.linked ?? false;
@@ -890,7 +892,19 @@ export const handlers = [
     if (denied) return denied;
     const url = new URL("/link/bot", window.location.origin);
     url.hash = `token=${MOCK_LINK_TOKEN}`;
-    return HttpResponse.json({ bot_url: url.toString(), expires_in: 300 });
+    return HttpResponse.json({ bot_url: url.toString(), token: MOCK_LINK_TOKEN, expires_in: 300 });
+  }),
+
+  // the second poll finds the bot confirmed
+  http.post(`${API}/users/me/identities/telegram/actions/check`, async ({ request }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    const { token } = (await request.json()) as { token: string };
+    if (token !== MOCK_LINK_TOKEN) return apiError(400, "DEEPLINK_EXPIRED", "The link request has expired");
+    telegramLinkPolls += 1;
+    if (telegramLinkPolls % 2 === 1) return HttpResponse.json({ result: null });
+    const response = linked("TELEGRAM", "@dev");
+    return HttpResponse.json({ result: await response.json() });
   }),
 
   http.post(`${API}/users/me/identities/telegram/signin`, async ({ request }) => {

@@ -1,0 +1,81 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import "@shared/i18n";
+
+import { LinkTelegramDialog } from "./LinkTelegramDialog";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: ReturnType<typeof createRoot>;
+let container: HTMLElement;
+let checkAnswers: Response[];
+let seenState: unknown = null;
+
+beforeEach(() => {
+  seenState = null;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/telegram/deeplink")) {
+        return Response.json({ bot_url: "https://t.me/shop_bot?start=webauth_t1", token: "t1", expires_in: 300 });
+      }
+      if (url.endsWith("/telegram/actions/check")) return checkAnswers.shift()!;
+      return Response.json({ items: [], total: 0 });
+    }),
+  );
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+function Probe() {
+  seenState = useLocation().state;
+  return null;
+}
+
+async function open(onClose: () => void) {
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/profile"]}>
+          <Probe />
+          <LinkTelegramDialog open onClose={onClose} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  });
+}
+
+it("finishes the link in this tab once the bot is confirmed", async () => {
+  checkAnswers = [Response.json({ result: null }), Response.json({ result: { status: "linked" } })];
+  const onClose = vi.fn();
+  await open(onClose);
+
+  await vi.waitFor(() => expect(onClose).toHaveBeenCalled(), { timeout: 5000 });
+  expect(seenState).toEqual({ linkResult: { status: "linked" }, linkKind: "TELEGRAM" });
+  expect(checkAnswers).toHaveLength(0);
+});
+
+it("stops polling and shows the refusal once declined in the bot", async () => {
+  checkAnswers = [
+    Response.json({ detail: "declined", code: "DEEPLINK_DECLINED" }, { status: 400 }),
+    Response.json({ result: null }),
+  ];
+  const onClose = vi.fn();
+  await open(onClose);
+
+  await vi.waitFor(() => expect(document.body.textContent).toContain("The link was canceled in Telegram"));
+  expect(onClose).not.toHaveBeenCalled();
+  // no poll after the refusal
+  expect(checkAnswers).toHaveLength(1);
+});

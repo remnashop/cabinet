@@ -1,7 +1,8 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Send } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router";
 
 import { Modal } from "@shared/ui/Modal";
 import { Spinner } from "@shared/ui/Spinner";
@@ -11,9 +12,12 @@ import { BotLinkActions } from "@features/auth/ui/BotLinkActions";
 
 import { linkApi } from "./api";
 
-// The bot answers with a button to /link/bot#token=, which finishes the link in the browser it opens.
+const POLL_MS = 2500;
+
+// The bot asks to confirm; this tab polls and finishes the link, whichever browser Telegram would open.
 function TelegramLinkBody({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const request = useMutation({ mutationFn: linkApi.telegramDeeplink });
   const { mutate } = request;
   // one start link per opening, even under StrictMode's double effect
@@ -24,13 +28,31 @@ function TelegramLinkBody({ onClose }: { onClose: () => void }) {
     mutate();
   }, [mutate]);
 
-  if (request.isError) {
-    return <ErrorCard error={request.error} onRetry={() => mutate()} />;
+  const token = request.data?.token;
+  const check = useQuery({
+    queryKey: ["telegram-link-check", token],
+    queryFn: () => linkApi.telegramCheck(token!),
+    enabled: !!token && !request.isPending,
+    // the answer is spent once taken: never served from cache or retried
+    gcTime: 0,
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.result || query.state.error ? false : POLL_MS),
+  });
+  const result = check.data?.result;
+  useEffect(() => {
+    if (!result) return;
+    onClose();
+    void navigate("/profile", { replace: true, state: { linkResult: result, linkKind: "TELEGRAM" } });
+  }, [result, onClose, navigate]);
+
+  const error = request.error ?? check.error;
+  if (error) {
+    return <ErrorCard error={error} onRetry={() => mutate()} />;
   }
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-foreground/80">{t("link.botHint")}</p>
-      {request.data ? (
+      <p className="text-sm text-foreground/80">{t("link.botConfirmHint")}</p>
+      {request.data && !result ? (
         <BotLinkActions url={request.data.bot_url} renewing={request.isPending} onRenew={() => mutate()} onCancel={onClose} />
       ) : (
         <Spinner />

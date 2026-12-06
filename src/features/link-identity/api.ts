@@ -19,13 +19,26 @@ export interface LinkResult {
   other?: MergePreview | null;
 }
 
+/** A link start the bot confirms: the token is what this tab polls with. */
+export interface TelegramLinkRequest extends Deeplink {
+  token: string;
+}
+
+// result stays null until the Telegram account answers in the bot
+export interface TelegramLinkCheck {
+  result: LinkResult | null;
+}
+
 const BASE = "/users/me/identities";
 const oauth = (provider: string) => `${BASE}/oauth/${encodeURIComponent(provider)}`;
 
 export const linkApi = {
   sendEmailCode: (email: string, locale: string) => apiPost<null, object>(`${BASE}/email/code`, { email, locale }),
   verifyEmail: (email: string, code: string) => apiPost<LinkResult, object>(`${BASE}/email/verify`, { email, code }),
-  telegramDeeplink: () => apiPost<Deeplink, object>(`${BASE}/telegram/deeplink`, {}),
+  telegramDeeplink: () =>
+    apiPost<TelegramLinkRequest, object>(`${BASE}/telegram/deeplink`, { confirm_in_bot: true }),
+  telegramCheck: (token: string) =>
+    apiPost<TelegramLinkCheck, object>(`${BASE}/telegram/actions/check`, { token }),
   telegramSignin: (token: string) => apiPost<LinkResult, object>(`${BASE}/telegram/signin`, { token }),
   merge: (token: string) => apiPost<unknown, object>("/users/me/merge", { merge_token: token }),
   oauthCallback: (provider: string, code: string, state: string) =>
