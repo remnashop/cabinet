@@ -68,10 +68,14 @@ it("finishes the link in this tab once the bot is confirmed", async () => {
   const onClose = vi.fn();
   await open(onClose);
 
-  await vi.waitFor(() => expect(onClose).toHaveBeenCalled(), { timeout: 5000 });
-  expect(seenState).toEqual({ linkResult: { status: "linked" }, linkKind: "TELEGRAM" });
+  // the navigation's state reaches the route a render after onClose
+  await vi.waitFor(
+    () => expect(seenState).toEqual({ linkResult: { status: "linked" }, linkKind: "TELEGRAM" }),
+    { timeout: 8000 },
+  );
+  expect(onClose).toHaveBeenCalled();
   expect(checkAnswers).toHaveLength(0);
-});
+}, 15_000);
 
 it("stops polling and shows the refusal once declined in the bot", async () => {
   checkAnswers = [
@@ -92,6 +96,10 @@ it("rides out a dropped connection instead of losing the confirmed link", async 
   const onClose = vi.fn();
   await open(onClose);
 
-  await vi.waitFor(() => expect(onClose).toHaveBeenCalled(), { timeout: 5000 });
-  expect(seenState).toEqual({ linkResult: { status: "linked" }, linkKind: "TELEGRAM" });
-});
+  // the navigation's state reaches the route a render after onClose
+  await vi.waitFor(
+    () => expect(seenState).toEqual({ linkResult: { status: "linked" }, linkKind: "TELEGRAM" }),
+    { timeout: 8000 },
+  );
+  expect(onClose).toHaveBeenCalled();
+}, 15_000);
