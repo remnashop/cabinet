@@ -8,7 +8,7 @@ import { Button } from "@shared/ui/Button";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 
 /** The bot's start link as a button, then a fresh one: it lives 5 minutes. hint: between the two. onCancel: in a
- *  dialog, closes it; the link then goes to its footer beside cancel (DialogFooter), the fresh one stays in the body. */
+ *  dialog, closes it; the link then goes to its footer beside cancel (DialogFooter). No onRenew: no fresh-link button. */
 export function BotLinkActions({
   url,
   renewing,
@@ -17,8 +17,8 @@ export function BotLinkActions({
   onCancel,
 }: {
   url: string;
-  renewing: boolean;
-  onRenew: () => void;
+  renewing?: boolean;
+  onRenew?: () => void;
   hint?: ReactNode;
   onCancel?: () => void;
 }) {
@@ -28,9 +28,11 @@ export function BotLinkActions({
   if (onCancel) {
     return (
       <>
-        <Button variant="glass" size="sm" className="self-start" disabled={renewing} onClick={onRenew}>
-          {t("auth.newBotLink")}
-        </Button>
+        {onRenew && (
+          <Button variant="glass" size="sm" className="self-start" disabled={renewing} onClick={onRenew}>
+            {t("auth.newBotLink")}
+          </Button>
+        )}
         <DialogFooter>
           <Button variant="glass" onClick={onCancel}>
             {t("common.cancel")}
@@ -50,9 +52,11 @@ export function BotLinkActions({
         {t("auth.openBot")}
       </ButtonLink>
       {hint}
-      <Button variant="glass" className="w-full" disabled={renewing} onClick={onRenew}>
-        {t("auth.newBotLink")}
-      </Button>
+      {onRenew && (
+        <Button variant="glass" className="w-full" disabled={renewing} onClick={onRenew}>
+          {t("auth.newBotLink")}
+        </Button>
+      )}
     </div>
   );
 }
