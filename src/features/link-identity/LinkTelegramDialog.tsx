@@ -53,7 +53,8 @@ function TelegramLinkBody({ onClose }: { onClose: () => void }) {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-foreground/80">{t("link.botConfirmHint")}</p>
       {request.data && !result ? (
-        <BotLinkActions url={request.data.bot_url} renewing={request.isPending} onRenew={() => mutate()} onCancel={onClose} />
+        // an expired request comes back from the poll as an error with its own retry
+        <BotLinkActions url={request.data.bot_url} onCancel={onClose} />
       ) : (
         <Spinner />
       )}

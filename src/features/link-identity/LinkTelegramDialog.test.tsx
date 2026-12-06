@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act } from "react";
+import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -39,7 +39,10 @@ afterEach(() => {
 });
 
 function Probe() {
-  seenState = useLocation().state;
+  const state: unknown = useLocation().state;
+  useEffect(() => {
+    seenState = state;
+  }, [state]);
   return null;
 }
 

@@ -128,7 +128,7 @@
     "REGISTRATION_CLOSED": "Registration is closed",
     "USER_BLOCKED": "Your account is blocked",
     "RATE_LIMITED": "Too many attempts, try again later",
-    "DEEPLINK_EXPIRED": "The sign-in link has expired, try again",
+    "DEEPLINK_EXPIRED": "The link has expired, try again",
     "DEEPLINK_OTHER_BROWSER": "Open the sign-in link in the browser where you pressed “Sign in”",
     "DEEPLINK_DECLINED": "The link was canceled in Telegram",
     "REGISTRATION_INVITE_ONLY": "Sign-up is by invitation only",
