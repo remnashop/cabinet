@@ -12,7 +12,7 @@ import { LinkTelegramDialog } from "./LinkTelegramDialog";
 
 let root: ReturnType<typeof createRoot>;
 let container: HTMLElement;
-let checkAnswers: Response[];
+let checkAnswers: (Response | "offline")[];
 let seenState: unknown = null;
 
 beforeEach(() => {
@@ -23,7 +23,11 @@ beforeEach(() => {
       if (url.endsWith("/telegram/deeplink")) {
         return Response.json({ bot_url: "https://t.me/shop_bot?start=webauth_t1", token: "t1", expires_in: 300 });
       }
-      if (url.endsWith("/telegram/actions/check")) return checkAnswers.shift()!;
+      if (url.endsWith("/telegram/actions/check")) {
+        const next = checkAnswers.shift()!;
+        if (next === "offline") throw new TypeError("Failed to fetch");
+        return next;
+      }
       return Response.json({ items: [], total: 0 });
     }),
   );
@@ -81,4 +85,13 @@ it("stops polling and shows the refusal once declined in the bot", async () => {
   expect(onClose).not.toHaveBeenCalled();
   // no poll after the refusal
   expect(checkAnswers).toHaveLength(1);
+});
+
+it("rides out a dropped connection instead of losing the confirmed link", async () => {
+  checkAnswers = ["offline", Response.json({ result: { status: "linked" } })];
+  const onClose = vi.fn();
+  await open(onClose);
+
+  await vi.waitFor(() => expect(onClose).toHaveBeenCalled(), { timeout: 5000 });
+  expect(seenState).toEqual({ linkResult: { status: "linked" }, linkKind: "TELEGRAM" });
 });
