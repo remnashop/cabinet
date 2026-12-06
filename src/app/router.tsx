@@ -4,6 +4,8 @@ import { GuestOnly, RequireAuth, Root, ShellIfSignedIn } from "@app/guards";
 import {
   BotSignInPage,
   ConnectPage,
+  InvitedPage,
+  LegalPage,
   LinkBotPage,
   LoginCallbackPage,
   LoginPage,
@@ -15,10 +17,9 @@ import {
   ProfilePage,
   PurchasePage,
   ReferralPage,
-  InvitedPage,
+  ReviewSignInPage,
   SubscriptionPage,
   UnsubscribePage,
-  LegalPage,
 } from "@app/lazy-pages";
 import { RouteErrorPage } from "@pages/route-error/RouteErrorPage";
 import { AppShell } from "@widgets/app-shell/AppShell";
@@ -38,6 +39,14 @@ export const router = createBrowserRouter([
       },
       { path: "/login/callback/:provider", element: <LoginCallbackPage /> },
       { path: "/login/bot", element: <BotSignInPage /> },
+      {
+        path: "/login/review",
+        element: (
+          <GuestOnly>
+            <ReviewSignInPage />
+          </GuestOnly>
+        ),
+      },
       {
         path: "/payment/result",
         element: (

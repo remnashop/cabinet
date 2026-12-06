@@ -51,7 +51,8 @@ function autoRenewState(subscriptionId: number) {
     terms: enabled ? null : mockRecurringTerms(30),
     accepted_terms: enabled ? mockRecurringTerms(30) : null,
     enabled,
-    available: true,
+    // a trial is never renewed, so never automatically either
+    available: !subscriptions.find((s) => s.id === subscriptionId)?.is_trial,
     customer_disabled: !enabled && autoRenew.has(subscriptionId),
     can_disable: enabled,
     paused: false,
@@ -75,6 +76,7 @@ let me = {
   id: 1,
   name: "Dev User",
   email: null as string | null,
+  role: "USER",
   telegram_id: null as number | null,
   username: null,
   language: "ru",
@@ -763,6 +765,7 @@ export const handlers = [
             asks_email: true,
             recurring_available: true,
             recurring_required: false,
+            is_recommended: method === "SBP",
           })),
           { gateway_type: "ROBOKASSA", currency: "RUB", requires_email: false, asks_email: true },
           {
@@ -826,6 +829,10 @@ export const handlers = [
     const denied = unauthorized(request);
     if (denied) return denied;
     const body = (await request.json()) as MockOrder["body"];
+    // a trial is replaced by a NEW purchase, never renewed or changed
+    if (body.purchase_type !== "NEW" && subscriptions.some((s) => s.id === body.target_subscription_id && s.is_trial)) {
+      return apiError(400, "TRIAL_NOT_RENEWABLE", "Cannot renew or change a trial");
+    }
     const orderId = nextOrderId++;
     orders[orderId] = { polls: 0, body };
     saveOrders();

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { usePendingLegalQuery } from "@entities/legal/api";
-import { useMeQuery } from "@entities/session/api";
+import { lacksRequiredEmail, useMeQuery } from "@entities/session/api";
 import { useAuthMethodsQuery } from "@features/auth/api";
 import { logout } from "@features/auth/logout";
 import { EmailLogin, type EmailCodeFlow } from "@features/auth/ui/EmailLogin";
@@ -29,7 +29,7 @@ export function RequiredEmailGate() {
   // documents first: their gate holds the screen until they are accepted
   // documents that failed to load don't hold it: the email is asked for anyway
   const waiting = pendingLegal.isPending || (pendingLegal.data?.items.length ?? 0) > 0;
-  if (!methods.data?.email_required || !me.data || me.data.email || waiting) return null;
+  if (!lacksRequiredEmail(methods.data?.email_required, me.data) || waiting) return null;
 
   const refetch = () =>
     Promise.all(["me", "identities"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));

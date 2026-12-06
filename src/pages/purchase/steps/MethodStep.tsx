@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   usePaymentMethodsQuery,
+  methodQuoteInput,
   useQuoteQueries,
   type PaymentMethod,
   type Plan,
@@ -58,8 +59,12 @@ export function MethodStep({
   const { t } = useTranslation();
   const methods = usePaymentMethodsQuery();
   const prices = plan.durations.find((d) => d.days === days)?.prices ?? [];
-  const quotes = useQuoteQueries(prices.map((p) => ({ plan_id: plan.id, duration_days: days, currency: p.currency, ...access })));
-  const quoteIn = (currency: string) => quotes.find((q) => q.data?.currency === currency)?.data;
+  // one quote per row: a payment method's markup prices each on its own
+  const priced = (methods.data?.items ?? []).filter((m) => prices.some((p) => p.currency === m.currency));
+  const quotes = useQuoteQueries(
+    priced.map((m) => methodQuoteInput({ plan_id: plan.id, duration_days: days, currency: m.currency, ...access }, m)),
+  );
+  const quoteFor = (m: PaymentMethod) => quotes[priced.indexOf(m)]?.data;
 
   if (methods.isError && !methods.data) {
     // PAYMENTS_DISABLED and friends deserve their own text, not "failed to load"
@@ -81,11 +86,12 @@ export function MethodStep({
         const logo = paymentLogo(m.gateway_type, m.method);
         return (
           <OptionRow
-            round
             key={methodKey(m)}
             disabled={!price}
+            // the accent of a picked row: nothing is picked on this step, so it marks the recommended one
+            selected={m.is_recommended}
             onClick={() => onSelect(m)}
-            aside={price ? <MethodPrice price={price} quote={quoteIn(price.currency)} /> : t("purchase.noPrice")}
+            aside={price ? <MethodPrice price={price} quote={quoteFor(m)} /> : t("purchase.noPrice")}
           >
             <span className="flex min-w-0 items-center gap-3">
               {logo ? (
@@ -97,7 +103,18 @@ export function MethodStep({
                   <CreditCard className="size-4" />
                 </span>
               )}
-              <span className="text-sm font-semibold">{methodLabel(m, t)}</span>
+              {/* the mark wraps under the name only when the row is too narrow for both */}
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-sm font-semibold">{methodLabel(m, t)}</span>
+                {m.is_recommended && (
+                  <span
+                    data-recommended
+                    className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground"
+                  >
+                    {t("purchase.recommendedMethod")}
+                  </span>
+                )}
+              </span>
             </span>
           </OptionRow>
         );

@@ -22,13 +22,14 @@ let container: HTMLElement;
 interface Answers {
   methods: object;
   email: string | null;
+  role?: string;
   pendingLegal?: number | "error";
 }
 
-function answer({ methods, email, pendingLegal = 0 }: Answers) {
+function answer({ methods, email, role = "USER", pendingLegal = 0 }: Answers) {
   api.apiGet.mockImplementation(async (path: string) => {
     if (path === "/auth/methods") return methods;
-    if (path === "/users/me") return { email };
+    if (path === "/users/me") return { email, role };
     if (path.startsWith("/cabinet/legal/pending")) {
       if (pendingLegal === "error") throw new Error("documents unavailable");
       return { items: Array.from({ length: pendingLegal }, (_, i) => ({ revision_id: i })), total: pendingLegal };
@@ -88,6 +89,12 @@ describe("RequiredEmailGate", () => {
 
   it("shows nothing once the customer has an email", async () => {
     answer({ methods: required, email: "a@b.c" });
+    await render();
+    expect(document.body.textContent).not.toContain(title());
+  });
+
+  it("shows nothing to staff, who link their email in the dashboard", async () => {
+    answer({ methods: required, email: null, role: "OWNER" });
     await render();
     expect(document.body.textContent).not.toContain(title());
   });

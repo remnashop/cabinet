@@ -47,3 +47,52 @@ it("asks for split methods and hands over the picked YooKassa row with its metho
   expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ method: "BANK_CARD" }));
   act(() => root.unmount());
 });
+
+it("marks only the recommended method", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) =>
+      url.includes("/checkout/methods")
+        ? Response.json({ items: [{ ...METHODS[0], is_recommended: true }, METHODS[1]] })
+        : Response.json({ final_price: "100", currency: "RUB" }),
+    ),
+  );
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MethodStep plan={plan} days={30} access={PUBLIC_ACCESS} onSelect={vi.fn()} />
+      </QueryClientProvider>,
+    ),
+  );
+  await until(() => expect(container.querySelectorAll("button")).toHaveLength(2));
+
+  const [sbp, card] = container.querySelectorAll("button");
+  expect(sbp.querySelector("[data-recommended]")).not.toBeNull();
+  expect(card.querySelector("[data-recommended]")).toBeNull();
+  act(() => root.unmount());
+});
+
+it("prices each method with its own quote", async () => {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes("/checkout/methods")) return Response.json({ items: METHODS });
+    const body = JSON.parse(String(init?.body)) as { payment_method?: string };
+    return Response.json({ final_price: body.payment_method === "BANK_CARD" ? "103.5" : "100", currency: "RUB" });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MethodStep plan={plan} days={30} access={PUBLIC_ACCESS} onSelect={vi.fn()} />
+      </QueryClientProvider>,
+    ),
+  );
+  await until(() => expect(container.querySelectorAll("button")[1]?.textContent).toMatch(/103\.50/));
+
+  const [sbp] = container.querySelectorAll("button");
+  expect(sbp.textContent).not.toMatch(/103\.50/);
+  act(() => root.unmount());
+});

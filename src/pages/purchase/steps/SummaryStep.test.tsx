@@ -34,7 +34,9 @@ const fetchTerms = vi.hoisted(() => vi.fn());
 // vitest hoists these above the imports; the quote is a real query so invalidation can be observed
 vi.mock("@entities/plan/api", async () => {
   const { useQuery } = await import("@tanstack/react-query");
+  const actual = await vi.importActual<Record<string, unknown>>("@entities/plan/api");
   return {
+    methodQuoteInput: actual.methodQuoteInput,
     createCheckout: vi.fn(async () => ({ order_id: 1, confirmation_url: null })),
     useQuoteQuery: (input: object) => useQuery({ queryKey: ["quote", input], queryFn: fetchQuote }),
     useRecurringTermsQuery: (input: object | null) =>
@@ -197,6 +199,12 @@ describe("SummaryStep", () => {
     expect(checkoutBody()).not.toHaveProperty("target_subscription_id");
     expect(checkoutBody()).not.toHaveProperty("plan_code");
     expect(checkoutBody()).not.toHaveProperty("replaces_order_id");
+  });
+
+  it("quotes the chosen payment button, so its method's price is the one ordered", async () => {
+    await render("NEW", null);
+    await until(() => expect(payButton().disabled).toBe(false));
+    expect(fetchQuote.mock.calls[0][0].queryKey[1]).toMatchObject({ gateway_type: "YOOKASSA", currency: "RUB" });
   });
 
   it("quotes and orders a link plan with its code", async () => {

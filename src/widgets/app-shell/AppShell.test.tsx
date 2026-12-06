@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { expect, it, vi } from "vitest";
 
+import i18n from "@shared/i18n";
 import { useSignOut } from "@widgets/app-shell/sign-out";
 
 import { AppShell } from "./AppShell";
@@ -98,4 +99,34 @@ it("a ?support=1 landing strips the param on any shell page", async () => {
   );
   await vi.waitFor(() => expect(container.querySelector("#loc")!.textContent).toBe("/subscription"));
   act(() => root.unmount());
+});
+
+async function languageAfterShell(me: { language: string; is_review_account?: boolean }) {
+  await i18n.changeLanguage("ru");
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["me"], me);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <AppShell />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  const language = i18n.language;
+  act(() => root.unmount());
+  container.remove();
+  return language;
+}
+
+it("switches to the account's language", async () => {
+  expect(await languageAfterShell({ language: "en" })).toBe("en");
+});
+
+it("keeps the browser's language for the site review account", async () => {
+  expect(await languageAfterShell({ language: "en", is_review_account: true })).toBe("ru");
 });

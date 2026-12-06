@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   createCheckout,
+  methodQuoteInput,
   useQuoteQuery,
   useRecurringTermsQuery,
   type CheckoutInput,
@@ -64,12 +65,9 @@ export function SummaryStep({
   const locale = i18n.language;
   const me = useMeQuery();
   // the total always comes from the backend's quote, never from the catalog prices
-  const quote = useQuoteQuery({
-    plan_id: plan.id,
-    duration_days: days,
-    currency: method.currency,
-    ...access,
-  });
+  const quote = useQuoteQuery(
+    methodQuoteInput({ plan_id: plan.id, duration_days: days, currency: method.currency, ...access }, method),
+  );
   const queryClient = useQueryClient();
   // the Mini App's order paid beside it: the button waits for it; why the last wait ended, if not by a tap
   const [awaited, setAwaited] = useState<number | null>(null);
@@ -226,7 +224,7 @@ export function SummaryStep({
         <Card round>
           <div className="flex flex-col gap-3">
             {/* a full-width switch, not a small box: what the purchase does next is the customer's call */}
-            <OptionRow round selected={consented} onClick={() => setConsent(!consented)}>
+            <OptionRow selected={consented} onClick={() => setConsent(!consented)}>
               <span className="flex items-center gap-2.5 text-sm">
                 {consented ? (
                   <SquareCheck className="size-4 shrink-0 text-primary" />

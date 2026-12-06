@@ -41,6 +41,11 @@ server {
         # overwritten, never passed through: the backend trusts these only with the secret
         proxy_set_header X-Cabinet-Client-IP $remote_addr;
         proxy_set_header X-Cabinet-Proxy-Secret "${CABINET_PROXY_SECRET}";
+        # request headers only: the backend keeps them for its dashboard, an empty one isn't sent
+        proxy_set_header X-Cabinet-Version "${CABINET_BUILD_TAG}";
+        proxy_set_header X-Cabinet-Commit "${CABINET_BUILD_COMMIT}";
+        proxy_set_header X-Cabinet-Branch "${CABINET_BUILD_BRANCH}";
+        proxy_set_header X-Cabinet-Build-Time "${CABINET_BUILD_TIME}";
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
         # a front proxy before the backend may gzip: SSI would splice the raw bytes into

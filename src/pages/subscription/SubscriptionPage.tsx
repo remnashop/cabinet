@@ -167,6 +167,9 @@ export function SubscriptionPage() {
   const [chosenId, setChosenId] = useState<number | null>(linkedId);
   const [trialActivated, setTrialActivated] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
+  const [buyInView, setBuyInView] = useState(false);
+  // the "buy" slide in view on a phone: what's below still belongs to the last card, so it steps back
+  const away = `transition-opacity ${buyInView ? "max-lg:pointer-events-none max-lg:opacity-30" : ""}`;
   // fixed per mount, as on the cards
   const [now] = useState(() => new Date());
   const items = subscriptions.data?.items ?? [];
@@ -222,12 +225,10 @@ export function SubscriptionPage() {
   // the catalog didn't load: offer "renew" anyway (a trial never), the wizard says so if its plan is gone
   const renewable =
     selected !== undefined && (catalog.isError && !catalog.data ? !selected.is_trial : canRenew(selected, catalog.data?.items ?? []));
+  // a trial is neither renewed nor changed: a plain purchase replaces it
+  const changeTo = selected && (selected.is_trial ? "/purchase" : `/purchase?type=CHANGE&sub=${selected.id}`);
   // without a plan to renew into, changing the plan stands for renewing
-  const renewTo =
-    selected &&
-    (renewable
-      ? `/purchase/${selected.plan_id}?type=RENEW&sub=${selected.id}`
-      : `/purchase?type=CHANGE&sub=${selected.id}`);
+  const renewTo = selected && (renewable ? `/purchase/${selected.plan_id}?type=RENEW&sub=${selected.id}` : changeTo);
   // no days or no traffic left, or switched off by the admin: a new device would get no connection, so "connect" is
   // gone until a renewal (or the admin turns it back on). The grace config still connects
   const notice = selected && cardNotice(selected, now);
@@ -270,10 +271,10 @@ export function SubscriptionPage() {
       )}
       <ActionTile
         round
-        to={`/purchase?type=CHANGE&sub=${selected.id}`}
-        icon={Settings2}
-        label={t("home.changePlan")}
-        desktopLabel={t("home.changePlanDesktop")}
+        to={changeTo}
+        icon={selected.is_trial ? ShoppingCart : Settings2}
+        label={selected.is_trial ? t("nav.purchase") : t("home.changePlan")}
+        desktopLabel={selected.is_trial ? t("home.buy") : t("home.changePlanDesktop")}
       />
       {/* 2×2 with one short (nothing to renew into): the last one takes the row */}
       <ActionTile
@@ -327,14 +328,15 @@ export function SubscriptionPage() {
                 single={single}
                 canBuy={canBuyMore(settings.data.max_active_subscriptions, items)}
                 onBuy={() => void navigate("/purchase")}
+                onBuyInView={setBuyInView}
               />
             </div>
             {/* the strip decides for itself, on its own clock (the page's is the one it mounted with); none: no row */}
-            <div className={single ? "empty:hidden lg:col-span-2" : "empty:hidden"}>
+            <div className={`${away} ${single ? "empty:hidden lg:col-span-2" : "empty:hidden"}`}>
               <NoticeBar sub={selected} to={renewTo} />
             </div>
             <div
-              className={`grid gap-5 ${renewable ? "grid-cols-3" : "grid-cols-2"} ${
+              className={`${away} grid gap-5 ${renewable ? "grid-cols-3" : "grid-cols-2"} ${
                 single ? "lg:auto-rows-fr lg:grid-cols-2" : ROW_GRID[tileCount]
               }`}
             >
@@ -346,10 +348,10 @@ export function SubscriptionPage() {
           <PushPromptCard />
           {/* a phone's browser, once per browser */}
           <InstallPromptCard />
-          <div className="mt-5">
+          <div className={`${away} mt-5`}>
             <AutoRenewCard key={selected.id} subscriptionId={selected.id} expiresAt={selected.expire_at} />
           </div>
-          <div className="mt-5 lg:flex lg:flex-1 lg:flex-col lg:*:flex-1">
+          <div className={`${away} mt-5 lg:flex lg:flex-1 lg:flex-col lg:*:flex-1`}>
             <DevicesCard key={selected.id} subscription={selected} canConnect={!cutOff} />
           </div>
         </div>
