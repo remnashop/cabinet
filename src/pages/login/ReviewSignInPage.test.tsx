@@ -93,7 +93,8 @@ describe("ReviewSignInPage", () => {
     type("password", "wrong");
     await submit();
 
-    expect(container.textContent).toContain("Wrong login or password");
+    // the refusal goes through the response body and the mutation's error state: more than one tick
+    await act(() => vi.waitFor(() => expect(container.textContent).toContain("Wrong login or password")));
     expect(getAccessToken()).toBeNull();
   });
 });

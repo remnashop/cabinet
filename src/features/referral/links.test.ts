@@ -17,6 +17,10 @@ describe("inviteLinks", () => {
     expect(inviteLinks("IVAN42", null, "https://c.example").bot).toBeNull();
   });
 
+  it("has no cabinet link while browser sign-in is closed", () => {
+    expect(inviteLinks("IVAN42", "shop_bot", null).cabinet).toBeNull();
+  });
+
   it("has no links without a code", () => {
     expect(inviteLinks(null, "shop_bot", "https://c.example")).toEqual({ bot: null, cabinet: null });
   });

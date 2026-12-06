@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from "react-router";
 
 import { invitedCount, useReferralQuery, useResetReferralCode } from "@entities/referral/api";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
+import { useAuthMethodsQuery } from "@features/auth/api";
 import { inviteLinks } from "@features/referral/links";
 import { getErrorMessage } from "@shared/api/http";
 import { isMiniApp } from "@shared/telegram";
@@ -25,6 +26,7 @@ export function ReferralPage() {
   const navigate = useNavigate();
   const referral = useReferralQuery();
   const settings = useCabinetSettingsQuery();
+  const methods = useAuthMethodsQuery();
   const [sheet, setSheet] = useState<"qr" | "days" | "reset" | null>(null);
   const support = useSupport();
   const resetCode = useResetReferralCode();
@@ -58,12 +60,18 @@ export function ReferralPage() {
     return <Navigate to="/" replace />;
   }
 
-  const links = inviteLinks(referral.data.referral_code, settings.data?.bot_username ?? null, window.location.origin);
+  // the same test as the login page: Mini App only means a friend can't sign in from the cabinet link
+  const browserSignIn = !methods.data || methods.data.oauth.length > 0 || methods.data.email || methods.data.telegram_deeplink;
+  const links = inviteLinks(
+    referral.data.referral_code,
+    settings.data?.bot_username ?? null,
+    browserSignIn ? window.location.origin : null,
+  );
   // where the page is open decides the link: the Mini App invites to the bot, the web to the cabinet
   const miniApp = isMiniApp();
   const main = miniApp ? (links.bot ?? links.cabinet) : (links.cabinet ?? links.bot);
   // until the settings arrive the bot link is unknown: in the Mini App don't let Share/Copy/QR grab the cabinet link
-  const linkPending = miniApp && settings.isPending;
+  const linkPending = miniApp && (settings.isPending || methods.isPending);
   const invited = invitedCount(counts);
 
   return (
