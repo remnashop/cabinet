@@ -3,12 +3,12 @@ import type { TFunction } from "i18next";
 import type { ReferralProgram } from "@entities/referral/api";
 import { formatNumber } from "@shared/lib/format";
 
-/** null links: no code yet, or (bot only) the bot isn't configured. */
-export function inviteLinks(code: string | null, botUsername: string | null, origin: string) {
+/** null links: no code yet, the bot isn't configured, or (origin null) no way to sign in from a browser. */
+export function inviteLinks(code: string | null, botUsername: string | null, origin: string | null) {
   if (!code) return { bot: null, cabinet: null };
   return {
     bot: botUsername ? `https://t.me/${botUsername}?start=ref_${code}` : null,
-    cabinet: `${origin}/?ref=${encodeURIComponent(code)}`,
+    cabinet: origin ? `${origin}/?ref=${encodeURIComponent(code)}` : null,
   };
 }
 
