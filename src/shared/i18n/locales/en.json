@@ -461,6 +461,7 @@
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
     "saving": "−{{percent}}%",
+    "methodMarkup": "+{{percent}}%",
     "perMonth": "{{price}} per month",
     "perDay": "{{price}} per day",
     "noPrice": "Unavailable",

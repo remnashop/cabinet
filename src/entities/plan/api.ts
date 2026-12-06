@@ -116,6 +116,8 @@ export interface Quote {
   discount_source: DiscountSource;
   final_price: string;
   currency: string;
+  // already in the prices above, shown beside the method; absent on older backends
+  method_markup_percent?: string;
 }
 
 export interface CheckoutInput {

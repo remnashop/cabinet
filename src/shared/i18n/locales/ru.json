@@ -491,6 +491,7 @@
     "days_many": "{{count}} дней",
     "days_other": "{{count}} дня",
     "saving": "−{{percent}}%",
+    "methodMarkup": "+{{percent}}%",
     "perMonth": "{{price}} в месяц",
     "perDay": "{{price}} в день",
     "noPrice": "Недоступно",

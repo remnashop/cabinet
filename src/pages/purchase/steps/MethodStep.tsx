@@ -12,7 +12,7 @@ import {
 } from "@entities/plan/api";
 import { paymentLogo } from "@entities/plan/gateway-logos";
 import { methodKey, methodLabel } from "@features/purchase/wizard";
-import { formatMoney } from "@shared/lib/format";
+import { formatMoney, formatNumber } from "@shared/lib/format";
 import { AlertMark } from "@shared/ui/AlertMark";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { ErrorCard } from "@shared/ui/ErrorCard";
@@ -56,7 +56,7 @@ export function MethodStep({
   access: PlanAccess;
   onSelect: (method: PaymentMethod) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const methods = usePaymentMethodsQuery();
   const prices = plan.durations.find((d) => d.days === days)?.prices ?? [];
   // one quote per row: a payment method's markup prices each on its own
@@ -84,6 +84,7 @@ export function MethodStep({
       {methods.data.items.map((m) => {
         const price = prices.find((p) => p.currency === m.currency);
         const logo = paymentLogo(m.gateway_type, m.method);
+        const markup = Number(quoteFor(m)?.method_markup_percent ?? 0);
         return (
           <OptionRow
             key={methodKey(m)}
@@ -112,6 +113,14 @@ export function MethodStep({
                     className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary-foreground"
                   >
                     {t("purchase.recommendedMethod")}
+                  </span>
+                )}
+                {markup > 0 && (
+                  <span
+                    data-method-markup
+                    className="shrink-0 rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
+                  >
+                    {t("purchase.methodMarkup", { percent: formatNumber(markup, i18n.language) })}
                   </span>
                 )}
               </span>

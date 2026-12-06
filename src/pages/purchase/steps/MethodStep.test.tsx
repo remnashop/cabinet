@@ -96,3 +96,34 @@ it("prices each method with its own quote", async () => {
   expect(sbp.textContent).not.toMatch(/103\.50/);
   act(() => root.unmount());
 });
+
+it("tags a method with its markup, and only that one", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes("/checkout/methods")) return Response.json({ items: METHODS });
+      const body = JSON.parse(String(init?.body)) as { payment_method?: string };
+      const card = body.payment_method === "BANK_CARD";
+      return Response.json({
+        final_price: card ? "103.5" : "100",
+        currency: "RUB",
+        method_markup_percent: card ? "3.50" : "0.00",
+      });
+    }),
+  );
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MethodStep plan={plan} days={30} access={PUBLIC_ACCESS} onSelect={vi.fn()} />
+      </QueryClientProvider>,
+    ),
+  );
+  await until(() => expect(container.querySelector("[data-method-markup]")).not.toBeNull());
+
+  const [sbp, card] = container.querySelectorAll("button");
+  expect(sbp.querySelector("[data-method-markup]")).toBeNull();
+  expect(card.querySelector("[data-method-markup]")?.textContent).toBe("+3.5%");
+  act(() => root.unmount());
+});
