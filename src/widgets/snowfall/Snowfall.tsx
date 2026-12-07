@@ -48,6 +48,22 @@ function spawnFlake(width: number, height: number): Flake {
   };
 }
 
+interface Cap {
+  left: number;
+  top: number;
+  width: number;
+  heights: Float32Array;
+  corners: Corners;
+  alpha: number;
+}
+
+interface Batch {
+  context: CanvasRenderingContext2D;
+  box: DOMRect;
+  ratio: number;
+  caps: Cap[];
+}
+
 interface Layer {
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
@@ -284,30 +300,41 @@ export function Snowfall() {
       return heights;
     };
 
-    const fitCanvas = (target: HTMLCanvasElement, targetContext: CanvasRenderingContext2D) => {
+    // a frame's caps per canvas: the canvas is repainted only when they differ from the last painted ones
+    const batches = new Map<HTMLCanvasElement, Batch>();
+    const painted = new WeakMap<HTMLCanvasElement, string>();
+    const fitCanvas = (target: HTMLCanvasElement, targetContext: CanvasRenderingContext2D): Batch => {
       const box = target.getBoundingClientRect();
       const ratio = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_DRIFT_PIXELS / Math.max(1, box.width * box.height)));
       const w = Math.round(box.width * ratio);
       const h = Math.round(box.height * ratio);
+      // resizing wipes the canvas
       if (target.width !== w || target.height !== h) {
         target.width = w;
         target.height = h;
-      } else {
-        targetContext.setTransform(1, 0, 0, 1, 0, 0);
-        targetContext.clearRect(0, 0, w, h);
+        painted.delete(target);
       }
-      targetContext.setTransform(ratio, 0, 0, ratio, -box.left * ratio, -box.top * ratio);
+      const batch = { context: targetContext, box, ratio, caps: [] };
+      batches.set(target, batch);
+      return batch;
     };
     // a window around the visible part, kept inside the content: a content-tall canvas hits the pixel cap
     // on long pages and goes coarse, and its own height would keep the content from ever shrinking
+    // moved in quarter-screen steps, so a scroll repaints it a few times a screen, not every frame
     const placeWindow = (target: HTMLCanvasElement, scrolled: number, viewHeight: number, contentHeight: number) => {
       const windowHeight = Math.min(contentHeight, viewHeight * 2);
-      const windowTop = Math.round(Math.min(Math.max(0, scrolled - viewHeight / 2), contentHeight - windowHeight));
+      const step = Math.max(1, Math.round(viewHeight / 4));
+      const snapped = Math.floor((scrolled - viewHeight / 2) / step) * step;
+      const windowTop = Math.round(Math.min(Math.max(0, snapped), contentHeight - windowHeight));
       if (target.style.top !== `${windowTop}px`) target.style.top = `${windowTop}px`;
       if (target.style.height !== `${windowHeight}px`) target.style.height = `${windowHeight}px`;
     };
-    const fitDrifts = () => {
-      if (!slot) return;
+    const fitDrifts = (): Batch => {
+      if (!slot) {
+        const shared = { context, box: new DOMRect(), ratio: 1, caps: [] };
+        batches.set(canvas, shared);
+        return shared;
+      }
       // a phone scrolls the page: the canvas sits in the frame and scrolls with it, so caps never trail the cards
       if (getComputedStyle(slot).position === "absolute") {
         const frame = slot.parentElement?.getBoundingClientRect();
@@ -316,7 +343,7 @@ export function Snowfall() {
         slot.style.top = "";
         slot.style.height = "";
       }
-      fitCanvas(slot, driftContext);
+      return fitCanvas(slot, driftContext);
     };
     const layers = new Map<HTMLElement, Layer>();
     const fitLayer = (scroller: HTMLElement, layer: Layer) => {
@@ -326,7 +353,7 @@ export function Snowfall() {
         if (child !== layer.canvas) bottom = Math.max(bottom, child.getBoundingClientRect().bottom);
       }
       placeWindow(layer.canvas, scroller.scrollTop, scroller.clientHeight, Math.ceil(bottom - top));
-      fitCanvas(layer.canvas, layer.context);
+      return fitCanvas(layer.canvas, layer.context);
     };
     // pages outside the frame (sign-in) scroll the document itself: their caps ride a window of it
     let pageLayer: Omit<Layer, "position"> | null = null;
@@ -336,7 +363,7 @@ export function Snowfall() {
         if (child !== layer.canvas) bottom = Math.max(bottom, child.getBoundingClientRect().bottom + window.scrollY);
       }
       placeWindow(layer.canvas, window.scrollY, height, Math.ceil(bottom));
-      fitCanvas(layer.canvas, layer.context);
+      return fitCanvas(layer.canvas, layer.context);
     };
     const pageLayerOf = () => {
       if (pageLayer) return pageLayer;
@@ -371,7 +398,8 @@ export function Snowfall() {
       layers.delete(scroller);
     };
     const resize = () => {
-      const ratio = window.devicePixelRatio || 1;
+      // flakes are soft dots: device pixels would only quadruple the repaint; caps drawn here as a fallback keep them
+      const ratio = slot || !drifts ? 1 : window.devicePixelRatio || 1;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width * ratio;
@@ -392,10 +420,32 @@ export function Snowfall() {
     let smoothUntil = 0;
     let appear = 0;
 
+    const paint = (target: HTMLCanvasElement, batch: Batch) => {
+      const { context: targetContext, box, ratio, caps: targetCaps } = batch;
+      // the flakes' canvas, already cleared this frame, carries the caps where no frame holds them
+      if (target !== canvas) {
+        const signature = targetCaps
+          .map((cap) => [cap.left - box.left, cap.top - box.top, cap.width, cap.alpha * 1000].map(Math.round).join(","))
+          .join(";");
+        if (painted.get(target) === signature) return;
+        painted.set(target, signature);
+        targetContext.setTransform(1, 0, 0, 1, 0, 0);
+        targetContext.clearRect(0, 0, target.width, target.height);
+        targetContext.setTransform(ratio, 0, 0, ratio, -box.left * ratio, -box.top * ratio);
+      }
+      targetContext.fillStyle = DRIFT_FILL;
+      for (const cap of targetCaps) {
+        targetContext.globalAlpha = cap.alpha;
+        fillDrift(targetContext, cap.left, cap.width, cap.top, cap.heights, CAP_HEIGHT, cap.corners);
+      }
+      targetContext.globalAlpha = 1;
+    };
+
     // drifts toggled restarts this effect, whose cleanup clears the slot: off means nothing to redraw
     const drawCaps = () => {
       if (!drifts) return;
-      fitDrifts();
+      batches.clear();
+      const frameBatch = fitDrifts();
       // a scroller gone with its page takes its layer along
       for (const [scroller, layer] of layers) {
         if (scroller.isConnected) fitLayer(scroller, layer);
@@ -403,45 +453,39 @@ export function Snowfall() {
       }
       if (pageLayer) fitPage(pageLayer);
       const frameRects = new Map<Element, DOMRect>();
-      driftContext.fillStyle = DRIFT_FILL;
       document.querySelectorAll(window.matchMedia(DESKTOP_QUERY).matches ? DESKTOP_CAP_SELECTOR : CAP_SELECTOR).forEach((element, index) => {
         const rect = element.getBoundingClientRect();
         if (rect.width < 48) return;
+        const add = (batch: Batch | undefined, alpha: number) => {
+          if (!batch || alpha <= 0) return;
+          batch.caps.push({ left: rect.left, top: rect.top, width: rect.width, heights: capFor(element, rect, index), corners: cornersOf(element, rect), alpha: alpha * appear });
+        };
+        // only what lands on a window of the page or of a scroller: anything else would repaint it for nothing
+        const onWindow = (batch: Batch) => rect.bottom >= batch.box.top && rect.top - CAP_HEIGHT <= batch.box.bottom;
         // a scroller carries its cards' caps; one poking out over the scroller's top edge would be clipped there,
         // so it stays on the frame's canvas with the header's
         const scroller = scrollerFor(element);
         if (!slot && !scroller) {
           if (rect.bottom < -height || rect.top > height * 2) return;
           const layer = pageLayerOf();
-          const alpha = opacityOf(element);
-          if (!layer || alpha <= 0) return;
-          layer.context.fillStyle = DRIFT_FILL;
-          layer.context.globalAlpha = alpha * appear;
-          fillDrift(layer.context, rect.left, rect.width, rect.top, capFor(element, rect, index), CAP_HEIGHT, cornersOf(element, rect));
+          const batch = layer ? batches.get(layer.canvas) : undefined;
+          if (batch && onWindow(batch)) add(batch, opacityOf(element));
           return;
         }
         if (slot && scroller instanceof HTMLElement && rect.top - CAP_HEIGHT >= boxOf(scroller, frameRects).top) {
           const box = boxOf(scroller, frameRects);
-          // a screen beyond either edge too: the scroller brings them in before the next frame
           if (rect.bottom < box.top - height || rect.top > box.bottom + height) return;
           const layer = layerOf(scroller);
-          if (!layer) return;
-          const alpha = opacityOf(element);
-          if (alpha <= 0) return;
-          layer.context.fillStyle = DRIFT_FILL;
-          layer.context.globalAlpha = alpha * appear;
-          fillDrift(layer.context, rect.left, rect.width, rect.top, capFor(element, rect, index), CAP_HEIGHT, cornersOf(element, rect));
+          const batch = layer ? batches.get(layer.canvas) : undefined;
+          if (batch && onWindow(batch)) add(batch, opacityOf(element));
           return;
         }
-        // a screen beyond either edge too: the phone's page window scrolls them in before the next frame
-        if (rect.bottom < -height || rect.top > height * 2) return;
+        // the phone's page window reaches past the screen
+        if (slot ? !onWindow(frameBatch) : rect.bottom < 0 || rect.top > height) return;
         // judged at the element's own top edge: a bar flush with its scroller's top keeps its cap
-        const alpha = visibility(element, rect.top + 0.5, frameRects) * opacityOf(element);
-        if (alpha <= 0) return;
-        driftContext.globalAlpha = alpha * appear;
-        fillDrift(driftContext, rect.left, rect.width, rect.top, capFor(element, rect, index), CAP_HEIGHT, cornersOf(element, rect));
+        add(frameBatch, visibility(element, rect.top + 0.5, frameRects) * opacityOf(element));
       });
-      driftContext.globalAlpha = 1;
+      batches.forEach((batch, target) => paint(target, batch));
     };
 
     const draw = (now: number) => {
