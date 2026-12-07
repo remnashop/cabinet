@@ -37,6 +37,22 @@ describe("toAppearance", () => {
     expect(result.faviconUrl).toBe("/api/appearance/cabinet/favicon?v=1");
     expect(result.shaderEnabled).toBe(false);
   });
+
+  it("takes the snowfall switch", () => {
+    expect(toAppearance({ ...EMPTY, snow_enabled: true }, 1).snowEnabled).toBe(true);
+  });
+
+  it("keeps the snowfall off when the server doesn't send it", () => {
+    expect(toAppearance(EMPTY, 1).snowEnabled).toBe(false);
+  });
+
+  it("takes the snowdrifts switch", () => {
+    expect(toAppearance({ ...EMPTY, snow_drifts_enabled: true }, 1).snowDriftsEnabled).toBe(true);
+  });
+
+  it("keeps the snowdrifts off when the server doesn't send them", () => {
+    expect(toAppearance(EMPTY, 1).snowDriftsEnabled).toBe(false);
+  });
 });
 
 describe("useAppearanceQuery", () => {

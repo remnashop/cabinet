@@ -23,6 +23,7 @@ import { SignOutContext } from "@widgets/app-shell/sign-out";
 import { HeaderActions } from "@widgets/header-actions/HeaderActions";
 import { HeaderSlotContext } from "@widgets/page-header/header-slot";
 import { PromoLinkGate } from "@widgets/promo/PromoLinkGate";
+import { SnowDriftLayer } from "@widgets/snowfall/Snowfall";
 import { useSupportFromLink } from "@widgets/support/use-support";
 
 // The panel's AnimatedOutlet: a fade keyed by the first path segment, so /profile → /profile/payments doesn't
@@ -134,6 +135,7 @@ export function AppShell() {
         </main>
         {/* dialogs portal here, beside the scroller, not in it: the frame's backdrop-blur makes it their fixed box,
             so a dialog covers the frame and centers on it however far the page is scrolled */}
+        <SnowDriftLayer />
         <div id="dialog-root" />
       </motion.div>
       <BottomNav />

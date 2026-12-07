@@ -12,6 +12,9 @@ interface AppearanceSettings {
   shader_base: string | null;
   shader_tones: (string | null)[] | null;
   shader_enabled: boolean;
+  // absent from a backend older than the snowfall switches
+  snow_enabled?: boolean;
+  snow_drifts_enabled?: boolean;
   has_logo: boolean;
   has_favicon: boolean;
 }
@@ -21,6 +24,8 @@ export interface Appearance {
   primaryColor: string | null;
   shaderColors: ShaderColors;
   shaderEnabled: boolean;
+  snowEnabled: boolean;
+  snowDriftsEnabled: boolean;
   logoUrl: string | null;
   faviconUrl: string | null;
 }
@@ -35,6 +40,8 @@ export function toAppearance(settings: AppearanceSettings, updatedAt: number): A
     primaryColor: settings.primary_color,
     shaderColors: { base: settings.shader_base, tones: settings.shader_tones },
     shaderEnabled: settings.shader_enabled,
+    snowEnabled: settings.snow_enabled ?? false,
+    snowDriftsEnabled: settings.snow_drifts_enabled ?? false,
     logoUrl: settings.has_logo ? imageUrl("logo", updatedAt) : null,
     faviconUrl: settings.has_favicon ? imageUrl("favicon", updatedAt) : null,
   };
