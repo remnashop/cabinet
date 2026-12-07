@@ -179,7 +179,8 @@ export function ShaderBackground() {
 
     let gl: WebGL2RenderingContext | null;
     try {
-      gl = canvas.getContext("webgl2");
+      // null on software rendering (SwiftShader, llvmpipe, blocklisted driver): the noise would crawl on the CPU
+      gl = canvas.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
     } catch {
       gl = null;
     }
