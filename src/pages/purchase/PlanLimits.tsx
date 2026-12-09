@@ -15,7 +15,7 @@ export function PlanLimits({ plan, className = "" }: { plan: Plan; className?: s
         { icon: Smartphone, text: devices },
       ].map(({ icon: Icon, text }) => (
         <li key={text} className="flex items-center gap-2">
-          <span className="flex size-5 items-center justify-center rounded-full bg-white/20">
+          <span className="flex size-5 items-center justify-center rounded-full bg-tint/20">
             <Icon className="size-3" />
           </span>
           {text}

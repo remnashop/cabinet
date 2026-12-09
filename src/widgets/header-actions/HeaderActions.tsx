@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, Check, ChevronDown, Languages, LogOut, User } from "lucide-react";
+import { Bell, Check, ChevronDown, Languages, LogOut, Monitor, Moon, Sun, User } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -9,6 +9,7 @@ import { NOTIFICATIONS_KEY, useMarkNotificationsRead, useNotificationsQuery } fr
 import { useChangeLanguage, useMeQuery } from "@entities/session/api";
 import { getErrorMessage } from "@shared/api/http";
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@shared/i18n";
+import { setColorScheme, useColorScheme, type ColorSchemeMode } from "@shared/lib/color-scheme";
 import { FADE_IN, FADE_OUT } from "@shared/lib/motion";
 import { onServiceWorkerMessage } from "@shared/lib/push";
 import { isMiniApp } from "@shared/telegram";
@@ -32,9 +33,14 @@ const POPOVER_MOTION = {
   exit: { opacity: 0, scale: 0.85, transition: FADE_OUT },
 } as const;
 const ITEM =
-  "flex h-9 w-full items-center gap-2.5 rounded-popover-item px-2.5 text-left text-sm font-medium transition-colors hover:bg-white/[0.06]";
+  "flex h-9 w-full items-center gap-2.5 rounded-popover-item px-2.5 text-left text-sm font-medium transition-colors hover:bg-tint/[0.06]";
 
-type Popover = "language" | "bell" | "user";
+type Popover = "language" | "bell" | "user" | "theme";
+const THEME_OPTIONS = [
+  { mode: "light", Icon: Sun },
+  { mode: "dark", Icon: Moon },
+  { mode: "system", Icon: Monitor },
+] satisfies { mode: ColorSchemeMode; Icon: typeof Sun }[];
 
 // Portalled to the body, as the panel's PortalPopover: rendered in place, the frame's own backdrop-filter becomes
 // the popover's backdrop root and its glass stops blurring what is behind the frame. Measured on open only;
@@ -84,6 +90,8 @@ function HeaderPopover({
 /** Language, bell and account menu on the right of a page title, as the panel's Header. */
 export function HeaderActions() {
   const { t, i18n } = useTranslation();
+  const { mode, scheme } = useColorScheme();
+  const themeRef = useRef<HTMLDivElement>(null);
   const [signOutOpen, setSignOutOpen] = useState(false);
   const support = useSupport();
   const me = useMeQuery();
@@ -162,7 +170,7 @@ export function HeaderActions() {
         <motion.button
           type="button"
           onClick={() => toggle("language")}
-          className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+          className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
         >
           <Ripple />
           <Languages className="size-4 shrink-0" />
@@ -198,12 +206,40 @@ export function HeaderActions() {
       {/* dev only, dropped from builds: the mock panel's button portals here (mocks/DebugPanel); contents, so an
           empty slot takes no gap */}
       {import.meta.env.DEV && <span id="mock-debug-slot" className="contents" />}
+      <div ref={themeRef}>
+        <motion.button
+          type="button"
+          aria-label={t("theme.title")}
+          title={t("theme.title")}
+          aria-expanded={open === "theme"}
+          onClick={() => toggle("theme")}
+          className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground max-lg:glass-panel"
+        >
+          <Ripple />
+          {scheme === "light" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+        </motion.button>
+        <HeaderPopover open={open === "theme"} anchor={() => themeRef.current} popoverRef={popoverRef} className="min-w-40">
+          {THEME_OPTIONS.map(({ mode: value, Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              onClick={() => { setColorScheme(value); setOpen(null); }}
+              className={`${ITEM} text-foreground`}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="flex-1">{t(`theme.${value}`)}</span>
+              {mode === value && <Check className="size-4 text-primary" />}
+            </button>
+          ))}
+        </HeaderPopover>
+      </div>
       <div ref={bellRef}>
         <motion.button
           type="button"
           onClick={() => toggle("bell")}
           // a phone: its own glass-panel circle (the panel's IconButton tone="panel"); desktop: a plain item of the capsule
-          className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground max-lg:glass-panel"
+          className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground max-lg:glass-panel"
         >
           <Ripple />
           <Bell className="size-4" />
@@ -224,14 +260,14 @@ export function HeaderActions() {
       </div>
 
       {/* a phone reaches the profile and sign-out from the bottom nav */}
-      <span className="mx-1 hidden h-5 w-px shrink-0 bg-white/[0.08] lg:block" />
+      <span className="mx-1 hidden h-5 w-px shrink-0 bg-tint/[0.08] lg:block" />
       <div ref={userRef} className="hidden lg:block">
         <motion.button
           type="button"
           onClick={() => toggle("user")}
           className="group relative isolate flex h-9 items-center gap-2.5 rounded-full pl-0.5 pr-2.5"
         >
-          <span className="absolute inset-0 -z-10 rounded-full transition-colors group-hover:bg-white/[0.06]" />
+          <span className="absolute inset-0 -z-10 rounded-full transition-colors group-hover:bg-tint/[0.06]" />
           <Ripple />
           <Avatar name={name} className="size-8 text-xs" />
           {name && <span className="hidden max-w-40 truncate text-[13px] font-semibold sm:block">{name}</span>}

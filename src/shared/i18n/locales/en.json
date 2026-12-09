@@ -18,6 +18,12 @@
     "documents": "Documents"
   },
   "sidebar": {},
+  "theme": {
+    "title": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
   "header": {
     "notifications": "Notifications",
     "clear": "Clear",

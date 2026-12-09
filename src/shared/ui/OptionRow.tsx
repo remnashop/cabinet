@@ -26,7 +26,7 @@ export function OptionRow({
       disabled={disabled}
       onClick={onClick}
       className={`relative flex w-full items-center justify-between gap-3 ${inDialog ? shape : "rounded-full"} px-3.5 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-        selected ? "border border-primary/45 bg-primary/10" : `${fill} enabled:hover:bg-white/[0.06]`
+        selected ? "border border-primary/45 bg-primary/10" : `${fill} enabled:hover:bg-tint/[0.06]`
       }`}
     >
       <Ripple />

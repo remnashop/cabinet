@@ -18,6 +18,12 @@
     "documents": "Документы"
   },
   "sidebar": {},
+  "theme": {
+    "title": "Оформление",
+    "light": "Светлая",
+    "dark": "Тёмная",
+    "system": "Системная"
+  },
   "header": {
     "notifications": "Уведомления",
     "clear": "Очистить",

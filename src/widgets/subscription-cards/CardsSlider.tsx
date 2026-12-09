@@ -189,7 +189,7 @@ export function CardsSlider({
                 type="button"
                 disabled={!canBuy}
                 onClick={onBuy}
-                className={`relative flex ${CARD_ASPECT_SHORT} h-full w-full flex-col items-center justify-center gap-1.5 rounded-subscription border-[1.5px] border-dashed border-white/20 text-sm text-muted-foreground transition-colors hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-60`}
+                className={`relative flex ${CARD_ASPECT_SHORT} h-full w-full flex-col items-center justify-center gap-1.5 rounded-subscription border-[1.5px] border-dashed border-tint/20 text-sm text-muted-foreground transition-colors hover:bg-tint/[0.03] disabled:cursor-not-allowed disabled:opacity-60`}
               >
                 {canBuy ? <Plus className="size-8 stroke-[1.5] text-primary" /> : <TriangleAlert className="size-6 stroke-[1.5]" />}
                 {canBuy ? t("home.buy") : t("home.limitReached")}

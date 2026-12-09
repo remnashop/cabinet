@@ -21,7 +21,7 @@ export function InfoRow({ icon: Icon, label, value, onClick, bright }: InfoRowPr
     </>
   );
   const base =
-    "flex h-9 w-full items-center justify-between gap-3 rounded-full px-2.5 text-left transition-colors hover:bg-white/[0.04]";
+    "flex h-9 w-full items-center justify-between gap-3 rounded-full px-2.5 text-left transition-colors hover:bg-tint/[0.04]";
   return onClick ? (
     <button type="button" onClick={onClick} className={base}>
       {content}

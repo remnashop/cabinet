@@ -20,7 +20,7 @@ export function IconButton({
   return (
     <button
       type={type}
-      className={`relative ${HEADER_CIRCLE_CLASS} transition-colors hover:bg-white/[0.08] ${TONE[tone]} ${className}`}
+      className={`relative ${HEADER_CIRCLE_CLASS} transition-colors hover:bg-tint/[0.08] ${TONE[tone]} ${className}`}
       {...props}
     >
       {children}

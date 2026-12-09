@@ -10,13 +10,12 @@ import { ApplyAppearance } from "@entities/appearance/ApplyAppearance";
 import { detectPlatform } from "@entities/connect-guide/lib";
 import "@shared/i18n";
 import { captureAttribution } from "@shared/lib/attribution";
+import { initializeColorScheme } from "@shared/lib/color-scheme";
 import { capturePromoLink } from "@shared/lib/promo-link";
 import { getStartParam, initTelegram } from "@shared/telegram";
 import { Snowfall } from "@widgets/snowfall/Snowfall";
 
 import "@app/styles.css";
-
-const CANVAS_COLOR = "#111111"; // --color-canvas
 
 async function start(): Promise<void> {
   // dev only: the import is dropped from production builds with the branch
@@ -42,7 +41,8 @@ async function start(): Promise<void> {
     `${scrollbarProbe.offsetWidth - scrollbarProbe.clientWidth}px`,
   );
   scrollbarProbe.remove();
-  initTelegram(CANVAS_COLOR);
+  initTelegram(document.documentElement.dataset.colorScheme === "light" ? "#f7f8fb" : "#111111");
+  initializeColorScheme();
   captureAttribution(window.location.href, document.referrer, getStartParam());
   const withoutPromoLink = capturePromoLink(window.location.href, getStartParam());
   if (withoutPromoLink) window.history.replaceState(window.history.state, "", withoutPromoLink);

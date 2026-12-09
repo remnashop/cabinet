@@ -37,7 +37,7 @@ const BAR_TONE = {
   warning: "bg-warning shadow-[0_0_10px_var(--color-warning)]",
   error: "bg-error shadow-[0_0_10px_var(--color-error)]",
 };
-const DOT_TONE = { ok: "bg-white/50", warning: "bg-warning", error: "bg-error" };
+const DOT_TONE = { ok: "bg-tint/50", warning: "bg-warning", error: "bg-error" };
 // the strip's highlight (.glow) in the alert's color; a disabled or deleted one has nothing to hurry about
 const RING_TONE = {
   ok: "",
@@ -121,7 +121,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
   return (
     <div className={`@container/card relative h-full w-full rounded-subscription ${selected && !alert ? SELECTED_EDGE : ""}`}>
       <div
-        className={`relative flex h-full w-full flex-col overflow-hidden rounded-subscription border border-white/[0.14] bg-white/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
+        className={`relative flex h-full w-full flex-col overflow-hidden rounded-subscription border border-tint/[0.14] bg-tint/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
           inactive ? "text-muted-foreground" : "text-foreground"
         }`}
       >
@@ -163,8 +163,8 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
                 )}
               </div>
               {ratio !== null && (
-                <div className="h-[clamp(10px,2.8cqw,14px)] overflow-hidden rounded-full bg-black/[0.28] lg:h-2.5">
-                  <div className={`h-full rounded-full ${inactive ? "bg-white/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
+                <div className="h-[clamp(10px,2.8cqw,14px)] overflow-hidden rounded-full bg-well/[0.28] lg:h-2.5">
+                  <div className={`h-full rounded-full ${inactive ? "bg-tint/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
                 </div>
               )}
               {/* used up: nothing "left of" it to speak of, the strip says why; the empty line keeps the traffic where
@@ -209,7 +209,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
         </div>
 
         {notice && !noticeApart && (
-          <div className="relative flex items-center gap-2 bg-black/45 px-[18px] py-2.5">
+          <div className="relative flex items-center gap-2 bg-well/45 px-[18px] py-2.5">
             <span className={`size-2 shrink-0 rounded-full ${DOT_TONE[alert ?? "ok"]}`} />
             <div className="flex min-w-0 flex-col">
               <span className={`text-sm font-bold ${TEXT_TONE[alert ?? "ok"]}`}>
@@ -267,7 +267,7 @@ export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where 
       <button
         type="button"
         onClick={() => openExternal(channel)}
-        className={`relative w-full text-left ${className} transition-colors hover:bg-white/[0.06]`}
+        className={`relative w-full text-left ${className} transition-colors hover:bg-tint/[0.06]`}
       >
         <Ripple />
         {content}
@@ -275,7 +275,7 @@ export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where 
     );
   }
   return link ? (
-    <Link to={link} className={`relative ${className} transition-colors hover:bg-white/[0.06]`}>
+    <Link to={link} className={`relative ${className} transition-colors hover:bg-tint/[0.06]`}>
       <Ripple />
       {content}
     </Link>
@@ -341,7 +341,7 @@ function Pill({
   return (
     <span
       ref={ref}
-      className="flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-full bg-black/[0.22] px-[clamp(12px,3.7cqw,18px)] py-[clamp(6px,1.9cqw,9px)] text-[length:clamp(12px,3.7cqw,16px)] lg:px-3 lg:py-1.5 lg:text-xs"
+      className="flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-full bg-well/[0.22] px-[clamp(12px,3.7cqw,18px)] py-[clamp(6px,1.9cqw,9px)] text-[length:clamp(12px,3.7cqw,16px)] lg:px-3 lg:py-1.5 lg:text-xs"
     >
       <Icon className="size-[clamp(14px,4.35cqw,19px)] shrink-0 text-muted-foreground lg:size-3.5 @min-[290px]/row:hidden" />
       <span className="hidden truncate text-muted-foreground @min-[290px]/row:block">{label}</span>

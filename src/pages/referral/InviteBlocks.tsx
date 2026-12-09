@@ -156,7 +156,7 @@ function ActionPill({
     <button
       type="button"
       onClick={onClick}
-      className="relative flex h-16 w-full min-w-0 items-center justify-center gap-2 rounded-card px-6 text-base font-semibold text-foreground/80 transition-colors hover:bg-white/[0.06] glass-panel"
+      className="relative flex h-16 w-full min-w-0 items-center justify-center gap-2 rounded-card px-6 text-base font-semibold text-foreground/80 transition-colors hover:bg-tint/[0.06] glass-panel"
     >
       <Icon className="size-5 shrink-0" />
       <span className="truncate">{label}</span>
@@ -247,7 +247,7 @@ function HowFolded({ program }: { program: ReferralProgram }) {
       <button
         type="button"
         onClick={() => setOpen((shown) => !shown)}
-        className={`relative flex h-16 w-full items-center justify-center gap-2 px-6 text-base font-semibold text-foreground/80 transition-colors hover:bg-white/[0.06] ${
+        className={`relative flex h-16 w-full items-center justify-center gap-2 px-6 text-base font-semibold text-foreground/80 transition-colors hover:bg-tint/[0.06] ${
           open ? "rounded-t-card" : "rounded-card"
         }`}
       >

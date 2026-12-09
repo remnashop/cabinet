@@ -163,7 +163,7 @@ export function ProfileBlocks({ me, actions, linkError }: { me: Me; actions: Pro
             {!me.is_review_account && <IdentityRows actions={actions} />}
           </EventList>
           {/* the panel's Sessions, set off from the accounts by a line, as its SectionRows divided */}
-          <EventList className="mt-2 border-t border-white/[0.08] pt-2">
+          <EventList className="mt-2 border-t border-tint/[0.08] pt-2">
             <EventRow
               icon={<IconCircle icon={MonitorX} />}
               title={t("signOut.sessionsTitle")}

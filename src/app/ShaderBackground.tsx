@@ -368,6 +368,7 @@ export function ShaderBackground() {
   return (
     <canvas
       ref={canvasRef}
+      data-shader-background
       className={`pointer-events-none fixed inset-0 -z-20 h-full w-full ${shaderEnabled ? "" : "hidden"}`}
     />
   );

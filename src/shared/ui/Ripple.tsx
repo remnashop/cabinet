@@ -41,7 +41,7 @@ export function Ripple() {
       {waves.map(({ id, x, y, size }) => (
         <span
           key={id}
-          className="absolute hidden rounded-full bg-white/15 motion-safe:block motion-safe:animate-tap-ripple"
+          className="absolute hidden rounded-full bg-tint/15 motion-safe:block motion-safe:animate-tap-ripple"
           style={{
             left: `calc(${x * 100}% - ${size / 2}px)`,
             top: `calc(${y * 100}% - ${size / 2}px)`,

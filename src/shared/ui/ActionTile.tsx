@@ -37,7 +37,7 @@ export function ActionTile({
 }) {
   const { shape, fill } = useSurface(round);
   const classes = `relative flex min-h-[95.5px] flex-col items-center justify-center gap-1.5 ${shape} px-2 py-4 text-center text-sm font-medium leading-tight transition-colors disabled:pointer-events-none disabled:opacity-50 ${
-    main ? "border border-primary/45 bg-primary/10 hover:bg-primary/15" : `${fill} hover:bg-white/[0.06]`
+    main ? "border border-primary/45 bg-primary/10 hover:bg-primary/15" : `${fill} hover:bg-tint/[0.06]`
   } ${className}`;
   const content = (
     <>

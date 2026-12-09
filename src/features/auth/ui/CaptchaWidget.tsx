@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { CaptchaConfig } from "@features/auth/api";
+import { useColorScheme } from "@shared/lib/color-scheme";
 import { FormError } from "@shared/ui/FormError";
 
 // Turnstile and hCaptcha expose the same explicit-render API under different globals
@@ -48,6 +49,7 @@ export function CaptchaWidget({
   onToken: (token: string | null) => void;
 }) {
   const { t } = useTranslation();
+  const { scheme } = useColorScheme();
   const ref = useRef<HTMLDivElement>(null);
   const onTokenRef = useRef(onToken);
   const [failed, setFailed] = useState(false);
@@ -65,7 +67,7 @@ export function CaptchaWidget({
         if (cancelled || !ref.current) return;
         const id = api.render(ref.current, {
           sitekey: config.site_key,
-          theme: "dark",
+          theme: scheme,
           callback: (token: string) => onTokenRef.current(token),
           "expired-callback": () => onTokenRef.current(null),
           "error-callback": () => onTokenRef.current(null),
@@ -77,7 +79,7 @@ export function CaptchaWidget({
       cancelled = true;
       remove?.();
     };
-  }, [config.provider, config.site_key, round]);
+  }, [config.provider, config.site_key, round, scheme]);
 
   if (failed) return <FormError>{t("auth.captchaUnavailable")}</FormError>;
   return <div ref={ref} className="flex min-h-[65px] justify-center" />;

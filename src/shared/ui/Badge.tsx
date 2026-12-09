@@ -6,7 +6,7 @@ const TONE_CLASS: Record<BadgeTone, string> = {
   success: "bg-success/10 text-success",
   warning: "bg-warning/10 text-warning",
   error: "bg-error/10 text-error",
-  neutral: "bg-white/[0.04] text-muted-foreground",
+  neutral: "bg-tint/[0.04] text-muted-foreground",
   accent: "bg-accent text-primary",
 };
 

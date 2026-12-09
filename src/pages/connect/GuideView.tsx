@@ -42,7 +42,7 @@ const appKey = (platform: PlatformId) => `cabinet_connect_app_${platform}`;
 
 const CHIP = "flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors";
 const chipClass = (active: boolean) =>
-  `${CHIP} ${active ? "border-primary/45 bg-accent text-primary" : "border-white/[0.08] text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"}`;
+  `${CHIP} ${active ? "border-primary/45 bg-accent text-primary" : "border-tint/[0.08] text-muted-foreground hover:bg-tint/[0.04] hover:text-foreground"}`;
 
 type DeepLinkButton = Extract<ConnectButton, { kind: "deep_link" }>;
 
@@ -179,7 +179,7 @@ function PlatformTile({
       type="button"
       onClick={onClick}
       // an odd one out on a phone takes the whole last row; three to a row on desktop, it stays one
-      className="relative flex flex-col gap-4 rounded-card glass-panel p-5 text-left transition-colors last:odd:col-span-2 hover:bg-white/[0.06] lg:p-4 lg:last:odd:col-span-1"
+      className="relative flex flex-col gap-4 rounded-card glass-panel p-5 text-left transition-colors last:odd:col-span-2 hover:bg-tint/[0.06] lg:p-4 lg:last:odd:col-span-1"
     >
       <Ripple />
       <span className="flex size-11 items-center justify-center rounded-full bg-accent text-primary">

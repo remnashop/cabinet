@@ -54,7 +54,7 @@ export function WizardHead(props: HeadProps) {
           </div>
           {days !== null && step > 0 && (
             <div className="flex shrink-0 flex-col items-end justify-between gap-2 self-stretch">
-              <span className="rounded-full bg-white/[0.12] px-2.5 py-1 text-xs font-semibold">{durationLabel(days, t)}</span>
+              <span className="rounded-full bg-tint/[0.12] px-2.5 py-1 text-xs font-semibold">{durationLabel(days, t)}</span>
               {step === 1 && price && (
                 <span className="text-2xl leading-none font-bold tabular-nums tracking-tight">
                   {formatPrice(price.price, price.currency, i18n.language)}
@@ -82,7 +82,7 @@ function Receipt({ quote }: { quote: Quote }) {
     lines.push([t("purchase.receiptDiscount", { percent: quote.discount_percent }), `−${money(discount)}`, true]);
   }
   return (
-    <div className="relative mt-4 flex flex-col gap-2.5 border-t border-dashed border-white/15 pt-4 text-sm">
+    <div className="relative mt-4 flex flex-col gap-2.5 border-t border-dashed border-tint/15 pt-4 text-sm">
       <div className="flex flex-col gap-1">
         {lines.map(([label, amount, off]) => (
           <div key={label} className="flex justify-between gap-3">
@@ -91,7 +91,7 @@ function Receipt({ quote }: { quote: Quote }) {
           </div>
         ))}
       </div>
-      <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-dashed border-white/15 pt-3.5">
+      <div className="mt-1 flex items-baseline justify-between gap-3 border-t border-dashed border-tint/15 pt-3.5">
         <span className="text-xs font-semibold uppercase tracking-wide">{t("purchase.total")}</span>
         <span className="flex items-baseline gap-2">
           {final < payable && (
@@ -148,7 +148,7 @@ function DotStepper({ step, skipMethod, onStep }: HeadProps) {
             disabled={!done}
             onClick={() => onStep(i as 0 | 1)}
             className={`relative isolate flex h-9 min-w-0 ${named ? "flex-auto" : "flex-none"} items-center justify-center rounded-full transition-colors ${
-              current ? "text-primary" : done ? "text-foreground hover:bg-white/[0.06]" : "text-muted-foreground"
+              current ? "text-primary" : done ? "text-foreground hover:bg-tint/[0.06]" : "text-muted-foreground"
             }`}
           >
             {current && (

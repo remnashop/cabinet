@@ -113,7 +113,22 @@ export interface DerivedTheme {
 }
 
 // the other primary/accent tokens, derived from the one accent an admin picks
-export function deriveTheme(primaryColor: string): DerivedTheme {
+export function deriveTheme(primaryColor: string, scheme: "light" | "dark" = "dark"): DerivedTheme {
+  if (scheme === "light") {
+    // Primary is also used for text: darken a bright brand accent until it
+    // meets AA against the darkest expected light shader background.
+    let color = primaryColor;
+    for (let i = 1; i <= 20 && contrastRatio(color, "#d5d5d5") < MIN_TEXT_CONTRAST; i++) {
+      color = shade(primaryColor, i / 20);
+    }
+    return {
+      primary: color,
+      primaryForeground: primaryForeground(color),
+      primaryHover: shade(color, 0.12),
+      accent: `${color}1f`,
+      accentForeground: shade(color, 0.15),
+    };
+  }
   return {
     primary: primaryColor,
     primaryForeground: primaryForeground(primaryColor),

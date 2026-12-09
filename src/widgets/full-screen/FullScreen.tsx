@@ -64,7 +64,7 @@ export function FullScreenMessage({
         <div className={`flex select-none justify-center drop-shadow-[0_0_40px_currentColor] ${tone ? TONE_TEXT[tone] : "text-primary"}`}>
           {mark}
         </div>
-        <div className="flex flex-col items-center gap-4 text-center lg:max-w-md lg:items-start lg:border-l lg:border-white/10 lg:pl-12 lg:text-left">
+        <div className="flex flex-col items-center gap-4 text-center lg:max-w-md lg:items-start lg:border-l lg:border-tint/10 lg:pl-12 lg:text-left">
           {eyebrow && (
             <span className={`text-xs font-semibold uppercase tracking-wide ${tone ? TONE_TEXT[tone] : "text-primary"}`}>
               {eyebrow}

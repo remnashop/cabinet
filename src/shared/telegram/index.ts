@@ -10,6 +10,7 @@ import {
   retrieveLaunchParams,
   retrieveRawInitData,
   swipeBehavior,
+  themeParams,
   viewport,
 } from "@telegram-apps/sdk-react";
 import { useEffect, useRef } from "react";
@@ -27,9 +28,7 @@ export function initTelegram(color: `#${string}`): void {
   if (backButton.mount.isAvailable()) backButton.mount();
   if (miniApp.mountSync.isAvailable()) {
     miniApp.mountSync();
-    // Telegram's header and our background read as one surface
-    if (miniApp.setHeaderColor.isAvailable()) miniApp.setHeaderColor(color);
-    if (miniApp.setBackgroundColor.isAvailable()) miniApp.setBackgroundColor(color);
+    setTelegramColors(color);
     if (miniApp.ready.isAvailable()) miniApp.ready();
   }
   if (viewport.mount.isAvailable()) {
@@ -49,6 +48,23 @@ export function initTelegram(color: `#${string}`): void {
     swipeBehavior.mount();
     if (swipeBehavior.disableVertical.isAvailable()) swipeBehavior.disableVertical();
   }
+}
+
+/** Match the native chrome to the cabinet, including the bottom bar on newer clients. */
+export function setTelegramColors(color: `#${string}`): void {
+  if (!active) return;
+  if (miniApp.setHeaderColor.isAvailable()) miniApp.setHeaderColor(color);
+  if (miniApp.setBackgroundColor.isAvailable()) miniApp.setBackgroundColor(color);
+  if (miniApp.setBottomBarColor.isAvailable()) miniApp.setBottomBarColor(color);
+}
+
+export function getTelegramColorScheme(): "light" | "dark" | null {
+  if (!active || !themeParams.backgroundColor()) return null;
+  return themeParams.isDark() ? "dark" : "light";
+}
+
+export function subscribeTelegramColorScheme(listener: () => void): void {
+  if (active) themeParams.backgroundColor.sub(listener);
 }
 
 export function isMiniApp(): boolean {
