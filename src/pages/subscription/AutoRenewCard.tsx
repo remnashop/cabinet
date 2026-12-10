@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from "@shared/lib/format";
 import { Button } from "@shared/ui/Button";
 import { Card } from "@shared/ui/Card";
 import { FormError } from "@shared/ui/FormError";
+import { IconCircle } from "@shared/ui/IconCircle";
 import { DialogFooter, Modal } from "@shared/ui/Modal";
 
 function statusKey(state: AutoRenewState) {
@@ -51,17 +52,18 @@ export function AutoRenewCard({ subscriptionId, expiresAt }: { subscriptionId: n
   return (
     <Card round>
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <RefreshCw className="size-4" />
-          {t(`subscription.autoRenew.status.${statusKey(state)}`)}
+        {/* the push offer's head: a circled icon, the status and what it means beside it */}
+        <div className="flex min-w-0 items-start gap-3">
+          <IconCircle icon={RefreshCw} />
+          <div className="flex min-w-0 flex-1 flex-col text-xs text-muted-foreground">
+            <span className="text-sm font-medium text-foreground">{t(`subscription.autoRenew.status.${statusKey(state)}`)}</span>
+            {retrying && <p>{retryNote}</p>}
+            {reason && !retrying && <p>{t("subscription.autoRenew.reason", { reason })}</p>}
+            {state.payment_in_flight && <p>{t("subscription.autoRenew.inFlightNote")}</p>}
+            {state.enabled && !retrying && nextPayment && <p>{t("subscription.autoRenew.nextPayment", { when: nextPayment })}</p>}
+            {!state.enabled && state.terms && <p>{state.terms.summary}</p>}
+          </div>
         </div>
-        {retrying && <p className="text-xs text-foreground/80">{retryNote}</p>}
-        {reason && !retrying && <p className="text-xs text-foreground/80">{t("subscription.autoRenew.reason", { reason })}</p>}
-        {state.payment_in_flight && <p className="text-xs text-foreground/80">{t("subscription.autoRenew.inFlightNote")}</p>}
-        {state.enabled && !retrying && nextPayment && (
-          <p className="text-xs text-foreground/80">{t("subscription.autoRenew.nextPayment", { when: nextPayment })}</p>
-        )}
-        {!state.enabled && state.terms && <p className="text-xs text-foreground/80">{state.terms.summary}</p>}
         {setAutoRenew.error && <FormError>{getErrorMessage(setAutoRenew.error, t("errors.generic"))}</FormError>}
         {state.can_disable ? (
           <Button variant="glass" onClick={() => setConfirming(true)}>
