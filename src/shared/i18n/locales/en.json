@@ -414,6 +414,7 @@
     "limitRenewInstead": "Renew current plan",
     "renewInsteadTitle": "You already have a paid subscription",
     "renewInsteadHint": "Are you sure you want to buy another one instead of renewing it? You can renew it on the home page",
+    "renewInsteadOne": "Your “{{plan}}” subscription is still running. Renew it or buy another one?",
     "renewInsteadConfirm": "Buy another one",
     "paymentsOffTitle": "Payments are temporarily unavailable",
     "paymentsOffHint": "We'll let you know once payments are back",
