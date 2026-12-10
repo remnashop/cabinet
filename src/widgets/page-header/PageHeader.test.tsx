@@ -50,3 +50,25 @@ it("onBack drives Telegram's back button instead of backTo", async () => {
   expect(router.state.location.pathname).toBe("/w");
   act(() => root.unmount());
 });
+
+it("shows the full title while it fits, the short one once it would be cut", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+  const content = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get");
+  const render = async (scroll: number) => {
+    content.mockReturnValue(scroll);
+    const host = document.createElement("div");
+    const router = createMemoryRouter([{ path: "/", element: <PageHeader title="Renewal" fullTitle="Subscription renewal" /> }]);
+    const root = createRoot(host);
+    await act(async () => root.render(<RouterProvider router={router} />));
+    const text = host.querySelector("h1")?.textContent;
+    act(() => root.unmount());
+    return text;
+  };
+
+  expect(await render(80)).toBe("Subscription renewal");
+  expect(await render(140)).toBe("Renewal");
+  width.mockRestore();
+  content.mockRestore();
+  vi.unstubAllGlobals();
+});

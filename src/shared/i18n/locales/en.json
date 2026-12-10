@@ -401,7 +401,7 @@
     "titlesFull": {
       "NEW": "Subscription purchase",
       "RENEW": "Subscription renewal",
-      "CHANGE": "Change"
+      "CHANGE": "Subscription change"
     },
     "trafficUnlimited": "Unlimited traffic",
     "trafficAmount": "{{amount}} of traffic",

@@ -1,5 +1,5 @@
 import { ChevronLeft, type LucideIcon } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, matchPath, useLocation, useNavigate } from "react-router";
 
 import { isMiniApp, useTelegramBackButton } from "@shared/telegram";
@@ -21,8 +21,8 @@ export function HeaderIcon({ icon: Icon }: { icon: LucideIcon }) {
 
 interface PageHeaderProps {
   title: string;
-  /** a longer title for the desktop's wider header; a phone keeps `title` */
-  desktopTitle?: string;
+  /** a longer title, shown while it fits on one line; `title` once it would be cut */
+  fullTitle?: string;
   /** a nested screen; Telegram's native back button replaces ours inside a Mini App */
   backTo?: string;
   /** in-page back (a wizard step); wins over backTo, drives Telegram's button too; keep it stable */
@@ -31,7 +31,7 @@ interface PageHeaderProps {
   navItem?: boolean;
 }
 
-export function PageHeader({ title, desktopTitle, backTo, onBack, navItem }: PageHeaderProps) {
+export function PageHeader({ title, fullTitle, backTo, onBack, navItem }: PageHeaderProps) {
   const navigate = useNavigate();
   const goBack = useCallback(() => {
     // replace: a native back that pushed would stack /profile ↔ /profile/payments forever
@@ -43,6 +43,21 @@ export function PageHeader({ title, desktopTitle, backTo, onBack, navItem }: Pag
   // a sidebar destination has no back on desktop: its nav icon starts the capsule instead
   const { pathname } = useLocation();
   const navIcon = navItem ? NAV_ITEMS.find((item) => matchPath({ path: item.to, end: item.end }, pathname))?.icon : undefined;
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [shortened, setShortened] = useState(false);
+  // the row's resize tries the full title again (not the h1's: its width follows the text); the check below,
+  // before paint, falls back if it's cut
+  useEffect(() => {
+    const row = titleRef.current?.parentElement;
+    if (!row || !fullTitle) return;
+    const observer = new ResizeObserver(() => setShortened(false));
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [fullTitle]);
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (fullTitle && !shortened && el && el.scrollWidth > el.clientWidth) setShortened(true);
+  }, [fullTitle, shortened]);
 
   return (
     <HeaderSlot>
@@ -60,15 +75,8 @@ export function PageHeader({ title, desktopTitle, backTo, onBack, navItem }: Pag
           </Link>
         ))}
       {navIcon && <HeaderIcon icon={navIcon} />}
-      <h1 className="min-w-0 truncate text-xl font-bold tracking-tight lg:text-lg lg:font-semibold">
-        {desktopTitle ? (
-          <>
-            <span className="lg:hidden">{title}</span>
-            <span className="max-lg:hidden">{desktopTitle}</span>
-          </>
-        ) : (
-          title
-        )}
+      <h1 ref={titleRef} className="min-w-0 truncate text-xl font-bold tracking-tight lg:text-lg lg:font-semibold">
+        {fullTitle && !shortened ? fullTitle : title}
       </h1>
     </HeaderSlot>
   );
