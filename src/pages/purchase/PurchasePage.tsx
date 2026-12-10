@@ -181,6 +181,9 @@ export function PurchasePage() {
     settings.data.payments_enabled &&
     !atCap &&
     running.some(renewable);
+  // the only one: the sheet renews it in one tap
+  const renewableRunning = running.filter(renewable);
+  const renewOnly = renewableRunning.length === 1 ? renewableRunning[0] : undefined;
   const supportAvailable = useSupport().available;
 
   const title = type === "CHANGE" ? t("purchase.changeTitle") : t("purchase.catalog");
@@ -296,15 +299,28 @@ export function PurchasePage() {
       {/* the catalog is the sidebar's "Buy"; a renewal or a plan change came from the home page and keeps its arrow */}
       <PageHeader title={title} backTo="/" navItem={type === "NEW"} />
       <div className="flex flex-col gap-5">{body}</div>
-      <ConfirmDialog
-        open={askRenewal}
-        title={t("purchase.renewInsteadTitle")}
-        text={t("purchase.renewInsteadHint")}
-        confirmLabel={t("purchase.renewInsteadConfirm")}
-        onConfirm={() => setBuyAnother(true)}
-        // the home page holds the renew buttons
-        onClose={() => void navigate("/")}
-      />
+      {renewOnly ? (
+        <ConfirmDialog
+          open={askRenewal}
+          title={t("purchase.renewInsteadTitle")}
+          text={t("purchase.renewInsteadOne", { plan: renewOnly.plan_name })}
+          confirmLabel={t("home.renew")}
+          onConfirm={() => void navigate(renewPath(renewOnly))}
+          cancelLabel={t("purchase.renewInsteadConfirm")}
+          onCancel={() => setBuyAnother(true)}
+          onClose={() => void navigate("/")}
+        />
+      ) : (
+        <ConfirmDialog
+          open={askRenewal}
+          title={t("purchase.renewInsteadTitle")}
+          text={t("purchase.renewInsteadHint")}
+          confirmLabel={t("purchase.renewInsteadConfirm")}
+          onConfirm={() => setBuyAnother(true)}
+          // the home page holds the renew buttons
+          onClose={() => void navigate("/")}
+        />
+      )}
     </>
   );
 }
