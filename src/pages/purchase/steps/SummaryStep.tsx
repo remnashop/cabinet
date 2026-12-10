@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { CreditCard, RefreshCw, Square, SquareCheck, Star } from "lucide-react";
+import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -26,10 +27,10 @@ import { formatMoney } from "@shared/lib/format";
 import { haptic } from "@shared/telegram";
 import { Button } from "@shared/ui/Button";
 import { Card } from "@shared/ui/Card";
-import { InfoRow } from "@shared/ui/InfoRow";
 import { Input } from "@shared/ui/Input";
 import { FormError } from "@shared/ui/FormError";
 import { OptionRow } from "@shared/ui/OptionRow";
+import { PulseButton } from "@shared/ui/PulseButton";
 import { Skeleton } from "@shared/ui/Skeleton";
 
 import { NoMethods } from "./MethodStep";
@@ -147,14 +148,36 @@ export function SummaryStep({
   );
 
   // isSuccess too: the page is leaving for the gateway, a second click would open a second order
-  const canPay =
-    awaited === null &&
-    !!quote.data &&
-    !quote.isFetching &&
-    emailOk &&
-    (!consentRequired || consented) &&
-    !checkout.isPending &&
-    !checkout.isSuccess;
+  const ready = awaited === null && !!quote.data && !quote.isFetching && !checkout.isPending && !checkout.isSuccess;
+  const consentMissing = consentRequired && !consented;
+  const canPay = ready && emailOk && !consentMissing;
+
+  // what the customer still owes (the email, then the consent): Pay looks off but a tap shakes that card, a disabled
+  // button only went silent
+  const emailCardRef = useRef<HTMLDivElement>(null);
+  const consentCardRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [emailAsked, setEmailAsked] = useState(false);
+  const [consentAsked, setConsentAsked] = useState(false);
+  const shake = (card: HTMLDivElement | null) => {
+    if (!reduced) {
+      card?.animate([0, -6, 6, -6, 6, 0].map((x) => ({ transform: `translateX(${x}px)` })), {
+        duration: 450,
+        easing: "ease-in-out",
+      });
+    }
+  };
+  const askMissing = () => {
+    if (!emailOk) {
+      setEmailAsked(true);
+      document.getElementById("receipt-email")?.focus();
+      shake(emailCardRef.current);
+    } else {
+      setConsentAsked(true);
+      shake(consentCardRef.current);
+    }
+  };
+  const emailMissing = emailAsked && !email;
 
   // no method to pay with: only a free order goes through, which the quote has to show first
   if (!method.gateway_type && !quote.data && !quote.isError) return <Skeleton round className="h-64" />;
@@ -168,19 +191,23 @@ export function SummaryStep({
       onSubmit={(e) => {
         e.preventDefault();
         if (canPay) pay();
+        else if (ready) askMissing();
       }}
     >
       {me.data && !me.data.email && method.asks_email !== false && (
+        <div ref={emailCardRef}>
         <Card round>
-          <div className="flex flex-col gap-3">
-            <InfoRow
-              icon={method.gateway_type === "TELEGRAM_STARS" ? Star : CreditCard}
-              label={t("purchase.method")}
-              value={methodLabel(method, t)}
-              bright
-            />
+          {/* every text on the card's 20px line, as the plan card above it */}
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex shrink-0 items-center gap-2.5 text-xs">
+                {method.gateway_type === "TELEGRAM_STARS" ? <Star className="size-[15px]" /> : <CreditCard className="size-[15px]" />}
+                {t("purchase.method")}
+              </span>
+              <span className="min-w-0 text-sm font-semibold">{methodLabel(method, t)}</span>
+            </div>
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="receipt-email" className="px-3 text-xs text-foreground">
+              <label htmlFor="receipt-email" className="text-xs text-foreground">
                 {t("purchase.email")}
                 {/* a red asterisk when this method can't pay without it, as the panel's Field */}
                 {method.requires_email && <span className="text-error"> *</span>}
@@ -192,14 +219,16 @@ export function SummaryStep({
                 autoComplete="email"
                 value={typedEmail ?? ""}
                 onChange={(e) => onEmailChange(e.target.value)}
-                aria-invalid={emailInvalid}
+                aria-invalid={emailInvalid || emailMissing}
                 required={method.requires_email}
                 className="w-full"
               />
-              {emailInvalid && <FormError className="px-3">{t("purchase.emailInvalid")}</FormError>}
+              {emailInvalid && <FormError>{t("purchase.emailInvalid")}</FormError>}
+              {emailMissing && <FormError>{t("purchase.emailRequired")}</FormError>}
             </div>
           </div>
         </Card>
+        </div>
       )}
 
       {quote.isError && (
@@ -221,6 +250,7 @@ export function SummaryStep({
       )}
       {stopReason && <FormError>{stopReason}</FormError>}
       {terms && (
+        <div ref={consentCardRef}>
         <Card round>
           <div className="flex flex-col gap-3">
             {/* a full-width switch, not a small box: what the purchase does next is the customer's call */}
@@ -234,12 +264,13 @@ export function SummaryStep({
                 {t(consented ? "purchase.recurring.enabled" : "purchase.recurring.turnOn")}
               </span>
             </OptionRow>
-            <p className="px-1 text-xs text-foreground/80">{terms.summary}</p>
-            {consentRequired && !consented && (
-              <p className="px-1 text-xs text-warning">{t("purchase.recurring.required")}</p>
+            <p className="text-xs text-foreground/80">{terms.summary}</p>
+            {consentMissing && (
+              <p className={`text-xs ${consentAsked ? "text-error" : "text-warning"}`}>{t("purchase.recurring.required")}</p>
             )}
           </div>
         </Card>
+        </div>
       )}
       {/* what paying does to the subscription the order is for */}
       {type !== "NEW" && quote.data && (
@@ -256,11 +287,11 @@ export function SummaryStep({
         {awaited !== null ? (
           <AwaitPaymentButton key={awaited} orderId={awaited} onStop={stopWaiting} />
         ) : (
-          <Button type="submit" variant="glassSolid" size="lg" disabled={!canPay}>
+          <PulseButton type="submit" disabled={!ready} dimmed={!emailOk || consentMissing}>
             {quote.data && Number(quote.data.final_price) === 0
               ? t("purchase.getFree")
               : t("purchase.pay", { amount: amount ?? "…" })}
-          </Button>
+          </PulseButton>
         )}
         <LegalNotice
           kinds={["OFFER"]}

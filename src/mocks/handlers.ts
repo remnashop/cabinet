@@ -806,6 +806,7 @@ export const handlers = [
       plan_id: number;
       duration_days: number;
       currency: string;
+      gateway_type?: string;
     };
     const price = [...catalog, TRIAL_PLAN]
       .find((p) => p.id === body.plan_id)
@@ -814,6 +815,9 @@ export const handlers = [
     if (!price) return apiError(404, "PLAN_NOT_FOUND", "Plan not found");
     const base = Number(price);
     const promo = PROMO[body.plan_id] ?? 0;
+    const discounted = Number((base * (1 - promo / 100) * (1 - PERSONAL_DISCOUNT / 100)).toFixed(2));
+    // Robokassa takes no less than 700 ₽: a cheap plan shows the gateway's minimum
+    const final = body.gateway_type === "ROBOKASSA" ? Math.max(discounted, 700) : discounted;
     return HttpResponse.json({
       base_price: price,
       change_credit: "0",
@@ -821,8 +825,9 @@ export const handlers = [
       plan_discount_percent: promo,
       discount_percent: PERSONAL_DISCOUNT,
       discount_source: "PERSONAL",
-      final_price: (base * (1 - promo / 100) * (1 - PERSONAL_DISCOUNT / 100)).toFixed(2),
+      final_price: final.toFixed(2),
       currency: body.currency,
+      min_amount_raise: (final - discounted).toFixed(2),
     });
   }),
 

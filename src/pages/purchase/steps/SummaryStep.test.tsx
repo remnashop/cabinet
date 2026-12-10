@@ -296,15 +296,25 @@ describe("SummaryStep", () => {
     await until(() => expect(createCheckout).toHaveBeenCalledTimes(2));
   });
 
-  it("keeps Pay disabled while a required email is empty", async () => {
+  it("leads a Pay tap to a required email that's empty, and pays once it's typed", async () => {
+    // jsdom has no Web Animations: the card's shake
+    const animate = vi.fn();
+    HTMLElement.prototype.animate = animate;
     await render("NEW", null, true);
-    expect(payButton().disabled).toBe(true);
+    await until(() => expect(payButton().disabled).toBe(false));
     const input = container.querySelector("input")!;
+    await act(async () => payButton().click());
+    expect(createCheckout).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(animate).toHaveBeenCalledOnce();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "a@b.co");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await until(() => expect(payButton().disabled).toBe(false));
+    expect(input.getAttribute("aria-invalid")).toBe("false");
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalledOnce());
   });
 });
 
@@ -387,17 +397,21 @@ describe("SummaryStep auto-renewal", () => {
     expect(autoRenew.asked.every((id) => id === null)).toBe(true);
   });
 
-  it("keeps pay disabled for a recurring-only method until the customer consents", async () => {
+  it("shakes the consent for a recurring-only method instead of paying, until the customer consents", async () => {
+    const animate = vi.fn();
+    HTMLElement.prototype.animate = animate;
     await render("NEW", null, false, undefined, undefined, null, true, {
       recurring_available: true,
       recurring_required: true,
     });
     await until(() => expect(container.textContent).toContain(TERMS.summary));
     await tick();
-    expect(payButton().disabled).toBe(true);
+    await act(async () => payButton().click());
+    expect(createCheckout).not.toHaveBeenCalled();
+    expect(animate).toHaveBeenCalledOnce();
     await act(async () => consentToggle().click());
-    await until(() => expect(payButton().disabled).toBe(false));
-    await act(async () => consentToggle().click());
-    await until(() => expect(payButton().disabled).toBe(true));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalledOnce());
+    expect(checkoutBody().recurring_consent).toBe(true);
   });
 });

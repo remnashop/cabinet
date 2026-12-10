@@ -117,7 +117,7 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-export function BottomNav() {
+export function BottomNav({ hidden }: { hidden: boolean }) {
   const { t } = useTranslation();
   const navItems = useNavItems();
   const support = useSupport();
@@ -144,7 +144,7 @@ export function BottomNav() {
   return (
     <nav
       className={`pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pb-[max(var(--safe-bottom),16px)] transition-[translate,opacity,visibility] duration-200 lg:hidden ${
-        keyboardOpen ? "invisible translate-y-full opacity-0" : ""
+        keyboardOpen || hidden ? "invisible translate-y-full opacity-0" : ""
       }`}
     >
       {/* the dialogs' glass: dark and heavily blurred, so a bright button scrolling under it can't drown the tabs */}
