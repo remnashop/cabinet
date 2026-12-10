@@ -110,8 +110,8 @@ export function PlanWizardPage() {
 
   // every step says what's going on (a purchase, a renewal, a change); the plan's name is on the card under it
   const title = plan ? t(`purchase.titles.${type}`) : t("pages.purchase");
-  const desktopTitle = plan ? t(`purchase.titlesFull.${type}`) : undefined;
-  const header = <PageHeader title={title} desktopTitle={desktopTitle} onBack={onBack} />;
+  const fullTitle = plan ? t(`purchase.titlesFull.${type}`) : undefined;
+  const header = <PageHeader title={title} fullTitle={fullTitle} onBack={onBack} />;
 
   if (catalog.isError && !catalog.data) {
     return (

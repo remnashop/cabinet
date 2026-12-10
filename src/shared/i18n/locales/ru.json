@@ -421,7 +421,7 @@
     "titlesFull": {
       "NEW": "Покупка подписки",
       "RENEW": "Продление подписки",
-      "CHANGE": "Изменение"
+      "CHANGE": "Изменение подписки"
     },
     "trafficUnlimited": "Безлимитный трафик",
     "trafficAmount": "{{amount}} трафика",
