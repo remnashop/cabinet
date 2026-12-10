@@ -242,6 +242,14 @@ html {
   background-color: var(--color-canvas);
 }
 
+/* iOS 26 home-screen app with a translucent status bar (WebKit 301108): a page no taller than the viewport launches
+   with the viewport short by the bar's height and the rest painted as a blank strip; a taller document avoids it */
+@media (display-mode: standalone) {
+  html {
+    min-height: calc(100% + env(safe-area-inset-top));
+  }
+}
+
 /* Replaces the browser's default blue focus ring app-wide. `:focus-visible`
    only fires for keyboard navigation, not mouse clicks. Scoped to `@layer
    base`, not unlayered, so a `focus-visible:outline-none` utility (in
