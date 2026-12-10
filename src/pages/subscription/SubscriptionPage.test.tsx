@@ -7,6 +7,7 @@ import { SubscriptionPage } from "./SubscriptionPage";
 
 const state = vi.hoisted(() => ({
   catalog: { isPending: false, isError: false, data: { items: [{ id: 3 }] } } as object,
+  notice: null as string | null,
 }));
 
 vi.mock("@entities/appearance/api", () => ({ useBrandName: () => "Brand" }));
@@ -46,7 +47,7 @@ vi.mock("@entities/subscription/lib", () => ({
   canBuyMore: () => true,
   canRenew: (s: { plan_id: number; is_trial: boolean }, items: { id: number }[]) =>
     !s.is_trial && items.some((p) => p.id === s.plan_id),
-  cardNotice: () => null,
+  cardNotice: () => state.notice,
   isCutOff: () => false,
 }));
 vi.mock("@features/push-prompt/PushPromptCard", () => ({ PushPromptCard: () => null }));
@@ -85,6 +86,29 @@ async function render(url: string) {
   const links = () => [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
   return { text, links, unmount: () => act(async () => root.unmount()) };
 }
+
+describe("SubscriptionPage renew tile", () => {
+  const glows = async (notice: string | null) => {
+    state.catalog = { isPending: false, isError: false, data: { items: [{ id: 3 }] } };
+    state.notice = notice;
+    const { unmount } = await render("/?sub=7");
+    const renew = [...document.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/purchase/3?type=RENEW&sub=7");
+    const lit = renew?.className.includes("animate-glow-pulse");
+    await unmount();
+    state.notice = null;
+    return lit;
+  };
+
+  it("glows when the subscription runs out or is about to", async () => {
+    expect(await glows("trafficOut")).toBe(true);
+    expect(await glows("daysSoon")).toBe(true);
+  });
+
+  it("stays plain when nothing is wrong or the admin switched it off", async () => {
+    expect(await glows(null)).toBe(false);
+    expect(await glows("disabled")).toBe(false);
+  });
+});
 
 describe("SubscriptionPage notification links", () => {
   it("selects the linked subscription and drops the param", async () => {

@@ -17,6 +17,7 @@ export function ActionTile({
   label,
   desktopLabel,
   main,
+  pulse,
   disabled,
   round,
   className = "",
@@ -30,6 +31,8 @@ export function ActionTile({
   /** a longer label for the desktop's wider tile; a phone keeps `label` */
   desktopLabel?: string;
   main?: boolean;
+  /** the glow of the one thing to do now, as the connect button's */
+  pulse?: boolean;
   disabled?: boolean;
   round?: boolean;
   className?: string;
@@ -38,7 +41,7 @@ export function ActionTile({
   const { shape, fill } = useSurface(round);
   const classes = `relative flex min-h-[95.5px] flex-col items-center justify-center gap-1.5 ${shape} px-2 py-4 text-center text-sm font-medium leading-tight transition-colors disabled:pointer-events-none disabled:opacity-50 ${
     main ? "border border-primary/45 bg-primary/10 hover:bg-primary/15" : `${fill} hover:bg-white/[0.06]`
-  } ${className}`;
+  } ${pulse ? "motion-safe:animate-glow-pulse" : ""} ${className}`;
   const content = (
     <>
       <Ripple />
