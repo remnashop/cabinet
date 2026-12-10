@@ -104,6 +104,12 @@ export function methodLabel(method: PaymentMethod, t: TFunction): string {
   return method.name || gatewayLabel(method.gateway_type, t);
 }
 
+/** What the method step starts on: the recommended method, else the first one; only one priced for the duration. */
+export function defaultMethod(methods: PaymentMethod[], prices: { currency: string }[]): PaymentMethod | null {
+  const priced = methods.filter((m) => prices.some((p) => p.currency === m.currency));
+  return priced.find((m) => m.is_recommended) ?? priced[0] ?? null;
+}
+
 /** A checkout row's identity: one gateway may come as several rows, one per method. */
 export function methodKey(method: PaymentMethod): string {
   return `${method.gateway_type}-${method.method ?? ""}-${method.currency}`;
