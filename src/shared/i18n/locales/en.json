@@ -171,6 +171,7 @@
     "DEVICE_NOT_FOUND": "This device is no longer connected",
     "DEVICE_RESET_DISABLED": "Removing devices is turned off",
     "PROMOCODE_EXISTING_USERS_ONLY": "This promo code is for existing users only",
+    "PROMOCODE_ONE_PURCHASE_ONLY": "This promo code is for customers with exactly one purchase",
     "PROMOCODE_PLANS_NOT_APPLICABLE": "This promo code doesn't fit any of your plans",
     "PROMOCODE_PLAN_NOT_ALLOWED": "This promo code doesn't fit this plan",
     "TARGET_SUBSCRIPTION_NOT_ACTIVE": "The promocode can't be applied to this subscription, choose another",
