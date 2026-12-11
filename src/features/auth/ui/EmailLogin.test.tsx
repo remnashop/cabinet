@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AUTH_METHODS_KEY } from "@features/auth/api";
+import { ApiError } from "@shared/api/http";
 import i18n from "@shared/i18n";
 import { until } from "@shared/testing/until";
 
@@ -65,6 +67,25 @@ describe("EmailLogin with a captcha", () => {
 
     await until(() => expect(flow.sendCode).toHaveBeenCalledWith("a@mail.ru", "en", "token-0"));
   });
+});
+
+it("asks for the sign-in methods again when a captcha turned on after the page loaded", async () => {
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  const invalidate = vi.spyOn(client, "invalidateQueries");
+  const sendCode = vi.fn(async () => {
+    throw new ApiError(403, "Captcha check failed", "CAPTCHA_FAILED");
+  });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <EmailLogin flow={{ sendCode, verify: async () => {} }} />
+      </QueryClientProvider>,
+    );
+  });
+  await act(async () => type("a@mail.ru"));
+  await act(async () => container.querySelector("form")!.requestSubmit());
+
+  await until(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: AUTH_METHODS_KEY }));
 });
 
 const input = () => container.querySelector("input") as HTMLInputElement;

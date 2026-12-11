@@ -1,10 +1,10 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MailWarning } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { legalLocale, useShownLegalLocale } from "@entities/legal/api";
-import { authApi, completeLogin, type CaptchaConfig } from "@features/auth/api";
+import { AUTH_METHODS_KEY, authApi, completeLogin, type CaptchaConfig } from "@features/auth/api";
 import { CaptchaWidget } from "@features/auth/ui/CaptchaWidget";
 import { ApiError, getErrorMessage } from "@shared/api/http";
 import { DialogFooter } from "@shared/ui/Modal";
@@ -73,11 +73,18 @@ export function EmailLogin({
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  const queryClient = useQueryClient();
   const sendCode = useMutation({
     mutationFn: () =>
       flow.sendCode(email.trim(), legalLocale(), captchaToken ?? undefined),
     // the token is spent either way
     onSettled: () => captcha && setCaptchaRound((round) => round + 1),
+    // the shop turned the captcha on after the page loaded (on a sign-up surge)
+    onError: (error) => {
+      if (captcha === null && error instanceof ApiError && error.code === "CAPTCHA_FAILED") {
+        void queryClient.invalidateQueries({ queryKey: AUTH_METHODS_KEY });
+      }
+    },
     onSuccess: () => {
       setStep("code");
       setCode("");
