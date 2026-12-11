@@ -171,6 +171,7 @@
     "DEVICE_NOT_FOUND": "Устройство уже отключено",
     "DEVICE_RESET_DISABLED": "Удаление устройств отключено",
     "PROMOCODE_EXISTING_USERS_ONLY": "Промокод только для действующих пользователей",
+    "PROMOCODE_ONE_PURCHASE_ONLY": "Промокод только для клиентов ровно с одной покупкой",
     "PROMOCODE_PLANS_NOT_APPLICABLE": "Промокод не подходит ни к одному из ваших тарифов",
     "PROMOCODE_PLAN_NOT_ALLOWED": "Промокод не подходит к этому тарифу",
     "TARGET_SUBSCRIPTION_NOT_ACTIVE": "Промокод нельзя применить к этой подписке, выберите другую",
