@@ -422,6 +422,8 @@ const MOCK_LINK_TOKEN = "mock_link_token_0123456789";
 const mockSignature = async (url: string) => (crypto.subtle ? linkDigest(url) : "");
 
 // a full-page OAuth round trip restarts the mocks, so only in-page links stay visible in the list
+let telegramLinkPolls = 0;
+
 function linked(kind: string, label: string) {
   const identity = identities.find((i) => i.kind === kind);
   const already = identity?.linked ?? false;
@@ -604,6 +606,8 @@ export const handlers = [
       shader_base: null,
       shader_tones: null,
       shader_enabled: true,
+      snow_enabled: false,
+      snow_drifts_enabled: false,
       has_logo: false,
       has_favicon: false,
     }),
@@ -802,6 +806,7 @@ export const handlers = [
       plan_id: number;
       duration_days: number;
       currency: string;
+      gateway_type?: string;
     };
     const price = [...catalog, TRIAL_PLAN]
       .find((p) => p.id === body.plan_id)
@@ -810,6 +815,9 @@ export const handlers = [
     if (!price) return apiError(404, "PLAN_NOT_FOUND", "Plan not found");
     const base = Number(price);
     const promo = PROMO[body.plan_id] ?? 0;
+    const discounted = Number((base * (1 - promo / 100) * (1 - PERSONAL_DISCOUNT / 100)).toFixed(2));
+    // Robokassa takes no less than 700 ₽: a cheap plan shows the gateway's minimum
+    const final = body.gateway_type === "ROBOKASSA" ? Math.max(discounted, 700) : discounted;
     return HttpResponse.json({
       base_price: price,
       change_credit: "0",
@@ -817,8 +825,9 @@ export const handlers = [
       plan_discount_percent: promo,
       discount_percent: PERSONAL_DISCOUNT,
       discount_source: "PERSONAL",
-      final_price: (base * (1 - promo / 100) * (1 - PERSONAL_DISCOUNT / 100)).toFixed(2),
+      final_price: final.toFixed(2),
       currency: body.currency,
+      min_amount_raise: (final - discounted).toFixed(2),
     });
   }),
 
@@ -890,7 +899,19 @@ export const handlers = [
     if (denied) return denied;
     const url = new URL("/link/bot", window.location.origin);
     url.hash = `token=${MOCK_LINK_TOKEN}`;
-    return HttpResponse.json({ bot_url: url.toString(), expires_in: 300 });
+    return HttpResponse.json({ bot_url: url.toString(), token: MOCK_LINK_TOKEN, expires_in: 300 });
+  }),
+
+  // the second poll finds the bot confirmed
+  http.post(`${API}/users/me/identities/telegram/actions/check`, async ({ request }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    const { token } = (await request.json()) as { token: string };
+    if (token !== MOCK_LINK_TOKEN) return apiError(400, "DEEPLINK_EXPIRED", "The link request has expired");
+    telegramLinkPolls += 1;
+    if (telegramLinkPolls % 2 === 1) return HttpResponse.json({ result: null });
+    const response = linked("TELEGRAM", "@dev");
+    return HttpResponse.json({ result: await response.json() });
   }),
 
   http.post(`${API}/users/me/identities/telegram/signin`, async ({ request }) => {

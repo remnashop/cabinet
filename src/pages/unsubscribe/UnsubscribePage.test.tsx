@@ -34,6 +34,13 @@ async function render(search: string) {
 const button = () => container.querySelector("button");
 const unsubscribeCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes("/unsubscribe"));
 
+// the screen's brand reads the shop's appearance too: only the unsubscribe call gets the answer
+function answerUnsubscribe(response: () => Response) {
+  fetchMock.mockImplementation(async (url: string) =>
+    String(url).includes("/unsubscribe") ? response() : new Response(null, { status: 204 }),
+  );
+}
+
 async function click() {
   await act(async () => button()?.click());
 }
@@ -71,9 +78,7 @@ describe("UnsubscribePage", () => {
   });
 
   it("a rejected token reads as an invalid link, with nothing to retry", async () => {
-    fetchMock.mockResolvedValueOnce(
-      Response.json({ detail: "Invalid", code: "UNSUBSCRIBE_TOKEN_INVALID" }, { status: 400 }),
-    );
+    answerUnsubscribe(() => Response.json({ detail: "Invalid", code: "UNSUBSCRIBE_TOKEN_INVALID" }, { status: 400 }));
     await render("?token=bad");
     await click();
     await until(() => expect(container.textContent).toContain("This link is invalid"));
@@ -81,7 +86,7 @@ describe("UnsubscribePage", () => {
   });
 
   it("any other failure lets the visitor retry", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json({ detail: "Boom", code: "INTERNAL" }, { status: 500 }));
+    answerUnsubscribe(() => Response.json({ detail: "Boom", code: "INTERNAL" }, { status: 500 }));
     await render("?token=42.sig");
     await click();
     await until(() => expect(container.textContent).toContain("Couldn't unsubscribe"));

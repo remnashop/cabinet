@@ -141,8 +141,13 @@ export function DurationStep({
           );
         })}
       </div>
-      {userDiscount > 0 && <NotePill tone="primary">{t("purchase.discountIncluded", { percent: userDiscount })}</NotePill>}
-      <PromoNote plan={plan} />
+      {/* the tiles' own 20px gap above the notes; the notes close together, as one block about the prices */}
+      {(userDiscount > 0 || !!plan.discount_percent) && (
+        <div className="mt-2 flex flex-col gap-2">
+          {userDiscount > 0 && <NotePill tone="primary">{t("purchase.discountIncluded", { percent: userDiscount })}</NotePill>}
+          <PromoNote plan={plan} />
+        </div>
+      )}
     </div>
   );
 }

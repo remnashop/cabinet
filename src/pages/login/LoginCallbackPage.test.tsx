@@ -38,7 +38,9 @@ async function render() {
   return router;
 }
 
-const calls = () => fetchMock.mock.calls.map(([url]) => String(url));
+// the failure screen's brand reads the shop's appearance: not a sign-in call
+const calls = () =>
+  fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => !url.includes("/appearance/"));
 
 beforeEach(() => {
   sessionStorage.clear();

@@ -18,11 +18,13 @@ import { useSidebarCollapsed } from "@shared/lib/sidebar-collapse";
 import { isMiniApp } from "@shared/telegram";
 import { Spinner } from "@shared/ui/Spinner";
 import { BottomNav } from "@widgets/app-shell/BottomNav";
+import { NavHiddenContext } from "@widgets/app-shell/nav-items";
 import { Sidebar } from "@widgets/app-shell/Sidebar";
 import { SignOutContext } from "@widgets/app-shell/sign-out";
 import { HeaderActions } from "@widgets/header-actions/HeaderActions";
 import { HeaderSlotContext } from "@widgets/page-header/header-slot";
 import { PromoLinkGate } from "@widgets/promo/PromoLinkGate";
+import { SnowDriftLayer } from "@widgets/snowfall/Snowfall";
 import { useSupportFromLink } from "@widgets/support/use-support";
 
 // The panel's AnimatedOutlet: a fade keyed by the first path segment, so /profile → /profile/payments doesn't
@@ -51,6 +53,7 @@ export function AppShell() {
   const queryClient = useQueryClient();
   // home lays its own two columns across the whole frame
   const wide = location.pathname === "/";
+  const [navHidden, setNavHidden] = useState(false);
   const isIntro = (location.state as typeof INTRO_STATE | null)?.intro === true;
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -126,17 +129,20 @@ export function AppShell() {
             empty gutter) and its width (--scrollbar-size) comes out of the right padding: 20px either side. No sideways
             scroll: Firefox's 11px thin scrollbar leaves 9px, less than the cards slider's 10px bleed */}
         <main
-          className={`mx-auto w-full max-w-[560px] min-w-0 px-4 pb-[calc(max(var(--safe-bottom),16px)+80px)] lg:max-w-none lg:flex-1 lg:overflow-x-hidden lg:overflow-y-scroll lg:pl-5 lg:pr-[calc(1.25rem-var(--scrollbar-size))] lg:pt-0 lg:pb-5 ${wide ? "lg:flex lg:flex-col" : ""}`}
+          className={`mx-auto w-full max-w-[560px] min-w-0 px-4 ${navHidden ? "pb-[max(var(--safe-bottom),16px)]" : "pb-[calc(max(var(--safe-bottom),16px)+80px)]"} lg:max-w-none lg:flex-1 lg:overflow-x-hidden lg:overflow-y-scroll lg:pl-5 lg:pr-[calc(1.25rem-var(--scrollbar-size))] lg:pt-0 lg:pb-5 ${wide ? "lg:flex lg:flex-col" : ""}`}
         >
           <HeaderSlotContext.Provider value={headerSlot}>
-            <AnimatedOutlet className={wide ? "lg:flex lg:flex-1 lg:flex-col" : undefined} />
+            <NavHiddenContext.Provider value={setNavHidden}>
+              <AnimatedOutlet className={wide ? "lg:flex lg:flex-1 lg:flex-col" : undefined} />
+            </NavHiddenContext.Provider>
           </HeaderSlotContext.Provider>
         </main>
         {/* dialogs portal here, beside the scroller, not in it: the frame's backdrop-blur makes it their fixed box,
             so a dialog covers the frame and centers on it however far the page is scrolled */}
+        <SnowDriftLayer />
         <div id="dialog-root" />
       </motion.div>
-      <BottomNav />
+      <BottomNav hidden={navHidden} />
       <LegalReacceptanceGate />
       <RequiredEmailGate />
       <PromoLinkGate />

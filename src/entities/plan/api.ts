@@ -116,6 +116,10 @@ export interface Quote {
   discount_source: DiscountSource;
   final_price: string;
   currency: string;
+  // already in the prices above, shown beside the method; absent on older backends
+  method_markup_percent?: string;
+  // already in final_price: what the gateway's minimum added on top; absent on older backends
+  min_amount_raise?: string;
 }
 
 export interface CheckoutInput {

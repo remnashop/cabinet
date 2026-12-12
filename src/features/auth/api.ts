@@ -92,8 +92,10 @@ export const authApi = {
   logout: () => apiPost<null, object>("/auth/logout", {}, undefined, true),
 };
 
+export const AUTH_METHODS_KEY = ["auth-methods"];
+
 export function useAuthMethodsQuery() {
-  return useQuery({ queryKey: ["auth-methods"], queryFn: authApi.methods });
+  return useQuery({ queryKey: AUTH_METHODS_KEY, queryFn: authApi.methods });
 }
 
 export function completeLogin(token: AccessToken): void {

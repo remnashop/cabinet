@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { useQuoteQuery, type PaymentMethod, type Plan, type PlanAccess, type Quote } from "@entities/plan/api";
+import { methodQuoteInput, useQuoteQuery, type PaymentMethod, type Plan, type PlanAccess, type Quote } from "@entities/plan/api";
 import { PlanIcon } from "@entities/plan/PlanIcon";
 import { durationLabel } from "@features/purchase/wizard";
 import { formatPrice } from "@shared/lib/format";
@@ -30,10 +30,9 @@ const STEPS = ["purchase.stepDuration", "purchase.stepMethod", "purchase.stepSum
 export function WizardHead(props: HeadProps) {
   const { plan, step, days, method, currency, access } = props;
   const { t, i18n } = useTranslation();
-  // the quote's total, as the method step shows it: a list price here would argue with the rows under it
-  const quote = useQuoteQuery(
-    days === null ? null : { plan_id: plan.id, duration_days: days, currency: method?.currency ?? currency, ...access },
-  );
+  // the picked method's quote, as its row and the summary show it: its markup and the gateway's minimum are in
+  const base = days === null ? null : { plan_id: plan.id, duration_days: days, currency, ...access };
+  const quote = useQuoteQuery(base && method ? methodQuoteInput(base, method) : base);
   const price = quote.data && { price: quote.data.final_price, currency: quote.data.currency };
   return (
     <div className="mb-5 flex flex-col gap-5">
@@ -72,14 +71,19 @@ export function WizardHead(props: HeadProps) {
 function Receipt({ quote }: { quote: Quote }) {
   const { t, i18n } = useTranslation();
   const money = (amount: number | string) => formatPrice(amount, quote.currency, i18n.language);
-  const { base, credit, payable, promo, discount, final } = receiptAmounts(quote);
-  const lines: [label: string, amount: string, off: boolean][] = [[t("purchase.receiptPrice"), money(base), false]];
-  if (credit > 0) lines.push([t("purchase.receiptCredit"), `−${money(credit)}`, false]);
-  if (quote.plan_discount_percent > 0) {
-    lines.push([t("purchase.receiptPromo", { percent: quote.plan_discount_percent }), `−${money(promo)}`, true]);
-  }
-  if (quote.discount_percent > 0) {
-    lines.push([t("purchase.receiptDiscount", { percent: quote.discount_percent }), `−${money(discount)}`, true]);
+  const { base, credit, payable, promo, discount, minRaise, minOnly, final } = receiptAmounts(quote);
+  const lines: [label: string, amount: string, off: boolean][] = [];
+  if (minOnly) lines.push([t("purchase.receiptMinAmount"), money(final), false]);
+  else {
+    lines.push([t("purchase.receiptPrice"), money(base), false]);
+    if (credit > 0) lines.push([t("purchase.receiptCredit"), `−${money(credit)}`, false]);
+    if (quote.plan_discount_percent > 0) {
+      lines.push([t("purchase.receiptPromo", { percent: quote.plan_discount_percent }), `−${money(promo)}`, true]);
+    }
+    if (quote.discount_percent > 0) {
+      lines.push([t("purchase.receiptDiscount", { percent: quote.discount_percent }), `−${money(discount)}`, true]);
+    }
+    if (minRaise > 0) lines.push([t("purchase.receiptMinAmount"), `+${money(minRaise)}`, false]);
   }
   return (
     <div className="relative mt-4 flex flex-col gap-2.5 border-t border-dashed border-white/15 pt-4 text-sm">

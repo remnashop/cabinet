@@ -9,6 +9,9 @@ interface ConfirmSheetProps {
   title: string;
   text: string;
   confirmLabel: string;
+  /** the footer's other button, a choice of its own instead of cancel; closing the sheet still calls onClose */
+  cancelLabel?: string;
+  onCancel?: () => void;
   danger?: boolean;
   /** the header's circle, as the other dialogs'; a warning sign by default */
   icon?: LucideIcon;
@@ -25,6 +28,8 @@ export function ConfirmDialog({
   title,
   text,
   confirmLabel,
+  cancelLabel,
+  onCancel,
   danger,
   icon = TriangleAlert,
   onConfirm,
@@ -46,8 +51,8 @@ export function ConfirmDialog({
       <p className="whitespace-pre-line text-sm text-foreground/80">{text}</p>
       {error && <p className="mt-3 text-xs text-error">{error}</p>}
       <DialogFooter>
-        <Button variant="glass" onClick={onClose}>
-          {t("common.cancel")}
+        <Button variant="glass" onClick={onCancel ?? onClose}>
+          {cancelLabel ?? t("common.cancel")}
         </Button>
         <Button variant={danger ? "glassDanger" : "glassAccent"} disabled={pending} onClick={onConfirm}>
           {confirmLabel}

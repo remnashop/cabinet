@@ -8,12 +8,13 @@ import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery, useTrialQuery, type Trial } from "@entities/subscription/api";
 import { planTermsChanged } from "@entities/subscription/lib";
 import { startPayment } from "@features/payment/start-payment";
-import { freeOrderMethod, LIMIT_REACHED, parseDaysParam, parseWizardParams, RENEWAL_ASKED } from "@features/purchase/wizard";
+import { defaultMethod, freeOrderMethod, LIMIT_REACHED, parseDaysParam, parseWizardParams, RENEWAL_ASKED } from "@features/purchase/wizard";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { ErrorCard } from "@shared/ui/ErrorCard";
 import { PageEmpty } from "@shared/ui/PageEmpty";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { StepTransition } from "@shared/ui/StepTransition";
+import { useHideNav } from "@widgets/app-shell/nav-items";
 import { PageHeader } from "@widgets/page-header/PageHeader";
 
 import { DurationStep } from "./steps/DurationStep";
@@ -91,8 +92,6 @@ export function PlanWizardPage() {
       : methods.data?.items.length === 1
         ? methods.data.items[0]
         : null;
-  // a method picked for a paid duration before going back to a free one doesn't stick
-  const method = isFree ? onlyMethod : (chosenMethod ?? onlyMethod);
   const skipMethod = onlyMethod !== null;
   // a trial has one duration: it's taken, the wizard opens on the method (the summary with the method taken), and back
   // from there leaves for home
@@ -100,7 +99,18 @@ export function PlanWizardPage() {
   const firstStep = isTrial ? (skipMethod ? 2 : 1) : 0;
   // a duration the plan no longer sells is no choice: back to picking one
   const days = (plan?.durations.some((d) => d.days === chosenDays) ? chosenDays : null) ?? trialOffer?.durations[0].days ?? null;
+  const prices = plan?.durations.find((d) => d.days === days)?.prices ?? [];
+  // the method step opens on one already picked; a pick the duration has no price in falls back to it
+  const pickedMethod =
+    chosenMethod && prices.some((p) => p.currency === chosenMethod.currency)
+      ? chosenMethod
+      : defaultMethod(methods.data?.items ?? [], prices);
+  // a method picked for a paid duration before going back to a free one doesn't stick
+  const method = isFree ? onlyMethod : (onlyMethod ?? pickedMethod);
   const step = (days === null ? 0 : Math.max(chosenStep === 1 && skipMethod ? 2 : chosenStep, firstStep)) as 0 | 1 | 2;
+
+  // the duration step leads on by a tap, the nav stays; past it the step's own buttons lead on
+  useHideNav(step > 0);
 
   const onBack = useCallback(() => {
     if (step === firstStep) {
@@ -110,8 +120,8 @@ export function PlanWizardPage() {
 
   // every step says what's going on (a purchase, a renewal, a change); the plan's name is on the card under it
   const title = plan ? t(`purchase.titles.${type}`) : t("pages.purchase");
-  const desktopTitle = plan ? t(`purchase.titlesFull.${type}`) : undefined;
-  const header = <PageHeader title={title} desktopTitle={desktopTitle} onBack={onBack} />;
+  const fullTitle = plan ? t(`purchase.titlesFull.${type}`) : undefined;
+  const header = <PageHeader title={title} fullTitle={fullTitle} onBack={onBack} />;
 
   if (catalog.isError && !catalog.data) {
     return (
@@ -197,10 +207,10 @@ export function PlanWizardPage() {
             plan={plan}
             days={days}
             access={access}
-            onSelect={(m) => {
-              setMethod(m);
-              setStep(2);
-            }}
+            selected={pickedMethod}
+            onSelect={setMethod}
+            onNext={() => setStep(2)}
+            onBack={onBack}
           />
         )}
         {step === 2 && days !== null && method !== null && (

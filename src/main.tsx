@@ -12,6 +12,7 @@ import "@shared/i18n";
 import { captureAttribution } from "@shared/lib/attribution";
 import { capturePromoLink } from "@shared/lib/promo-link";
 import { getStartParam, initTelegram } from "@shared/telegram";
+import { Snowfall } from "@widgets/snowfall/Snowfall";
 
 import "@app/styles.css";
 
@@ -52,6 +53,7 @@ async function start(): Promise<void> {
       <MotionConfig reducedMotion="user">
         <QueryClientProvider client={queryClient}>
           <ShaderBackground />
+          <Snowfall />
           <ApplyAppearance />
           <App />
         </QueryClientProvider>

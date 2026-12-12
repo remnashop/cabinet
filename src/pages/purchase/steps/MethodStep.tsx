@@ -12,11 +12,13 @@ import {
 } from "@entities/plan/api";
 import { paymentLogo } from "@entities/plan/gateway-logos";
 import { methodKey, methodLabel } from "@features/purchase/wizard";
-import { formatMoney } from "@shared/lib/format";
+import { formatMoney, formatNumber } from "@shared/lib/format";
 import { AlertMark } from "@shared/ui/AlertMark";
+import { Button } from "@shared/ui/Button";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { ErrorCard } from "@shared/ui/ErrorCard";
 import { OptionRow } from "@shared/ui/OptionRow";
+import { PulseButton } from "@shared/ui/PulseButton";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { SupportButton } from "@widgets/support/SupportButton";
 import { useSupport } from "@widgets/support/use-support";
@@ -44,19 +46,27 @@ export function NoMethods() {
 }
 
 /** The method fixes the currency; one the chosen duration has no price in can't be picked. Each shows the quote's
- *  total, the user's discount in, the catalog price struck through by it; the catalog price until the quote is in. */
+ *  total, the user's discount in, the catalog price struck through by it; the catalog price until the quote is in.
+ *  A tap picks a row, the button under them goes on with it: a row that moved on by itself looked already picked. */
 export function MethodStep({
   plan,
   days,
   access,
+  selected,
   onSelect,
+  onNext,
+  onBack,
 }: {
   plan: Plan;
   days: number;
   access: PlanAccess;
+  selected: PaymentMethod | null;
   onSelect: (method: PaymentMethod) => void;
+  onNext: () => void;
+  /** the header's back: the duration step, or out when there's none */
+  onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const methods = usePaymentMethodsQuery();
   const prices = plan.durations.find((d) => d.days === days)?.prices ?? [];
   // one quote per row: a payment method's markup prices each on its own
@@ -77,19 +87,20 @@ export function MethodStep({
     return <NoMethods />;
   }
   return (
-    <div className="flex flex-col gap-2">
+    // the phone's room for the two buttons fixed over the page's bottom, 16px clear of the last row
+    <div className="flex flex-col gap-2 pb-[152px] lg:pb-0">
       <h2 className="mb-1 px-5 lg:px-4 text-xs font-semibold uppercase tracking-wide text-foreground">
         {t("purchase.chooseMethod")}
       </h2>
       {methods.data.items.map((m) => {
         const price = prices.find((p) => p.currency === m.currency);
         const logo = paymentLogo(m.gateway_type, m.method);
+        const markup = Number(quoteFor(m)?.method_markup_percent ?? 0);
         return (
           <OptionRow
             key={methodKey(m)}
             disabled={!price}
-            // the accent of a picked row: nothing is picked on this step, so it marks the recommended one
-            selected={m.is_recommended}
+            selected={selected !== null && methodKey(m) === methodKey(selected)}
             onClick={() => onSelect(m)}
             aside={price ? <MethodPrice price={price} quote={quoteFor(m)} /> : t("purchase.noPrice")}
           >
@@ -114,23 +125,55 @@ export function MethodStep({
                     {t("purchase.recommendedMethod")}
                   </span>
                 )}
+                {markup > 0 && (
+                  <span
+                    data-method-markup
+                    className="shrink-0 rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
+                  >
+                    {t("purchase.methodMarkup", { percent: formatNumber(markup, i18n.language) })}
+                  </span>
+                )}
               </span>
             </span>
           </OptionRow>
         );
       })}
+      {/* a phone: over the page's bottom, as the nav they replace; a desktop: under the rows */}
+      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[560px] flex-col gap-2 px-4 pb-[max(var(--safe-bottom),16px)] lg:static lg:mx-0 lg:mt-3 lg:max-w-none lg:flex-row lg:p-0">
+        {/* the nav's glass, so the rows scrolling under it don't show through */}
+        <div className="rounded-full bg-surface/50 shadow-2xl backdrop-blur-[28px] backdrop-saturate-150 lg:flex-1 lg:shadow-none">
+          <Button data-back variant="glass" size="lg" onClick={onBack} className="w-full">
+            {t("common.back")}
+          </Button>
+        </div>
+        <PulseButton disabled={!selected} onClick={onNext} className="lg:flex-1">
+          {t("common.continue")}
+        </PulseButton>
+      </div>
     </div>
   );
 }
 
 function MethodPrice({ price, quote }: { price: { currency: string; price: string }; quote: Quote | undefined }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const money = (amount: string) => formatMoney(amount, price.currency, i18n.language);
-  if (!quote || Number(quote.final_price) >= Number(price.price)) return money(quote?.final_price ?? price.price);
+  const amount =
+    !quote || Number(quote.final_price) >= Number(price.price) ? (
+      money(quote?.final_price ?? price.price)
+    ) : (
+      <span className="flex items-baseline gap-1.5">
+        <span className="text-xs font-normal text-muted-foreground line-through">{money(price.price)}</span>
+        {money(quote.final_price)}
+      </span>
+    );
+  // the gateway takes no less: the total is its minimum, not the plan's price
+  if (!(Number(quote?.min_amount_raise ?? 0) > 0)) return amount;
   return (
-    <span className="flex items-baseline gap-1.5">
-      <span className="text-xs font-normal text-muted-foreground line-through">{money(price.price)}</span>
-      {money(quote.final_price)}
+    <span className="flex flex-col items-end gap-0.5">
+      {amount}
+      <span data-min-amount className="text-[11px] font-medium text-muted-foreground">
+        {t("purchase.minAmount")}
+      </span>
     </span>
   );
 }

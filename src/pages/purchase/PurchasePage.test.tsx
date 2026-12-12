@@ -163,3 +163,28 @@ describe("PurchasePage while fading out", () => {
     await act(async () => root.unmount());
   });
 });
+
+describe("PurchasePage with a running paid subscription", () => {
+  const button = (label: string) => [...document.body.querySelectorAll("button")].find((b) => b.textContent === label);
+
+  it("renews the only one in one tap", async () => {
+    state.max = null;
+    state.subs = [{ ...sub(5, 9), plan_name: "Plan 9" }];
+    state.plans = [9, 3];
+    state.renewPlans = [9, 3];
+    const { where, unmount } = await render("/purchase");
+    expect(document.body.textContent).toContain("Your “Plan 9” subscription is still running");
+    await act(async () => button("Renew")?.click());
+    expect(where()).toBe("/purchase/9?type=RENEW&sub=5");
+    await unmount();
+  });
+
+  it("keeps the plain question when there are several", async () => {
+    state.max = null;
+    state.subs = [sub(5, 9), sub(7, 3)];
+    const { unmount } = await render("/purchase");
+    expect(document.body.textContent).toContain("You can renew it on the home page");
+    expect(button("Renew")).toBeUndefined();
+    await unmount();
+  });
+});

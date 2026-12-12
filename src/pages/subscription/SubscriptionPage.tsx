@@ -8,7 +8,7 @@ import { BrandMark } from "@entities/appearance/BrandMark";
 import { PUBLIC_ACCESS, useCatalogQuery } from "@entities/plan/api";
 import { useMeQuery } from "@entities/session/api";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
-import { useActivateTrial, useSubscriptionsQuery, useTrialQuery } from "@entities/subscription/api";
+import { useActivateTrial, useAutoRenewQuery, useSubscriptionsQuery, useTrialQuery } from "@entities/subscription/api";
 import { canBuyMore, canRenew, cardNotice, inGrace, isCutOff } from "@entities/subscription/lib";
 import { InstallPromptCard } from "@features/install-prompt/InstallPromptCard";
 import { markPushPromptEligible } from "@features/push-prompt/push-prompt";
@@ -179,6 +179,8 @@ export function SubscriptionPage() {
   );
   // the plan the selected subscription renews into, as the backend decides (a link plan, one closed to new buyers)
   const catalog = useCatalogQuery({ ...PUBLIC_ACCESS, renew_subscription_id: selectedId });
+  // the auto-renewal card's own query: one about to renew by itself isn't urged to be renewed by hand
+  const autoRenewOn = useAutoRenewQuery(selectedId).data?.enabled === true;
   const renewLink = params.get("renew") === "1";
   const subsLoaded = subscriptions.isSuccess;
   const linkedFound = linkedId !== null && items.some((s) => s.id === linkedId);
@@ -233,6 +235,13 @@ export function SubscriptionPage() {
   // gone until a renewal (or the admin turns it back on). The grace config still connects
   const notice = selected && cardNotice(selected, now);
   const cutOff = isCutOff(notice ?? null) && !(selected && inGrace(selected, now));
+  // run out (renewing brings it back) or running out soon with nothing renewing it: "renew" is the thing to do
+  const renewUrgent =
+    renewable &&
+    (notice === "expired" ||
+      notice === "expiredTraffic" ||
+      notice === "trafficOut" ||
+      (!autoRenewOn && (notice === "daysSoon" || notice === "bothSoon")));
   // a user can only ever have this one subscription (an admin lowering the cap leaves extra ones in the slider)
   const single = settings.data.max_active_subscriptions === 1 && items.length === 1;
   // the tiles side by side (connect among them): one row across the frame. Alone, the card takes the left half on
@@ -265,6 +274,8 @@ export function SubscriptionPage() {
           round
           to={renewTo}
           icon={RefreshCw}
+          main={renewUrgent}
+          pulse={renewUrgent}
           label={t("home.renew")}
           desktopLabel={t("home.renewDesktop")}
         />
