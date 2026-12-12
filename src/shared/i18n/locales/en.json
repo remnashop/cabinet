@@ -95,6 +95,7 @@
     "botLogin": "Sign in with the Telegram bot",
     "openBot": "Open Telegram",
     "botHint": "The bot will send you a one-time sign-in link — open it",
+    "botConfirmHint": "Open the bot and confirm the sign-in — this page signs you in by itself",
     "newBotLink": "Get a new link",
     "botLinkExpiredTitle": "This sign-in link has expired",
     "botLinkExpiredHint": "Bot links work once and expire after 5 minutes. Get a new one on the sign-in page"
@@ -132,6 +133,7 @@
     "DEEPLINK_EXPIRED": "The link has expired, try again",
     "DEEPLINK_OTHER_BROWSER": "Open the sign-in link in the browser where you pressed “Sign in”",
     "DEEPLINK_DECLINED": "The link was canceled in Telegram",
+    "DEEPLINK_SIGNIN_DECLINED": "The sign-in was canceled in Telegram",
     "REGISTRATION_INVITE_ONLY": "Sign-up is by invitation only",
     "ACCESS_RESTRICTED": "The service is temporarily closed",
     "OAUTH_STATE_INVALID": "Sign-in failed, start again",
