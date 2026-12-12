@@ -1,9 +1,15 @@
 import { QrCode as QrCodeIcon, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate } from "react-router";
 
-import { invitedCount, useReferralQuery, useResetReferralCode } from "@entities/referral/api";
+import {
+  invitedCount,
+  useCreateReferralInvite,
+  useReferralInvitesQuery,
+  useReferralQuery,
+  useResetReferralCode,
+} from "@entities/referral/api";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useAuthMethodsQuery } from "@features/auth/api";
 import { inviteLinks } from "@features/referral/links";
@@ -31,6 +37,15 @@ export function ReferralPage() {
   const support = useSupport();
   const resetCode = useResetReferralCode();
   const close = () => setSheet(null);
+  const oneTime = referral.data?.program.link_mode === "ONE_TIME";
+  const invites = useReferralInvitesQuery(oneTime);
+  const createInvite = useCreateReferralInvite();
+  const liveInvites = invites.data?.items ?? [];
+  // the last link was spent or expired: a fresh one, so there's always one to share
+  const noLiveInvite = oneTime && invites.isSuccess && liveInvites.length === 0;
+  useEffect(() => {
+    if (noLiveInvite && createInvite.isIdle) createInvite.mutate();
+  }, [noLiveInvite, createInvite]);
 
   const header = <PageHeader title={t("pages.referral")} backTo="/" navItem />;
 
@@ -62,8 +77,10 @@ export function ReferralPage() {
 
   // the same test as the login page: Mini App only means a friend can't sign in from the cabinet link
   const browserSignIn = !methods.data || methods.data.oauth.length > 0 || methods.data.email || methods.data.telegram_deeplink;
+  // the newest one-time link, so the one "another link" just made is what gets shared
+  const newestInvite = liveInvites.at(-1);
   const links = inviteLinks(
-    referral.data.referral_code,
+    oneTime ? (newestInvite?.token ?? null) : referral.data.referral_code,
     settings.data?.bot_username ?? null,
     browserSignIn ? window.location.origin : null,
   );
@@ -71,7 +88,8 @@ export function ReferralPage() {
   const miniApp = isMiniApp();
   const main = miniApp ? (links.bot ?? links.cabinet) : (links.cabinet ?? links.bot);
   // until the settings arrive the bot link is unknown: in the Mini App don't let Share/Copy/QR grab the cabinet link
-  const linkPending = miniApp && (settings.isPending || methods.isPending);
+  const linkPending =
+    (miniApp && (settings.isPending || methods.isPending)) || (oneTime && !newestInvite && !createInvite.isError);
   const invited = invitedCount(counts);
 
   return (
@@ -88,8 +106,21 @@ export function ReferralPage() {
             points: referral.data.points,
             bonusDays: referral.data.bonus_days,
             countsByLevel: counts,
+            oneTime:
+              oneTime && newestInvite
+                ? {
+                    expiresAt: newestInvite.expires_at,
+                    live: liveInvites.length,
+                    max: program.invite_max_active,
+                    adding: createInvite.isPending,
+                    error: createInvite.isError ? getErrorMessage(createInvite.error, t("errors.generic")) : null,
+                    onAdd:
+                      liveInvites.length < program.invite_max_active ? () => createInvite.mutate() : undefined,
+                  }
+                : undefined,
             onQr: () => setSheet("qr"),
-            onResetCode: settings.data?.referral_reset_enabled
+            // a one-time link isn't reset: it expires, and "another link" makes a fresh one
+            onResetCode: settings.data?.referral_reset_enabled && !oneTime
               ? () => {
                   resetCode.reset();
                   setSheet("reset");

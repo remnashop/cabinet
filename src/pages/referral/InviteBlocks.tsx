@@ -5,6 +5,7 @@ import {
   Coins,
   CreditCard,
   Gift,
+  Plus,
   QrCode,
   RefreshCw,
   Share2,
@@ -18,7 +19,7 @@ import { useTranslation } from "react-i18next";
 
 import type { ReferralProgram } from "@entities/referral/api";
 import { rewardTerms } from "@features/referral/links";
-import { formatNumber } from "@shared/lib/format";
+import { formatDateTime, formatNumber } from "@shared/lib/format";
 import { Button } from "@shared/ui/Button";
 import { ActionTile } from "@shared/ui/ActionTile";
 import { Card } from "@shared/ui/Card";
@@ -26,6 +27,7 @@ import { Ripple } from "@shared/ui/Ripple";
 import { Skeleton } from "@shared/ui/Skeleton";
 import { IconCircle } from "@shared/ui/IconCircle";
 import { CopyLinkField } from "@shared/ui/CopyLinkField";
+import { FormError } from "@shared/ui/FormError";
 
 export interface InviteData {
   program: ReferralProgram;
@@ -40,6 +42,16 @@ export interface InviteData {
   bonusDays: number;
   /** the downline's size per level, "1" → 5 */
   countsByLevel: Record<string, number>;
+  /** the ONE_TIME mode: the shared link's expiry, the live links against the limit, a way to add one */
+  oneTime?: {
+    expiresAt: string;
+    live: number;
+    max: number;
+    adding: boolean;
+    error: string | null;
+    /** undefined at the limit */
+    onAdd?: () => void;
+  };
   onQr: () => void;
   /** asks before a new link; undefined while the shop doesn't allow it */
   onResetCode?: () => void;
@@ -287,10 +299,26 @@ function InviteCard({ data }: { data: InviteData }) {
         </div>
       </div>
       <LinkField data={data} />
+      {data.oneTime && (
+        <span className="text-xs text-muted-foreground">
+          {t("referral.oneTime.note", {
+            date: formatDateTime(data.oneTime.expiresAt, i18n.language),
+            live: data.oneTime.live,
+            max: data.oneTime.max,
+          })}
+        </span>
+      )}
       <Button variant="glassSolid" disabled={!data.main} onClick={data.onQr}>
         <QrCode className="size-4" />
         {t("referral.openQr")}
       </Button>
+      {data.oneTime?.onAdd && (
+        <Button variant="glass" disabled={data.oneTime.adding} onClick={data.oneTime.onAdd}>
+          <Plus className="size-4" />
+          {t("referral.oneTime.add")}
+        </Button>
+      )}
+      {data.oneTime?.error && <FormError>{data.oneTime.error}</FormError>}
       {data.onResetCode && data.main && (
         <Button variant="glass" onClick={data.onResetCode}>
           <RefreshCw className="size-4" />

@@ -45,6 +45,7 @@ const FIELDS: [Key, string, Option[]][] = [
   ["discount", "Скидка, %", nums(0, 10, 25)],
   ["referral", "Рефералка", yesNo],
   ["referralEmpty", "Рефералка пустая", yesNo],
+  ["referralOneTime", "Одноразовые реф-ссылки", yesNo],
   ["connectGuide", "Инструкция подключения", yesNo],
   ["alertDemo", "Демо свечения карточек", yesNo],
   ["paymentOutcome", "Исход оплаты", (["PAID", "CANCELED", "FAILED", "PENDING"] as MockPaymentOutcome[]).map((s) => [s, s])],

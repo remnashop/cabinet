@@ -81,6 +81,7 @@
     "backToLogin": "Back to sign in",
     "reviewLogin": "Login",
     "reviewPassword": "Password",
+    "deadReferralLink": "This invitation link is no longer valid: it was already used or has expired",
     "sessionExpired": "Your session has expired, sign in again",
     "bootFailed": "Couldn't sign you in",
     "unavailable": "The service is temporarily unavailable",
@@ -122,6 +123,8 @@
     "newVersionTitle": "The cabinet has been updated"
   },
   "apiErrors": {
+    "REFERRAL_INVITE_LIMIT": "You can’t have more active links",
+    "REFERRAL_INVITES_DISABLED": "One-time links are turned off",
     "INVALID_CREDENTIALS": "Wrong login or password",
     "REVIEW_ACCOUNT_RESTRICTED": "Not available to the site review account",
     "INVALID_INIT_DATA": "Couldn't sign in with Telegram. Close the app and open it again",
@@ -617,7 +620,11 @@
     "apply": "Apply",
     "redeemedTitle": "Bonus days applied",
     "redeemedUntil": "Subscription extended until {{date}}",
-    "redeemPending": "The days will show up in your subscription shortly"
+    "redeemPending": "The days will show up in your subscription shortly",
+    "oneTime": {
+      "note": "This link is one-time: it brings one friend and works until {{date}}. Active links: {{live}} of {{max}}",
+      "add": "Another link"
+    }
   },
   "profile": {
     "id": "ID {{id}}",

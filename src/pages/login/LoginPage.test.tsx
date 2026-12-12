@@ -16,11 +16,13 @@ let container: HTMLElement;
 
 const doc = (kind: string, title: string) => ({ kind, title, body: "text", revision_id: 1 });
 
-async function render(documents: object[], documentsFail = false, methods: object = {}) {
+async function render(documents: object[], documentsFail = false, methods: object = {}, linkValid = true) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) =>
-      String(url).includes("/legal/documents")
+      String(url).includes("/referrals/links/")
+        ? Response.json({ valid: linkValid })
+        : String(url).includes("/legal/documents")
         ? documentsFail
           ? new Response("{}", { status: 500 })
           : Response.json({ items: documents, total: documents.length })
@@ -117,5 +119,21 @@ describe("LoginPage Mini App only", () => {
   it("says sign-in is unavailable without the bot", async () => {
     await render([], false, { email: false, telegram_webapp: false, bot_username: null });
     expect(container.textContent).toContain(i18n.t("auth.unavailable"));
+  });
+});
+
+describe("LoginPage referral link", () => {
+  afterEach(() => localStorage.clear());
+
+  it("warns a newcomer whose one-time link is spent", async () => {
+    localStorage.setItem("cabinet_attribution", JSON.stringify({ ref: "SPENT0000000" }));
+    await render([], false, {}, false);
+    expect(container.textContent).toContain(i18n.t("auth.deadReferralLink"));
+  });
+
+  it("says nothing for a link that still works", async () => {
+    localStorage.setItem("cabinet_attribution", JSON.stringify({ ref: "LIVE00000000" }));
+    await render([]);
+    expect(container.textContent).not.toContain(i18n.t("auth.deadReferralLink"));
   });
 });

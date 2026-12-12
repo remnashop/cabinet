@@ -272,7 +272,7 @@ const TRIAL_PLAN = {
 };
 
 let referral = {
-  referral_code: "IVAN42",
+  referral_code: scenario.referralOneTime ? null : "IVAN42",
   referrer_id: null as number | null,
   points: scenario.points.toFixed(2),
   bonus_days: scenario.bonusDays,
@@ -286,8 +286,16 @@ let referral = {
     invitee_reward_amount: 3,
     accrual_strategy: "EVERY_PAYMENT",
     max_level: 3,
+    link_mode: scenario.referralOneTime ? "ONE_TIME" : "PERMANENT",
+    invite_max_active: 3,
   },
 };
+
+const newInvite = () => ({
+  token: Math.random().toString(36).slice(2, 14).toUpperCase().padEnd(12, "0"),
+  expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
+});
+const invites: { token: string; expires_at: string }[] = scenario.referralOneTime ? [newInvite()] : [];
 
 const PERSONAL_DISCOUNT = scenario.discount;
 
@@ -1108,6 +1116,26 @@ export const handlers = [
     pushSubscriptions.splice(index, 1);
     return new HttpResponse(null, { status: 204 });
   }),
+
+  http.get(`${API}/referrals/me/invites`, ({ request }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    return HttpResponse.json({ items: invites, total: invites.length });
+  }),
+
+  http.post(`${API}/referrals/me/invites`, ({ request }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    if (invites.length >= referral.program.invite_max_active) {
+      return HttpResponse.json({ detail: "Too many live referral links", code: "REFERRAL_INVITE_LIMIT" }, { status: 409 });
+    }
+    const invite = newInvite();
+    invites.push(invite);
+    return HttpResponse.json(invite, { status: 201 });
+  }),
+
+  // a ?ref= of "DEAD" plays a spent one-time link on the login page
+  http.get(`${API}/referrals/links/:code`, ({ params }) => HttpResponse.json({ valid: params.code !== "DEAD" })),
 
   http.post(`${API}/referrals/me/actions/reset-code`, ({ request }) => {
     const denied = unauthorized(request);
