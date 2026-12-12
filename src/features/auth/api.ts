@@ -30,6 +30,16 @@ export interface Deeplink {
   expires_in: number;
 }
 
+/** The bot confirms the sign-in and this tab polls with the token; absent on a 1.2.0 backend. */
+export interface SignInDeeplink extends Deeplink {
+  token?: string;
+}
+
+// session stays null until the Telegram account answers in the bot
+export interface BotSignInCheck {
+  session: AccessToken | null;
+}
+
 const provider = (name: string) => `/auth/oauth/${encodeURIComponent(name)}`;
 
 // legal_locale goes only with a sign-in that showed the notice (the backend records the acceptance)
@@ -76,7 +86,9 @@ export const authApi = {
       ...withLegal(legal),
     }),
   deeplink: () =>
-    apiPost<Deeplink, object>("/auth/telegram/deeplink", readAttribution()),
+    apiPost<SignInDeeplink, object>("/auth/telegram/deeplink", { ...readAttribution(), confirm_in_bot: true }),
+  botCheck: (token: string, legal?: string) =>
+    apiPost<BotSignInCheck, object>("/auth/telegram/actions/check", { token, ...withLegal(legal) }),
   botSignin: (token: string, legal?: string) =>
     apiPost<AccessToken, object>("/auth/telegram/signin", {
       token,

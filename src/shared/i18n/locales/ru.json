@@ -95,6 +95,7 @@
     "botLogin": "Войти через бота Telegram",
     "openBot": "Открыть Telegram",
     "botHint": "Бот пришлёт одноразовую ссылку для входа — откройте её",
+    "botConfirmHint": "Откройте бота и подтвердите вход — эта страница войдёт сама",
     "newBotLink": "Получить новую ссылку",
     "botLinkExpiredTitle": "Ссылка для входа устарела",
     "botLinkExpiredHint": "Ссылки из бота одноразовые и действуют 5 минут. Получите новую на странице входа"
@@ -132,6 +133,7 @@
     "DEEPLINK_EXPIRED": "Ссылка устарела, попробуйте ещё раз",
     "DEEPLINK_OTHER_BROWSER": "Откройте ссылку для входа в том браузере, где нажали «Войти»",
     "DEEPLINK_DECLINED": "Привязку отменили в Telegram",
+    "DEEPLINK_SIGNIN_DECLINED": "Вход отменили в Telegram",
     "REGISTRATION_INVITE_ONLY": "Регистрация только по приглашению",
     "ACCESS_RESTRICTED": "Сервис временно закрыт",
     "OAUTH_STATE_INVALID": "Вход не удался, начните заново",
