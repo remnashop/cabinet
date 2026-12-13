@@ -12,6 +12,8 @@ export interface ReferralProgram {
   reward_amounts: Record<string, string>;
   invitee_reward_type: RewardType;
   invitee_reward_amount: number;
+  // when the friend gets it; absent from a backend before it, which rewarded at registration only
+  invitee_reward_trigger?: "REGISTRATION" | "FIRST_PURCHASE";
   // a referrer earns on the friend's first paid subscription only, or on every payment
   accrual_strategy: "FIRST_PAYMENT" | "EVERY_PAYMENT";
   // levels deeper than this earn nothing, whatever reward_amounts holds

@@ -585,7 +585,11 @@
       "usePointsHint": "Send a request and an administrator will make the exchange",
       "useDays": "Apply your bonus days",
       "useDaysHint": "Add them to any of your subscriptions",
-      "note": "You can only invite someone who doesn't use the service yet. Trial subscriptions and ones from a promo code earn no reward. If a payment is refunded, its reward is cancelled."
+      "note": "You can only invite someone who doesn't use the service yet. Trial subscriptions and ones from a promo code earn no reward. If a payment is refunded, its reward is cancelled.",
+      "inviteeDaysOnPurchase_one": "And gets +{{count}} bonus day after their first purchase",
+      "inviteeDaysOnPurchase_other": "And gets +{{count}} bonus days after their first purchase",
+      "inviteePointsOnPurchase_one": "And gets +{{count}} point after their first purchase",
+      "inviteePointsOnPurchase_other": "And gets +{{count}} points after their first purchase"
     },
     "terms": {
       "PERCENT_POINTS": "{{n}}% of a friend's payment as points",
