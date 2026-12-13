@@ -43,9 +43,15 @@ export function ReferralPage() {
   const liveInvites = invites.data?.items ?? [];
   // the last link was spent or expired, now or while the page was open: a fresh one, so there's always one to share
   const noLiveInvite = oneTime && invites.isSuccess && liveInvites.length === 0;
+  // one try per fetch of the list, so a failure doesn't loop: the next refresh or Retry tries again
+  const [failedAt, setFailedAt] = useState<number | null>(null);
+  const autoCreateFailed = failedAt === invites.dataUpdatedAt;
+  const listedAt = invites.dataUpdatedAt;
   useEffect(() => {
-    if (noLiveInvite && !createInvite.isPending && !createInvite.isError) createInvite.mutate();
-  }, [noLiveInvite, createInvite]);
+    if (noLiveInvite && !createInvite.isPending && !autoCreateFailed) {
+      createInvite.mutate(undefined, { onError: () => setFailedAt(listedAt) });
+    }
+  }, [noLiveInvite, createInvite, autoCreateFailed, listedAt]);
 
   const header = <PageHeader title={t("pages.referral")} backTo="/" navItem />;
 
@@ -88,14 +94,29 @@ export function ReferralPage() {
   const miniApp = isMiniApp();
   const main = miniApp ? (links.bot ?? links.cabinet) : (links.cabinet ?? links.bot);
   // until the settings arrive the bot link is unknown: in the Mini App don't let Share/Copy/QR grab the cabinet link
-  const linkPending =
-    (miniApp && (settings.isPending || methods.isPending)) || (oneTime && !newestInvite && !createInvite.isError && !invites.isError);
+  const linkFailed = oneTime && !newestInvite && (invites.isError || (autoCreateFailed && createInvite.isError));
+  const linkPending = (miniApp && (settings.isPending || methods.isPending)) || (oneTime && !newestInvite && !linkFailed);
   const invited = invitedCount(counts);
 
   return (
     <>
       {header}
       <div className="flex flex-col gap-5">
+        {linkFailed && (
+          <ErrorCard
+            block
+            round
+            error={invites.isError ? invites.error : createInvite.error}
+            onRetry={() => {
+              if (invites.isError) {
+                void invites.refetch();
+                return;
+              }
+              setFailedAt(null);
+              createInvite.mutate(undefined, { onError: () => setFailedAt(listedAt) });
+            }}
+          />
+        )}
         <InviteBlocks
           data={{
             program,

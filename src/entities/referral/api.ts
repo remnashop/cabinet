@@ -109,11 +109,16 @@ export interface ReferralInvite {
 }
 
 /** The live one-time links, oldest first. */
+const INVITES_REFRESH_MS = 60_000;
+
 export function useReferralInvitesQuery(enabled: boolean) {
   return useQuery({
     queryKey: ["referral", "invites"],
     queryFn: ({ signal }) => apiGet<{ items: ReferralInvite[]; total: number }>("/referrals/me/invites", signal),
     enabled,
+    // a link a friend used or one past its hour drops out, so the page never shares a dead one for long
+    refetchInterval: INVITES_REFRESH_MS,
+    refetchOnWindowFocus: true,
   });
 }
 

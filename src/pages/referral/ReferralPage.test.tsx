@@ -81,3 +81,45 @@ it("makes a fresh link when the last one is spent while the page is open", async
   await until(() => expect(container.textContent).toContain("ref=LINK2"));
   expect(made).toBe(2);
 });
+
+it("shows a failed link with a retry instead of an empty field", async () => {
+  let failing = true;
+  let made = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const path = String(url);
+      if (path.endsWith("/referrals/me/invites")) {
+        if (init?.method === "POST") {
+          made += 1;
+          if (failing) return Response.json({ detail: "boom", code: "INTERNAL" }, { status: 500 });
+          return Response.json({ token: "LINK1", expires_at: "2026-12-14T10:00:00Z" }, { status: 201 });
+        }
+        return Response.json({ items: made && !failing ? [{ token: "LINK1", expires_at: "2026-12-14T10:00:00Z" }] : [], total: 0 });
+      }
+      if (path.endsWith("/referrals/me")) {
+        return Response.json({ referral_code: null, referrer_id: null, points: "0", bonus_days: 0, counts_by_level: {}, program });
+      }
+      if (path.includes("/auth/methods")) return Response.json({ oauth: [], email: true, telegram_deeplink: false });
+      return Response.json({});
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ReferralPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  });
+  await until(() => expect(container.textContent).toContain("Retry"));
+  expect(made).toBe(1);
+
+  failing = false;
+  const retry = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("Retry"));
+  await act(async () => retry?.click());
+  await until(() => expect(container.textContent).toContain("ref=LINK1"));
+  expect(made).toBe(2);
+});
