@@ -42,11 +42,9 @@ export interface InviteData {
   bonusDays: number;
   /** the downline's size per level, "1" → 5 */
   countsByLevel: Record<string, number>;
-  /** the ONE_TIME mode: the shared link's expiry, the live links against the limit, a way to add one */
+  /** the ONE_TIME mode: the shared link's expiry and a way to add one */
   oneTime?: {
     expiresAt: string;
-    live: number;
-    max: number;
     adding: boolean;
     error: string | null;
     /** undefined at the limit */
@@ -301,11 +299,7 @@ function InviteCard({ data }: { data: InviteData }) {
       <LinkField data={data} />
       {data.oneTime && (
         <span className="text-xs text-muted-foreground">
-          {t("referral.oneTime.note", {
-            date: formatDateTime(data.oneTime.expiresAt, i18n.language),
-            live: data.oneTime.live,
-            max: data.oneTime.max,
-          })}
+          {t("referral.oneTime.note", { date: formatDateTime(data.oneTime.expiresAt, i18n.language) })}
         </span>
       )}
       <Button variant="glassSolid" disabled={!data.main} onClick={data.onQr}>

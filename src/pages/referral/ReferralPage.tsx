@@ -110,8 +110,6 @@ export function ReferralPage() {
               oneTime && newestInvite
                 ? {
                     expiresAt: newestInvite.expires_at,
-                    live: liveInvites.length,
-                    max: program.invite_max_active,
                     adding: createInvite.isPending,
                     error: createInvite.isError ? getErrorMessage(createInvite.error, t("errors.generic")) : null,
                     onAdd:
