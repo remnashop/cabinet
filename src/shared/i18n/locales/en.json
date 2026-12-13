@@ -622,7 +622,7 @@
     "redeemedUntil": "Subscription extended until {{date}}",
     "redeemPending": "The days will show up in your subscription shortly",
     "oneTime": {
-      "note": "This link is one-time: it brings one friend and works until {{date}}",
+      "note": "This is a one-time link: it brings in one friend and works until {{date}}",
       "add": "New referral link"
     }
   },
