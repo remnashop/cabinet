@@ -123,3 +123,40 @@ it("shows a failed link with a retry instead of an empty field", async () => {
   await until(() => expect(container.textContent).toContain("ref=LINK1"));
   expect(made).toBe(2);
 });
+
+it("says the friend's reward comes after the first purchase when the shop sets it so", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      const path = String(url);
+      if (path.endsWith("/referrals/me")) {
+        return Response.json({
+          referral_code: "ABCDEFGH",
+          referrer_id: null,
+          points: "0",
+          bonus_days: 0,
+          counts_by_level: {},
+          program: {
+            ...program,
+            link_mode: "PERMANENT",
+            invitee_reward_amount: 3,
+            invitee_reward_trigger: "FIRST_PURCHASE",
+          },
+        });
+      }
+      if (path.includes("/auth/methods")) return Response.json({ oauth: [], email: true, telegram_deeplink: false });
+      return Response.json({});
+    }),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ReferralPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  });
+  await until(() => expect(container.textContent).toContain("+3 bonus days after their first purchase"));
+});

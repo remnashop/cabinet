@@ -192,9 +192,12 @@ function useHowSteps(program: ReferralProgram): [LucideIcon, string, ReactNode][
       UserPlus,
       t("referral.how.signup"),
       gift > 0
-        ? t(program.invitee_reward_type === "POINTS" ? "referral.how.inviteePoints" : "referral.how.inviteeDays", {
-            count: gift,
-          })
+        ? t(
+            `referral.how.${program.invitee_reward_type === "POINTS" ? "inviteePoints" : "inviteeDays"}${
+              program.invitee_reward_trigger === "FIRST_PURCHASE" ? "OnPurchase" : ""
+            }` as const,
+            { count: gift },
+          )
         : t("referral.how.signupHint"),
     ],
     [
