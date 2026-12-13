@@ -121,7 +121,13 @@ export function useCreateReferralInvite() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => apiPost<ReferralInvite, object>("/referrals/me/invites", {}),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["referral", "invites"] }),
+    onSuccess: (invite) => {
+      // in the list at once, so the page doesn't see it empty again before the refetch and make another
+      client.setQueryData<{ items: ReferralInvite[]; total: number }>(["referral", "invites"], (old) =>
+        old ? { items: [...old.items, invite], total: old.total + 1 } : old,
+      );
+      return client.invalidateQueries({ queryKey: ["referral", "invites"] });
+    },
   });
 }
 

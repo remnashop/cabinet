@@ -41,10 +41,10 @@ export function ReferralPage() {
   const invites = useReferralInvitesQuery(oneTime);
   const createInvite = useCreateReferralInvite();
   const liveInvites = invites.data?.items ?? [];
-  // the last link was spent or expired: a fresh one, so there's always one to share
+  // the last link was spent or expired, now or while the page was open: a fresh one, so there's always one to share
   const noLiveInvite = oneTime && invites.isSuccess && liveInvites.length === 0;
   useEffect(() => {
-    if (noLiveInvite && createInvite.isIdle) createInvite.mutate();
+    if (noLiveInvite && !createInvite.isPending && !createInvite.isError) createInvite.mutate();
   }, [noLiveInvite, createInvite]);
 
   const header = <PageHeader title={t("pages.referral")} backTo="/" navItem />;
@@ -89,7 +89,7 @@ export function ReferralPage() {
   const main = miniApp ? (links.bot ?? links.cabinet) : (links.cabinet ?? links.bot);
   // until the settings arrive the bot link is unknown: in the Mini App don't let Share/Copy/QR grab the cabinet link
   const linkPending =
-    (miniApp && (settings.isPending || methods.isPending)) || (oneTime && !newestInvite && !createInvite.isError);
+    (miniApp && (settings.isPending || methods.isPending)) || (oneTime && !newestInvite && !createInvite.isError && !invites.isError);
   const invited = invitedCount(counts);
 
   return (
