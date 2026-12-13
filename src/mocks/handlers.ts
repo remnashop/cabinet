@@ -416,6 +416,7 @@ const saveOrders = () => sessionStorage.setItem(ORDERS_KEY, JSON.stringify(order
 let nextOrderId = 100 + Object.keys(orders).length;
 
 const MOCK_LINK_TOKEN = "mock_link_token_0123456789";
+const MOCK_SIGNIN_START = "mock_signin_start_0123456789";
 
 // the backend's signature is an HMAC; the mock's is the link's digest, which verify compares against. A phone on the
 // LAN over plain http has no crypto.subtle: no signature then, only the Mini App hop (which needs it too) is lost
@@ -423,6 +424,7 @@ const mockSignature = async (url: string) => (crypto.subtle ? linkDigest(url) : 
 
 // a full-page OAuth round trip restarts the mocks, so only in-page links stay visible in the list
 let telegramLinkPolls = 0;
+let botSignInPolls = 0;
 
 function linked(kind: string, label: string) {
   const identity = identities.find((i) => i.kind === kind);
@@ -539,9 +541,25 @@ export const handlers = [
 
   http.post(`${API}/auth/oauth/:provider/callback`, () => signedIn()),
 
-  http.post(`${API}/auth/telegram/deeplink`, () =>
-    HttpResponse.json({ bot_url: "https://t.me/mock_bot?start=webauth_mock", expires_in: 300 }),
-  ),
+  http.post(`${API}/auth/telegram/deeplink`, () => {
+    botSignInPolls = 0;
+    return HttpResponse.json({
+      bot_url: `https://t.me/mock_bot?start=webauth_${MOCK_SIGNIN_START}`,
+      token: MOCK_SIGNIN_START,
+      expires_in: 300,
+    });
+  }),
+
+  // the third poll finds the bot confirmed
+  http.post(`${API}/auth/telegram/actions/check`, async ({ request }) => {
+    const { token } = (await request.json()) as { token: string };
+    if (token !== MOCK_SIGNIN_START) return apiError(401, "DEEPLINK_EXPIRED", "The sign-in link has expired");
+    botSignInPolls += 1;
+    if (botSignInPolls < 3) return HttpResponse.json({ session: null });
+    me = { ...me, telegram_id: 100500 };
+    const response = signedIn();
+    return HttpResponse.json({ session: await response.json() }, { headers: response.headers });
+  }),
 
   // open /login/bot#token=mock_signin_token_0123456789 to play the bot's button; spent once per browser
   // (localStorage, so a reload or a new tab can't reuse it), clear localStorage to reset
