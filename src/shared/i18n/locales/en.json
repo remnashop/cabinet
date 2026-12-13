@@ -623,7 +623,7 @@
     "redeemPending": "The days will show up in your subscription shortly",
     "oneTime": {
       "note": "This link is one-time: it brings one friend and works until {{date}}",
-      "add": "Another link"
+      "add": "New referral link"
     }
   },
   "profile": {

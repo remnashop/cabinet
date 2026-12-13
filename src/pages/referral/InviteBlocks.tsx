@@ -5,7 +5,6 @@ import {
   Coins,
   CreditCard,
   Gift,
-  Plus,
   QrCode,
   RefreshCw,
   Share2,
@@ -308,7 +307,7 @@ function InviteCard({ data }: { data: InviteData }) {
       </Button>
       {data.oneTime?.onAdd && (
         <Button variant="glass" disabled={data.oneTime.adding} onClick={data.oneTime.onAdd}>
-          <Plus className="size-4" />
+          <RefreshCw className="size-4" />
           {t("referral.oneTime.add")}
         </Button>
       )}
