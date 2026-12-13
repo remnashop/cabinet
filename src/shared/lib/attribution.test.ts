@@ -29,12 +29,14 @@ it("ignores malformed codes", () => {
   expect(parseAttribution(`?ref=${"a".repeat(65)}`, "ref_")).toEqual({});
 });
 
-it("keeps the first attribution", () => {
-  captureAttribution(`${CABINET}/?ref=first`, "", null);
-  captureAttribution(`${CABINET}/?ref=second&utm_source=later`, "", null);
+it("keeps the first touch but takes the latest referral link", () => {
+  captureAttribution(`${CABINET}/?ref=first&ad=promo`, "", null);
+  captureAttribution(`${CABINET}/?ref=second&ad=other&utm_source=later`, "", null);
+  captureAttribution(`${CABINET}/plans`, "", null);
   expect(readAttribution()).toEqual({
-    ref: "first",
-    first_touch: { landing_url: `${CABINET}/?ref=first` },
+    ref: "second",
+    ad: "promo",
+    first_touch: { landing_url: `${CABINET}/?ref=first&ad=promo` },
   });
 });
 
