@@ -36,6 +36,8 @@ describe("rewardTerms", () => {
     invitee_reward_amount: 0,
     accrual_strategy: "EVERY_PAYMENT",
     max_level: 2,
+    link_mode: "PERMANENT",
+    invite_max_active: 3,
   };
 
   it("reads the level it is asked for", () => {

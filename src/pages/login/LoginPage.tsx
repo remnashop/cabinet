@@ -5,12 +5,14 @@ import { useTranslation } from "react-i18next";
 import { BrandMark } from "@entities/appearance/BrandMark";
 import { useShownLegalLocale } from "@entities/legal/api";
 import { LegalNotice } from "@entities/legal/LegalNotice";
+import { useReferralLinkStatusQuery } from "@entities/referral/api";
 import { authApi, completeLogin, useAuthMethodsQuery } from "@features/auth/api";
 import { EmailLogin } from "@features/auth/ui/EmailLogin";
 import { OAuthButtons } from "@features/auth/ui/OAuthButtons";
 import { TelegramBotLogin } from "@features/auth/ui/TelegramBotLogin";
 import { getErrorMessage } from "@shared/api/http";
 import { wasSessionExpired } from "@shared/api/tokens";
+import { readAttribution } from "@shared/lib/attribution";
 import { getInitDataRaw, isMiniApp, openExternal } from "@shared/telegram";
 import { Button } from "@shared/ui/Button";
 import { ErrorCard } from "@shared/ui/ErrorCard";
@@ -104,11 +106,14 @@ function BrowserLogin({ heading }: { heading: ReactNode }) {
 
 export function LoginPage() {
   const { t } = useTranslation();
+  // a newcomer on a spent one-time link still signs up, without a referrer: say so before they do
+  const linkStatus = useReferralLinkStatusQuery(readAttribution().ref ?? null);
   const heading = (
     <div className="mb-2">
       <h1 className="text-xl font-bold tracking-tight">{t("auth.title")}</h1>
       <p className="mt-2.5 text-sm text-muted-foreground">{t("auth.subtitle")}</p>
       {wasSessionExpired() && <p className="mt-2 text-xs text-muted-foreground">{t("auth.sessionExpired")}</p>}
+      {linkStatus.data?.valid === false && <p className="mt-2 text-xs text-warning">{t("auth.deadReferralLink")}</p>}
     </div>
   );
   return (

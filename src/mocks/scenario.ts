@@ -24,6 +24,7 @@ export interface Scenario {
   discount: number;
   referral: boolean;
   referralEmpty: boolean; // nobody invited yet
+  referralOneTime: boolean; // one-time referral links instead of the permanent one
   connectGuide: boolean; // the dashboard's connect guide on, or only the link and QR code
   alertDemo: boolean; // eight cards, one per look (calm, orange and red by days and traffic, limited, expired, grace)
   paymentOutcome: MockPaymentOutcome; // what an order turns into from its second poll; PENDING runs into the timeout
@@ -55,6 +56,7 @@ const DEFAULT_SCENARIO: Scenario = {
   discount: 10,
   referral: false,
   referralEmpty: false,
+  referralOneTime: false,
   connectGuide: true,
   alertDemo: false,
   paymentOutcome: "PAID",
