@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { useAppearanceQuery } from "@entities/appearance/api";
 import { DEFAULT_TIME_SCALE, type ShaderUniforms } from "@app/shaderState";
-import { hexToRgbNormalized } from "@shared/lib/color";
+import { hexToRgbNormalized, rgbToHex } from "@shared/lib/color";
 import { resolveShaderStops, type ShaderColors } from "@shared/lib/shaderPalette";
 
 const MIN_FRAME_INTERVAL_MS = 1000 / 30;
@@ -394,6 +394,14 @@ export function ShaderBackground() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one context per mount; colors only seed the first frame
   }, []);
+
+  // iOS Safari paints its bars with the page background, never the canvas: the stops' average blends in best
+  useEffect(() => {
+    if (!loaded) return;
+    const rgb = resolveShaderStops(accentColor, shaderColors).map(hexToRgbNormalized);
+    const average = (channel: number) => (rgb.reduce((sum, color) => sum + color[channel], 0) / rgb.length) * 255;
+    document.documentElement.style.backgroundColor = rgbToHex(average(0), average(1), average(2));
+  }, [loaded, accentColor, shaderColors]);
 
   // a refetched appearance; updates the running shader's uniforms in place
   useEffect(() => {

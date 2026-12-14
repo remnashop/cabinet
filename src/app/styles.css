@@ -255,6 +255,11 @@ html {
    base`, not unlayered, so a `focus-visible:outline-none` utility (in
    `@layer utilities`) still wins: unlayered CSS beats any layer. */
 @layer base {
+  /* a long press on a link opens iOS's preview, which skips the app's own navigation */
+  a {
+    -webkit-touch-callout: none;
+  }
+
   :focus-visible {
     outline: 1px solid var(--color-primary);
     outline-offset: 2px;
@@ -325,6 +330,8 @@ input:-webkit-autofill {
 body {
   margin: 0;
   color: var(--color-foreground);
+  /* viewport-fit=cover lets the page under a landscape iPhone's notch; the shader still fills it */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 /* The panel's scroll-fade-y: a scroller's content fades into its top and bottom edges instead of a hard clip. The

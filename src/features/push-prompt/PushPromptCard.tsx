@@ -63,7 +63,6 @@ export function PushPromptCard() {
           <div className="grid grid-cols-2 gap-1.5 lg:flex">
             <Button
               variant="secondary"
-              size="sm"
               onClick={() => {
                 recordPushPrompt("dismissed");
                 setPhase("closed");
@@ -71,7 +70,7 @@ export function PushPromptCard() {
             >
               {t("pushPrompt.later")}
             </Button>
-            <Button variant="glassAccent" size="sm" disabled={phase === "busy"} onClick={() => void enable()}>
+            <Button variant="glassAccent" disabled={phase === "busy"} onClick={() => void enable()}>
               {t("push.enable")}
             </Button>
           </div>
