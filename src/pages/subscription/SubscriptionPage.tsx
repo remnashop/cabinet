@@ -359,7 +359,7 @@ export function SubscriptionPage() {
           <PushPromptCard />
           {/* a phone's browser, once per browser */}
           <InstallPromptCard />
-          <div className={`${away} mt-5`}>
+          <div className={`${away} mt-5 empty:hidden`}>
             <AutoRenewCard key={selected.id} subscriptionId={selected.id} expiresAt={selected.expire_at} />
           </div>
           <div className={`${away} mt-5 lg:flex lg:flex-1 lg:flex-col lg:*:flex-1`}>
