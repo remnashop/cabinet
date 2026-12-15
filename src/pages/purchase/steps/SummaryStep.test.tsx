@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCheckout, type PaymentMethod, type Plan, type PlanAccess, type PurchaseType } from "@entities/plan/api";
+import { ApiError } from "@shared/api/http";
 import "@shared/i18n";
 import { tick, until } from "@shared/testing/until";
 
@@ -181,6 +182,46 @@ describe("SummaryStep", () => {
     await act(async () => payButton().click());
     await until(() => expect(createCheckout).toHaveBeenCalled());
     expect(checkoutBody()).not.toHaveProperty("payment_method");
+  });
+
+  const CARD = { saved_method_id: 5, card: { kind: "BANK_CARD" as const, last4: "4444" } };
+
+  it("charges the saved card with the total it showed and no consent nobody gave", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, { ...CARD, recurring_available: true });
+    await until(() => expect(payButton().disabled).toBe(false));
+    // nothing after the tap names the card: the summary has to
+    expect(container.textContent).toContain("Card ••\u00a04444");
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).toMatchObject({ saved_method_id: 5, expected_price: "100" });
+    expect(checkoutBody()).not.toHaveProperty("recurring_consent");
+  });
+
+  it("sends one request for two taps on a saved card", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, CARD);
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => {
+      payButton().click();
+      payButton().click();
+    });
+    expect(createCheckout).toHaveBeenCalledOnce();
+  });
+
+  it("says the bank declined the card, and lets the customer pay again", async () => {
+    vi.mocked(createCheckout).mockRejectedValueOnce(new ApiError(409, "declined", "SAVED_METHOD_DECLINED"));
+    await render("NEW", null, false, undefined, undefined, null, true, CARD);
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(container.textContent).toContain("The bank declined the payment"));
+    await until(() => expect(payButton().disabled).toBe(false));
+  });
+
+  it("sends no card for an ordinary method", async () => {
+    await render("NEW", null);
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).not.toHaveProperty("saved_method_id");
   });
 
   it("replaces the order an earlier pay created", async () => {

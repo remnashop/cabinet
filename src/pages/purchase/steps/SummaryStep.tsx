@@ -81,6 +81,8 @@ export function SummaryStep({
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["quote"] });
       void queryClient.invalidateQueries({ queryKey: ["recurring-terms"] });
+      // a refused card may be no longer offered
+      if (method.card) void queryClient.invalidateQueries({ queryKey: ["payment-methods"] });
     },
   });
   // null until the user types: the field follows me.email even if it loads after mount
@@ -98,6 +100,7 @@ export function SummaryStep({
     purchase_type: type,
     ...(method.gateway_type && { gateway_type: method.gateway_type }),
     ...(method.method && { payment_method: method.method }),
+    ...(method.saved_method_id && { saved_method_id: method.saved_method_id }),
     ...(legal && { legal_locale: legal }),
     ...(subId !== null && { target_subscription_id: subId }),
     ...(access.plan_code && { plan_code: access.plan_code }),
@@ -282,6 +285,10 @@ export function SummaryStep({
         <p className="px-3 text-xs text-warning">
           {t(type === "CHANGE" ? "purchase.recurring.planChange" : "purchase.recurring.preserved")}
         </p>
+      )}
+      {/* no payment page follows to name the card */}
+      {method.card && Number(quote.data?.final_price ?? 0) > 0 && (
+        <p className="px-3 text-xs text-foreground/80">{t("purchase.savedCardCharge", { card: methodLabel(method, t) })}</p>
       )}
       <div className="flex flex-col gap-2">
         {awaited !== null ? (

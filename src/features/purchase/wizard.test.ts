@@ -7,6 +7,7 @@ import {
   durationUnit,
   freeOrderMethod,
   gatewayLabel,
+  defaultMethod,
   methodKey,
   methodLabel,
   paidWithLabel,
@@ -88,6 +89,34 @@ it("keeps two methods of one gateway apart", () => {
   const row = { gateway_type: "YOOKASSA", currency: "RUB", requires_email: false };
   expect(methodKey({ ...row, method: "SBP" })).not.toBe(methodKey({ ...row, method: "BANK_CARD" }));
   expect(methodKey({ ...row, method: null })).toBe(methodKey(row));
+});
+
+const savedCard = {
+  gateway_type: "YOOKASSA",
+  currency: "RUB",
+  requires_email: false,
+  method: null,
+  saved_method_id: 5,
+  card: { kind: "BANK_CARD" as const, last4: "4444" },
+};
+
+it("tells a saved card's row from the gateway's own and from another card's", () => {
+  const { saved_method_id: _, card: __, ...gateway } = savedCard;
+  expect(methodKey(savedCard)).not.toBe(methodKey(gateway));
+  expect(methodKey(savedCard)).not.toBe(methodKey({ ...savedCard, saved_method_id: 6 }));
+});
+
+it("names a saved card by its kind and last digits", () => {
+  const t = i18n.getFixedT("ru");
+  expect(methodLabel(savedCard, t)).toBe("Карта ••\u00a04444");
+  // without digits it must not read like the ordinary row
+  expect(methodLabel({ ...savedCard, card: { kind: "SBP", last4: null } }, t)).toBe("СБП (сохранено)");
+  expect(methodLabel({ ...savedCard, card: { kind: null, last4: null } }, t)).toBe("Сохранённый способ");
+});
+
+it("starts on the saved card, ahead of the recommended method", () => {
+  const sbp = { ...savedCard, saved_method_id: undefined, card: undefined, is_recommended: true };
+  expect(defaultMethod([savedCard, sbp], [{ currency: "RUB" }])).toBe(savedCard);
 });
 
 it("names how an order was paid: its method, else its gateway", () => {

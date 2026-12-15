@@ -163,6 +163,9 @@
     "PAYMENT_GATEWAY_ERROR": "Couldn't start the payment. Try again in a couple of minutes or choose another payment method",
     "CAPTCHA_FAILED": "The check failed, try again",
     "PRICE_CHANGED": "The price has changed, check the new total and pay again",
+    "SAVED_CHARGE_IN_PROGRESS": "The previous payment is still being processed. Don’t pay again: wait for its result.",
+    "SAVED_METHOD_DECLINED": "The bank declined the payment. Choose another payment method",
+    "SAVED_METHOD_NOT_AVAILABLE": "This card can no longer be used here. Choose another method",
     "PURCHASE_DISCOUNT_USED": "The purchase discount has already been used, reload the page",
     "PAYMENT_ORDER_NOT_FOUND": "Payment not found",
     "PROMOCODE_NOT_FOUND": "Promo code not found",
@@ -485,6 +488,7 @@
     "emailRequired": "Enter your email — the payment can't go through without it.",
     "getFree": "Get it free",
     "pay": "Pay {{amount}}",
+    "savedCardCharge": "You’ll be charged right away, without the payment page: {{card}}.",
     "planNotFoundTitle": "Plan not found",
     "planNotFoundHint": "It's no longer on sale or the link is outdated",
     "renewUnavailableHint": "Choose another plan for the subscription",
@@ -697,6 +701,11 @@
       "step1": "Open the browser menu",
       "step2": "Choose “Add to Home screen” or “Install app”, then confirm"
     }
+  },
+  "savedCards": {
+    "card": "Card",
+    "unnamed": "Saved method",
+    "unnumbered": "{{name}} (saved)"
   },
   "paymentMethods": {
     "SBP": "SBP",

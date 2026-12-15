@@ -414,6 +414,7 @@ interface MockOrder {
     purchase_type: string;
     gateway_type: string;
     payment_method?: string;
+    saved_method_id?: number;
     target_subscription_id?: number;
   };
 }
@@ -805,6 +806,22 @@ export const handlers = [
             asks_email: true,
           },
         ],
+        saved_methods: [
+          {
+            saved_method_id: 1,
+            gateway_type: "YOOKASSA",
+            currency: "RUB",
+            kind: "BANK_CARD",
+            last4: "4444",
+            expiry_month: 8,
+            expiry_year: 2028,
+            payment_method: "BANK_CARD",
+            requires_email: true,
+            asks_email: true,
+            recurring_available: true,
+            recurring_required: false,
+          },
+        ],
       }),
   ),
 
@@ -873,7 +890,8 @@ export const handlers = [
     saveOrders();
     const url = new URL("/payment/result", window.location.origin);
     url.searchParams.set("order_id", String(orderId));
-    return HttpResponse.json({ order_id: orderId, confirmation_url: url.toString() }, { status: 201 });
+    const confirmation_url = body.saved_method_id ? null : url.toString();
+    return HttpResponse.json({ order_id: orderId, confirmation_url }, { status: 201 });
   }),
 
   http.get(`${API}/users/me/identities`, ({ request }) => unauthorized(request) ?? HttpResponse.json({ items: identities })),
