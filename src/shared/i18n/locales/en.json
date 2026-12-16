@@ -166,6 +166,7 @@
     "SAVED_CHARGE_IN_PROGRESS": "The previous payment is still being processed. Don’t pay again: wait for its result.",
     "SAVED_METHOD_DECLINED": "The bank declined the payment. Choose another payment method",
     "SAVED_METHOD_NOT_AVAILABLE": "This card can no longer be used here. Choose another method",
+    "SAVED_METHOD_NOT_FOUND": "This card has already been removed",
     "PURCHASE_DISCOUNT_USED": "The purchase discount has already been used, reload the page",
     "PAYMENT_ORDER_NOT_FOUND": "Payment not found",
     "PROMOCODE_NOT_FOUND": "Promo code not found",
@@ -705,7 +706,13 @@
   "savedCards": {
     "card": "Card",
     "unnamed": "Saved method",
-    "unnumbered": "{{name}} (saved)"
+    "unnumbered": "{{name}} (saved)",
+    "until": "until {{date}}",
+    "autoRenew": "auto-renewal: {{names}}",
+    "removeTitle": "Delete the card?",
+    "removeRenewals": "Auto-renewal will be turned off for: {{names}}. The subscriptions themselves stay until they expire.",
+    "removeText": "You won’t be able to pay with this card in one tap anymore.",
+    "remove": "Delete"
   },
   "paymentMethods": {
     "SBP": "SBP",

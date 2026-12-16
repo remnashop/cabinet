@@ -100,7 +100,7 @@ export function gatewayLabel(type: string | null, t: TFunction): string {
 }
 
 /** "Card •• 4444"; without digits it says it's the saved one, or it would read like the ordinary row. */
-function savedCardLabel({ kind, last4 }: SavedCard, t: TFunction): string {
+export function savedCardLabel({ kind, last4 }: SavedCard, t: TFunction): string {
   if (!kind) return t("savedCards.unnamed");
   const name = kind === "BANK_CARD" ? t("savedCards.card") : t(`paymentMethods.${kind}`);
   // no-break: the digits never wrap away from the dots

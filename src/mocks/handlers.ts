@@ -44,6 +44,12 @@ function mockRecurringTerms(days: number) {
 
 const autoRenew = new Map<number, boolean>();
 
+const mockCard = { kind: "BANK_CARD", expiry_month: 8, expiry_year: 2028, one_tap: true };
+let savedCards = [
+  { ...mockCard, id: 1, last4: "4444", auto_renew_subscription_ids: [1, 2] },
+  { ...mockCard, id: 2, last4: "5555", auto_renew_subscription_ids: [] as number[] },
+];
+
 function autoRenewState(subscriptionId: number) {
   const enabled = autoRenew.get(subscriptionId) ?? false;
   return {
@@ -806,22 +812,20 @@ export const handlers = [
             asks_email: true,
           },
         ],
-        saved_methods: [
-          {
-            saved_method_id: 1,
-            gateway_type: "YOOKASSA",
-            currency: "RUB",
-            kind: "BANK_CARD",
-            last4: "4444",
-            expiry_month: 8,
-            expiry_year: 2028,
-            payment_method: "BANK_CARD",
-            requires_email: true,
-            asks_email: true,
-            recurring_available: true,
-            recurring_required: false,
-          },
-        ],
+        saved_methods: savedCards.map(({ id, kind, last4, expiry_month, expiry_year }) => ({
+          saved_method_id: id,
+          kind,
+          last4,
+          expiry_month,
+          expiry_year,
+          gateway_type: "YOOKASSA",
+          currency: "RUB",
+          payment_method: "BANK_CARD",
+          requires_email: true,
+          asks_email: true,
+          recurring_available: true,
+          recurring_required: false,
+        })),
       }),
   ),
 
@@ -892,6 +896,17 @@ export const handlers = [
     url.searchParams.set("order_id", String(orderId));
     const confirmation_url = body.saved_method_id ? null : url.toString();
     return HttpResponse.json({ order_id: orderId, confirmation_url }, { status: 201 });
+  }),
+
+  http.get(
+    `${API}/saved-methods/me`,
+    ({ request }) => unauthorized(request) ?? HttpResponse.json({ items: savedCards, total: savedCards.length }),
+  ),
+  http.delete(`${API}/saved-methods/me/:id`, ({ request, params }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    savedCards = savedCards.filter((card) => card.id !== Number(params.id));
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get(`${API}/users/me/identities`, ({ request }) => unauthorized(request) ?? HttpResponse.json({ items: identities })),
