@@ -644,7 +644,7 @@
     "paymentsShort": "Payments",
     "connect": "Connect",
     "connectInBrowser": "You can connect it in a browser",
-    "inDashboard": "Changed in the dashboard",
+    "inDashboard": "Changed in your dashboard profile",
     "unlinkInBrowserText": "Telegram can't be unlinked inside Telegram: the next sign-in through it would create a new empty account. Open the cabinet in a browser and unlink it there",
     "openInBrowser": "Open in a browser",
     "account": "Account",
