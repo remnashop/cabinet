@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { Plus, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -50,6 +50,25 @@ function SlideCard({
 function scrollToSlide(track: HTMLElement, index: number, behavior: ScrollBehavior = "auto") {
   const slide = track.children[index] as HTMLElement | undefined;
   if (slide) track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior });
+}
+
+/** Desktop: a plain mouse can't scroll the track sideways. Hidden while there is nothing on its side. 28px, 10px out:
+ * as far as the page's scrollbar allows, and only over the card's own padding, clear of its figures. */
+function ScrollArrow({ side, shown, onClick }: { side: "left" | "right"; shown: boolean; onClick: () => void }) {
+  const Icon = side === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      disabled={!shown}
+      onClick={onClick}
+      className={`absolute top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full glass-dialog transition hover:text-primary max-lg:hidden ${
+        side === "left" ? "-left-2.5" : "-right-2.5"
+      } ${shown ? "" : "pointer-events-none opacity-0"}`}
+    >
+      <Icon className="size-4" />
+      <Ripple />
+    </button>
+  );
 }
 
 const SWIPE_HINT_KEY = "cabinet_swipe_hint";
@@ -163,6 +182,31 @@ export function CardsSlider({
     };
   }, [ids]);
 
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const update = () => {
+      // 1px: scrollLeft is fractional on scaled displays
+      const left = track.scrollLeft > 1;
+      const right = track.scrollLeft < track.scrollWidth - track.clientWidth - 1;
+      setCanScroll((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    track.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      track.removeEventListener("scroll", update);
+    };
+  }, [ids]);
+
+  const scrollByCard = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    const [first, second] = (track?.children ?? []) as unknown as HTMLElement[];
+    if (track && second) track.scrollBy({ left: direction * (second.offsetLeft - first.offsetLeft) });
+  };
+
   // the first visit on a phone with two cards or more: the slides peek left and back once, to show the next one is a
   // swipe away (with one card it would only show the buy slide)
   useEffect(() => {
@@ -237,6 +281,9 @@ export function CardsSlider({
             </div>
           )}
         </div>
+
+        <ScrollArrow side="left" shown={canScroll.left} onClick={() => scrollByCard(-1)} />
+        <ScrollArrow side="right" shown={canScroll.right} onClick={() => scrollByCard(1)} />
 
         {/* 24px tap targets around 4px dots, centred in the card's bottom padding under the pills (the track's 2px, the
             border, half of SubscriptionCard's padding, the same cqw: on a phone the wrapper is the card's width); over the
