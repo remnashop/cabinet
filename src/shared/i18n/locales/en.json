@@ -709,7 +709,8 @@
     "unnumbered": "{{name}} (saved)",
     "until": "until {{date}}",
     "autoRenew": "auto-renewal: {{names}}",
-    "removeTitle": "Unlink the card?",
+    "removeCardTitle": "Unlink card\u00a0••\u00a0{{last4}}?",
+    "removeTitle": "Unlink the payment method?",
     "removeRenewals": "Auto-renewal will be turned off for: {{names}}. The subscriptions themselves stay until they expire.",
     "removeText": "You won’t be able to pay with this card in one tap anymore.",
     "remove": "Unlink"

@@ -90,6 +90,9 @@ it("names the subscriptions that lose auto-renewal, then removes the card and re
   client.setQueryData(["auto-renew", 1], {});
   await act(async () => button("Card\u00a0••\u00a04444")!.click());
   await until(() => expect(document.body.textContent).toContain("Auto-renewal will be turned off for: Pro, Basic."));
+  // named once, in the title: the row behind the dialog is the other mention
+  expect(document.body.textContent).toContain("Unlink card\u00a0••\u00a04444?");
+  expect(document.body.textContent?.split("••\u00a04444")).toHaveLength(3);
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
 
   cards = () => Response.json({ items: [], total: 0 });
@@ -111,4 +114,13 @@ it("says in the dialog why the card wasn't removed", async () => {
   expect(document.body.textContent).not.toContain("Auto-renewal will be turned off");
   await act(async () => button("Unlink")!.click());
   await until(() => expect(document.body.textContent).toContain("This card has already been unlinked"));
+});
+
+it("names a method without digits in the dialog's text", async () => {
+  cards = () => Response.json({ items: [{ ...SPARE, kind: "SBP", last4: null }], total: 1 });
+  await render();
+  await until(() => expect(button("SBP (saved)")).toBeDefined());
+  await act(async () => button("SBP (saved)")!.click());
+  await until(() => expect(document.body.textContent).toContain("Unlink the payment method?"));
+  expect(document.body.textContent?.split("SBP (saved)")).toHaveLength(3);
 });

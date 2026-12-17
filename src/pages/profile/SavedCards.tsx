@@ -59,10 +59,11 @@ export function SavedCards() {
       )}
       <ConfirmDialog
         open={open}
-        title={t("savedCards.removeTitle")}
+        title={picked?.last4 ? t("savedCards.removeCardTitle", { last4: picked.last4 }) : t("savedCards.removeTitle")}
         text={
           picked
-            ? `${savedCardLabel(picked, t)}\n\n${pickedNames ? t("savedCards.removeRenewals", { names: pickedNames }) : t("savedCards.removeText")}`
+            ? // the title names a card by its digits; anything else is named here
+              `${picked.last4 ? "" : `${savedCardLabel(picked, t)}\n\n`}${pickedNames ? t("savedCards.removeRenewals", { names: pickedNames }) : t("savedCards.removeText")}`
             : ""
         }
         confirmLabel={t("savedCards.remove")}
