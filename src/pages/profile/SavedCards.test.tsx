@@ -79,6 +79,7 @@ it("lists each card with its expiry and the subscriptions it renews", async () =
   await render();
   await until(() => expect(button("Card\u00a0••\u00a04444")?.textContent).toContain("until 08/28 · auto-renewal: Pro, Basic"));
   expect(button("Card\u00a0••\u00a05555")?.textContent).toBe("Card\u00a0••\u00a05555");
+  expect(document.querySelector("h3")?.textContent).toBe("Saved payment methods");
 });
 
 it("names the subscriptions that lose auto-renewal, then removes the card and refreshes what used it", async () => {
