@@ -13,9 +13,9 @@ interface InfoRowProps {
 export function InfoRow({ icon: Icon, label, value, onClick, bright }: InfoRowProps) {
   const content = (
     <>
-      <span className={`flex shrink-0 items-center gap-2.5 ${bright ? "text-foreground" : "text-muted-foreground"}`}>
-        {Icon && <Icon className="size-[15px]" />}
-        <span className="text-xs">{label}</span>
+      <span className={`flex max-w-[calc(100%-1.75rem)] shrink-0 items-center gap-2.5 ${bright ? "text-foreground" : "text-muted-foreground"}`}>
+        {Icon && <Icon className="size-[15px] shrink-0" />}
+        <span className="truncate text-xs">{label}</span>
       </span>
       <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">{value}</span>
     </>
