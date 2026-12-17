@@ -109,5 +109,5 @@ it("says in the dialog why the card wasn't removed", async () => {
   await until(() => expect(button("Delete")).toBeDefined());
   expect(document.body.textContent).not.toContain("Auto-renewal will be turned off");
   await act(async () => button("Delete")!.click());
-  await until(() => expect(document.body.textContent).toContain("This card has already been removed"));
+  await until(() => expect(document.body.textContent).toContain("This card has already been deleted"));
 });
