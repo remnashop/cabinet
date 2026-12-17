@@ -68,8 +68,9 @@ export function LegalReacceptanceGate() {
                 key={doc.kind}
                 icon={FileText}
                 label={doc.title}
+                fixedValue
                 value={
-                  <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-muted-foreground">
                     {t("legal.reaccept.revision", { date: formatDate(doc.created_at, i18n.language) })}
                     <ChevronRight className="size-4" />
                   </span>
