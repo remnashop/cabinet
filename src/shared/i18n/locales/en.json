@@ -703,7 +703,6 @@
     }
   },
   "savedCards": {
-    "title": "Saved payment methods",
     "card": "Card",
     "unnamed": "Saved method",
     "unnumbered": "{{name}} (saved)",

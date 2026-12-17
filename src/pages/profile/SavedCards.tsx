@@ -38,7 +38,7 @@ export function SavedCards() {
   return (
     <>
       {!!cards.data?.length && (
-        <Card round variant="list" title={t("savedCards.title")}>
+        <Card round variant="list">
           <EventList>
             {cards.data.map((card) => (
               <EventRow
