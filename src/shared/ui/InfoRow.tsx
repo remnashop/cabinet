@@ -7,17 +7,25 @@ interface InfoRowProps {
   onClick?: () => void;
   /** the label and its icon in the foreground, not muted */
   bright?: boolean;
+  /** the value keeps its width and a long label is cut instead (a document title) */
+  fixedValue?: boolean;
 }
 
 /** "icon · label · value" row for Card variant="list". */
-export function InfoRow({ icon: Icon, label, value, onClick, bright }: InfoRowProps) {
+export function InfoRow({ icon: Icon, label, value, onClick, bright, fixedValue }: InfoRowProps) {
   const content = (
     <>
-      <span className={`flex shrink-0 items-center gap-2.5 ${bright ? "text-foreground" : "text-muted-foreground"}`}>
-        {Icon && <Icon className="size-[15px]" />}
-        <span className="text-xs">{label}</span>
+      <span
+        className={`flex items-center gap-2.5 ${fixedValue ? "min-w-0" : "shrink-0"} ${bright ? "text-foreground" : "text-muted-foreground"}`}
+      >
+        {Icon && <Icon className="size-[15px] shrink-0" />}
+        <span className="truncate text-xs">{label}</span>
       </span>
-      <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-foreground">{value}</span>
+      <span
+        className={`flex items-center gap-1.5 text-sm font-semibold text-foreground ${fixedValue ? "shrink-0" : "min-w-0"}`}
+      >
+        {value}
+      </span>
     </>
   );
   const base =

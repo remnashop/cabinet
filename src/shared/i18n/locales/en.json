@@ -648,7 +648,7 @@
     "paymentsShort": "Payments",
     "connect": "Connect",
     "connectInBrowser": "You can connect it in a browser",
-    "inDashboard": "Changed in the dashboard",
+    "inDashboard": "Changed in your dashboard profile",
     "unlinkInBrowserText": "Telegram can't be unlinked inside Telegram: the next sign-in through it would create a new empty account. Open the cabinet in a browser and unlink it there",
     "openInBrowser": "Open in a browser",
     "account": "Account",
@@ -811,13 +811,19 @@
     "reaccept": {
       "title": "We’ve updated our documents",
       "text": "Review the new version and accept it to keep using the cabinet.",
+      "firstTitle": "Accept the documents",
+      "firstText": "To use the cabinet, read the documents below and accept them.",
       "accept": "I accept",
+      "consentTitle": "Consent to personal data processing",
+      "consentText": "To continue, read the consent and confirm it.",
+      "consentAccept": "I give my consent",
       "revision": "{{date}}"
     },
     "link": {
       "OFFER": "the Public offer",
       "USER_AGREEMENT": "the User agreement",
       "PRIVACY_POLICY": "the Privacy policy",
+      "PERSONAL_DATA_CONSENT": "the Personal data processing consent",
       "RECURRING_TERMS": "the Auto-renewal terms"
     }
   },
