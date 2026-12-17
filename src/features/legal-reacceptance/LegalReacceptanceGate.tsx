@@ -32,6 +32,11 @@ export function LegalReacceptanceGate() {
 
   const items = pending.data?.items ?? [];
   if (!items.length) return null;
+  const isUpdate = pending.data?.is_update;
+  // the server sends the consent as a step of its own, after the other documents
+  const isConsent = items.every((doc) => doc.kind === "PERSONAL_DATA_CONSENT");
+  const title = isConsent ? "consentTitle" : isUpdate ? "title" : "firstTitle";
+  const text = isConsent ? "consentText" : isUpdate ? "text" : "firstText";
 
   const accept = async () => {
     setBusy(true);
@@ -53,18 +58,19 @@ export function LegalReacceptanceGate() {
         fullScreen
         icon={FileText}
         open
-        title={t("legal.reaccept.title")}
+        title={t(`legal.reaccept.${title}`)}
       >
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-foreground/80">{t("legal.reaccept.text")}</p>
+          <p className="text-sm text-foreground/80">{t(`legal.reaccept.${text}`)}</p>
           <Card variant="list">
             {items.map((doc) => (
               <InfoRow
                 key={doc.kind}
                 icon={FileText}
                 label={doc.title}
+                fixedValue
                 value={
-                  <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-normal text-muted-foreground">
                     {t("legal.reaccept.revision", { date: formatDate(doc.created_at, i18n.language) })}
                     <ChevronRight className="size-4" />
                   </span>
@@ -83,7 +89,7 @@ export function LegalReacceptanceGate() {
             </Button>
           )}
           <Button variant="glassAccent" disabled={busy} onClick={() => void accept()}>
-            {t("legal.reaccept.accept")}
+            {t(isConsent ? "legal.reaccept.consentAccept" : "legal.reaccept.accept")}
           </Button>
         </DialogFooter>
       </Modal>
