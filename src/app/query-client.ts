@@ -9,6 +9,9 @@ export const queryClient = new QueryClient({
       // a 4xx won't change on retry; 5xx and network errors might
       retry: (failureCount, error) => failureCount < 2 && !(error instanceof ApiError && error.status < 500),
       refetchOnWindowFocus: false,
+      // moving between pages doesn't ask again for what was just loaded; actions that change
+      // the account invalidate what they touch
+      staleTime: 30_000,
     },
   },
 });

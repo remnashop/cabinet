@@ -44,8 +44,8 @@ export function usePaymentStatus(orderId: number | null): PaymentState & { retry
           setState({ status: "paid", transaction });
           // something was bought: the home page may offer push now
           markPushPromptEligible();
-          void client.invalidateQueries({ queryKey: ["subscriptions"] });
-          void client.invalidateQueries({ queryKey: ["me"] });
+          // a purchase moves the trial, renewal prices, payments and referral rewards too
+          void client.invalidateQueries();
           return;
         }
         if (transaction.status !== "PENDING") {
