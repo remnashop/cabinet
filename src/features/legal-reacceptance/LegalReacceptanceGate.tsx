@@ -33,6 +33,10 @@ export function LegalReacceptanceGate() {
   const items = pending.data?.items ?? [];
   if (!items.length) return null;
   const isUpdate = pending.data?.is_update;
+  // the server sends the consent as a step of its own, after the other documents
+  const isConsent = items.every((doc) => doc.kind === "PERSONAL_DATA_CONSENT");
+  const title = isConsent ? "consentTitle" : isUpdate ? "title" : "firstTitle";
+  const text = isConsent ? "consentText" : isUpdate ? "text" : "firstText";
 
   const accept = async () => {
     setBusy(true);
@@ -54,10 +58,10 @@ export function LegalReacceptanceGate() {
         fullScreen
         icon={FileText}
         open
-        title={t(isUpdate ? "legal.reaccept.title" : "legal.reaccept.firstTitle")}
+        title={t(`legal.reaccept.${title}`)}
       >
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-foreground/80">{t(isUpdate ? "legal.reaccept.text" : "legal.reaccept.firstText")}</p>
+          <p className="text-sm text-foreground/80">{t(`legal.reaccept.${text}`)}</p>
           <Card variant="list">
             {items.map((doc) => (
               <InfoRow
@@ -84,7 +88,7 @@ export function LegalReacceptanceGate() {
             </Button>
           )}
           <Button variant="glassAccent" disabled={busy} onClick={() => void accept()}>
-            {t("legal.reaccept.accept")}
+            {t(isConsent ? "legal.reaccept.consentAccept" : "legal.reaccept.accept")}
           </Button>
         </DialogFooter>
       </Modal>

@@ -798,6 +798,9 @@
       "firstTitle": "Accept the documents",
       "firstText": "To use the cabinet, read the documents below and accept them.",
       "accept": "I accept",
+      "consentTitle": "Consent to personal data processing",
+      "consentText": "To continue, read the consent and confirm it.",
+      "consentAccept": "I give my consent",
       "revision": "{{date}}"
     },
     "link": {
