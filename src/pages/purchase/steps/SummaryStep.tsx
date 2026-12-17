@@ -286,10 +286,6 @@ export function SummaryStep({
           {t(type === "CHANGE" ? "purchase.recurring.planChange" : "purchase.recurring.preserved")}
         </p>
       )}
-      {/* no payment page follows to name the card */}
-      {method.card && Number(quote.data?.final_price ?? 0) > 0 && (
-        <p className="px-3 text-xs text-foreground/80">{t("purchase.savedCardCharge", { card: methodLabel(method, t) })}</p>
-      )}
       <div className="flex flex-col gap-2">
         {awaited !== null ? (
           <AwaitPaymentButton key={awaited} orderId={awaited} onStop={stopWaiting} />

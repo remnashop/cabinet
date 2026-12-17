@@ -489,7 +489,6 @@
     "emailRequired": "Enter your email — the payment can't go through without it.",
     "getFree": "Get it free",
     "pay": "Pay {{amount}}",
-    "savedCardCharge": "{{card}}: you’ll be charged right away, without the payment page.",
     "planNotFoundTitle": "Plan not found",
     "planNotFoundHint": "It's no longer on sale or the link is outdated",
     "renewUnavailableHint": "Choose another plan for the subscription",
