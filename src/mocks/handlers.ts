@@ -485,6 +485,9 @@ const longDoc = (name: string) =>
       `## ${i + 1}. Section\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\n- First point of the section\n- Second point, with a [link](https://example.com)\n- Third point\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.`,
   ).join("\n\n");
 
+// the shipped consent template, placeholders as the shop owner sees them
+const CONSENT_BODY = "Нажимая кнопку «Даю согласие» под этим документом, я свободно, своей волей и в своём интересе даю {Исполнитель}, ИНН {ИНН}, адрес: {адрес} (далее — Оператор) согласие на обработку моих персональных данных в сервисе {Название сервиса}.\n\n## 1. Цели обработки\n\n- регистрация и вход в бот и личный кабинет;\n- выдача, продление и обслуживание подписки;\n- приём оплаты и возвраты;\n- ответы на обращения в поддержку;\n- защита сервиса от злоупотреблений;\n- отправка сервисных уведомлений.\n\n## 2. Какие данные обрабатываются\n\n- Telegram ID, имя, имя пользователя и язык интерфейса;\n- адрес электронной почты, если он указан;\n- данные входа через внешние сервисы авторизации;\n- IP-адрес, сведения о браузере и устройстве, время последней активности;\n- источник перехода в сервис: ссылка, рекламные метки;\n- идентификаторы и названия устройств, подключённых к подписке;\n- история покупок и операций, реферальные связи, идентификатор сохранённого способа оплаты.\n\n## 3. Действия с данными\n\nСбор, запись, систематизация, накопление, хранение, уточнение, извлечение, использование, передача лицам из раздела 4, блокирование, удаление и уничтожение — с использованием средств автоматизации.\n\n## 4. Кому передаются данные\n\nПлатёжным системам, почтовому сервису, хостинг-провайдеру и Telegram — только в объёме, нужном для целей из раздела 1: {перечень получателей и стран}.\n\n## 5. Срок и отзыв\n\nСогласие действует, пока существует аккаунт, или до отзыва. Отозвать его можно, написав на {контакты}. После отзыва Оператор прекращает обработку и удаляет данные, кроме тех, которые обязан хранить по закону; пользоваться сервисом без согласия нельзя.\n";
+
 // the re-acceptance gate's steps, as the server sends them: the documents, then the consent
 let legalStep = 0;
 const legalSteps = () => [
@@ -493,7 +496,7 @@ const legalSteps = () => [
     { kind: "PRIVACY_POLICY", title: "Политика конфиденциальности", body: longDoc("Privacy"), revision_id: 3, created_at: "2026-10-20T10:00:00Z" },
   ],
   [
-    { kind: "PERSONAL_DATA_CONSENT", title: "Согласие на обработку персональных данных", body: longDoc("Consent"), revision_id: 4, created_at: "2026-12-17T10:00:00Z" },
+    { kind: "PERSONAL_DATA_CONSENT", title: "Согласие на обработку персональных данных", body: CONSENT_BODY, revision_id: 4, created_at: "2026-12-17T10:00:00Z" },
   ],
 ];
 const pendingLegal = () => {
