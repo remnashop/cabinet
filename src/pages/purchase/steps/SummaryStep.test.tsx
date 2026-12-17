@@ -190,7 +190,7 @@ describe("SummaryStep", () => {
     await render("NEW", null, false, undefined, undefined, null, true, { ...CARD, recurring_available: true });
     await until(() => expect(payButton().disabled).toBe(false));
     // nothing after the tap names the card: the summary has to
-    expect(container.textContent).toContain("Card ••\u00a04444");
+    expect(container.textContent).toContain("Card\u00a0••\u00a04444");
     await act(async () => payButton().click());
     await until(() => expect(createCheckout).toHaveBeenCalled());
     expect(checkoutBody()).toMatchObject({ saved_method_id: 5, expected_price: "100" });

@@ -108,7 +108,7 @@ it("tells a saved card's row from the gateway's own and from another card's", ()
 
 it("names a saved card by its kind and last digits", () => {
   const t = i18n.getFixedT("ru");
-  expect(methodLabel(savedCard, t)).toBe("Карта ••\u00a04444");
+  expect(methodLabel(savedCard, t)).toBe("Карта\u00a0••\u00a04444");
   // without digits it must not read like the ordinary row
   expect(methodLabel({ ...savedCard, card: { kind: "SBP", last4: null } }, t)).toBe("СБП (сохранено)");
   expect(methodLabel({ ...savedCard, card: { kind: null, last4: null } }, t)).toBe("Сохранённый способ");

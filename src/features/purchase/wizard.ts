@@ -103,8 +103,8 @@ export function gatewayLabel(type: string | null, t: TFunction): string {
 export function savedCardLabel({ kind, last4 }: SavedCard, t: TFunction): string {
   if (!kind) return t("savedCards.unnamed");
   const name = kind === "BANK_CARD" ? t("savedCards.card") : t(`paymentMethods.${kind}`);
-  // no-break: the digits never wrap away from the dots
-  return last4 ? `${name} ••\u00a0${last4}` : t("savedCards.unnumbered", { name });
+  // no-break: the label wraps as one piece
+  return last4 ? `${name}\u00a0••\u00a0${last4}` : t("savedCards.unnumbered", { name });
 }
 
 /** What the shop calls a checkout method; the gateway's own name on an older backend. */

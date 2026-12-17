@@ -105,8 +105,8 @@ it("skips the only method's step on a backend without saved cards", async () => 
 it("keeps the choice for one method and one card, the card first and picked", async () => {
   methods = { items: [YOOKASSA], saved_methods: [CARD] };
   await open();
-  await until(() => expect(button("Card ••\u00a04444")).toBeDefined());
-  const card = button("Card ••\u00a04444")!;
+  await until(() => expect(button("Card\u00a0••\u00a04444")).toBeDefined());
+  const card = button("Card\u00a0••\u00a04444")!;
   expect(card.className).toContain("border-primary");
   expect(card.compareDocumentPosition(button("YooKassa")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
@@ -118,14 +118,14 @@ it("returns to the methods when the picked card is gone, never to another card b
     return Response.json({ detail: "gone", code: "SAVED_METHOD_NOT_AVAILABLE" }, { status: 400 });
   };
   await open();
-  await until(() => expect(button("Card ••\u00a04444")).toBeDefined());
+  await until(() => expect(button("Card\u00a0••\u00a04444")).toBeDefined());
   // taken as it stood, without a tap on the row
   await act(async () => button("Continue")!.click());
   await until(() => expect((button("Pay ") as HTMLButtonElement | undefined)?.disabled).toBe(false));
   await act(async () => button("Pay ")!.click());
   await until(() => expect(button("Continue")).toBeDefined());
-  expect(button("Card ••\u00a04444")).toBeUndefined();
-  expect(button("Card ••\u00a05555")).toBeDefined();
+  expect(button("Card\u00a0••\u00a04444")).toBeUndefined();
+  expect(button("Card\u00a0••\u00a05555")).toBeDefined();
   // the summary slides out first
   await until(() => expect(button("Pay ")).toBeUndefined());
 });
