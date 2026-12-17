@@ -93,7 +93,7 @@ it("names the subscriptions that lose auto-renewal, then removes the card and re
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
 
   cards = () => Response.json({ items: [], total: 0 });
-  await act(async () => button("Delete")!.click());
+  await act(async () => button("Unlink")!.click());
   await until(() => expect(container.innerHTML).toBe(""));
   const removal = fetchMock.mock.calls.find(([, init]) => init?.method === "DELETE");
   expect(removal?.[0]).toMatch(/\/saved-methods\/me\/5$/);
@@ -107,8 +107,8 @@ it("says in the dialog why the card wasn't removed", async () => {
   await render();
   await until(() => expect(button("Card\u00a0••\u00a05555")).toBeDefined());
   await act(async () => button("Card\u00a0••\u00a05555")!.click());
-  await until(() => expect(button("Delete")).toBeDefined());
+  await until(() => expect(button("Unlink")).toBeDefined());
   expect(document.body.textContent).not.toContain("Auto-renewal will be turned off");
-  await act(async () => button("Delete")!.click());
-  await until(() => expect(document.body.textContent).toContain("This card has already been deleted"));
+  await act(async () => button("Unlink")!.click());
+  await until(() => expect(document.body.textContent).toContain("This card has already been unlinked"));
 });
