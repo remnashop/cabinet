@@ -113,7 +113,7 @@ export function methodLabel(method: PaymentMethod, t: TFunction): string {
   return method.name || gatewayLabel(method.gateway_type, t);
 }
 
-/** What the method step starts on: the newest saved card, the recommended method, else the first one; only one priced for the duration. */
+/** What the method step starts on: the saved card paid with last (the API lists it first), the recommended method, else the first one; only one priced for the duration. */
 export function defaultMethod(methods: PaymentMethod[], prices: { currency: string }[]): PaymentMethod | null {
   const priced = methods.filter((m) => prices.some((p) => p.currency === m.currency));
   return priced.find((m) => m.card) ?? priced.find((m) => m.is_recommended) ?? priced[0] ?? null;
