@@ -32,6 +32,7 @@ export function LegalReacceptanceGate() {
 
   const items = pending.data?.items ?? [];
   if (!items.length) return null;
+  const isUpdate = pending.data?.is_update;
 
   const accept = async () => {
     setBusy(true);
@@ -53,10 +54,10 @@ export function LegalReacceptanceGate() {
         fullScreen
         icon={FileText}
         open
-        title={t("legal.reaccept.title")}
+        title={t(isUpdate ? "legal.reaccept.title" : "legal.reaccept.firstTitle")}
       >
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-foreground/80">{t("legal.reaccept.text")}</p>
+          <p className="text-sm text-foreground/80">{t(isUpdate ? "legal.reaccept.text" : "legal.reaccept.firstText")}</p>
           <Card variant="list">
             {items.map((doc) => (
               <InfoRow
