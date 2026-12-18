@@ -99,18 +99,21 @@ export function PaymentStatusView({ status, transaction, error, retry }: ReturnT
           t("payment.paidTitle"),
           t(`payment.paid.${transaction?.purchase_type ?? "NEW"}`, { plan: transaction?.plan_name ?? "" }),
         )}
-        <Button
-          variant="glassSolid"
-          size="lg"
-          className="w-full"
-          onClick={() => {
-            haptic();
-            void navigate("/", { replace: true });
-          }}
-        >
-          <Unplug className="size-5" />
-          {t("payment.connect")}
-        </Button>
+        <div className="flex w-full flex-col gap-2">
+          <Button
+            variant="glassSolid"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              haptic();
+              void navigate("/", { replace: true });
+            }}
+          >
+            <Unplug className="size-5" />
+            {t("payment.connect")}
+          </Button>
+          {home}
+        </div>
       </>
     );
   }

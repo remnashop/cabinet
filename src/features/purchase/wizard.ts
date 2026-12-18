@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 
-import { PUBLIC_ACCESS, type PaymentMethod, type PaymentMethodKind, type Plan, type PlanAccess, type PurchaseType, type Quote } from "@entities/plan/api";
+import { PUBLIC_ACCESS, type PaymentMethod, type PaymentMethodKind, type Plan, type PlanAccess, type PurchaseType, type Quote, type SavedCard } from "@entities/plan/api";
 import { formatGb } from "@shared/lib/format";
 import { LINK_CODE } from "@shared/lib/link-code";
 
@@ -36,13 +36,11 @@ export function changePath(subId: number, code: string | null): string {
   return `/purchase?type=CHANGE&sub=${subId}${code ? `&code=${code}` : ""}`;
 }
 
-/** Which "what happens to your subscription" text the summary shows, from what the quote credits: an unlimited
+/** Which "what happens to your subscription" text a plan change shows, from what the quote credits: an unlimited
     one's payment off the price, or days on a fixed term. */
 export function typeNoticeKey(
-  type: Exclude<PurchaseType, "NEW">,
   quote: Pick<Quote, "change_credit" | "change_credit_days">,
-): "RENEW" | "CHANGE" | "CHANGE_CREDIT" | "CHANGE_NO_CARRY" {
-  if (type === "RENEW") return "RENEW";
+): "CHANGE" | "CHANGE_CREDIT" | "CHANGE_NO_CARRY" {
   if (Number(quote.change_credit) > 0) return "CHANGE_CREDIT";
   return quote.change_credit_days > 0 ? "CHANGE" : "CHANGE_NO_CARRY";
 }
@@ -99,20 +97,29 @@ export function gatewayLabel(type: string | null, t: TFunction): string {
   return t(`gateways.${type}`, { defaultValue: type.charAt(0) + type.slice(1).toLowerCase() });
 }
 
+/** "Card •• 4444"; without digits it says it's the saved one, or it would read like the ordinary row. */
+export function savedCardLabel({ kind, last4 }: SavedCard, t: TFunction): string {
+  if (!kind) return t("savedCards.unnamed");
+  const name = kind === "BANK_CARD" ? t("savedCards.card") : t(`paymentMethods.${kind}`);
+  // no-break: the label wraps as one piece
+  return last4 ? `${name}\u00a0••\u00a0${last4}` : t("savedCards.unnumbered", { name });
+}
+
 /** What the shop calls a checkout method; the gateway's own name on an older backend. */
 export function methodLabel(method: PaymentMethod, t: TFunction): string {
+  if (method.card) return savedCardLabel(method.card, t);
   return method.name || gatewayLabel(method.gateway_type, t);
 }
 
-/** What the method step starts on: the recommended method, else the first one; only one priced for the duration. */
+/** What the method step starts on: the saved card paid with last (the API lists it first), the recommended method, else the first one; only one priced for the duration. */
 export function defaultMethod(methods: PaymentMethod[], prices: { currency: string }[]): PaymentMethod | null {
   const priced = methods.filter((m) => prices.some((p) => p.currency === m.currency));
-  return priced.find((m) => m.is_recommended) ?? priced[0] ?? null;
+  return priced.find((m) => m.card) ?? priced.find((m) => m.is_recommended) ?? priced[0] ?? null;
 }
 
-/** A checkout row's identity: one gateway may come as several rows, one per method. */
+/** A checkout row's identity: one gateway may come as several rows, one per method and one per saved card. */
 export function methodKey(method: PaymentMethod): string {
-  return `${method.gateway_type}-${method.method ?? ""}-${method.currency}`;
+  return `${method.gateway_type}-${method.method ?? ""}-${method.currency}${method.saved_method_id ? `-${method.saved_method_id}` : ""}`;
 }
 
 /** How an order was paid: its method when known, otherwise its gateway. */

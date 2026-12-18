@@ -163,6 +163,11 @@
     "PAYMENT_GATEWAY_ERROR": "Couldn't start the payment. Try again in a couple of minutes or choose another payment method",
     "CAPTCHA_FAILED": "The check failed, try again",
     "PRICE_CHANGED": "The price has changed, check the new total and pay again",
+    "SAVED_CHARGE_IN_PROGRESS": "The previous payment is still being processed. Don’t pay again: wait for its result",
+    "SAVED_METHOD_CHARGING": "A payment with this card is still being processed. You can unlink the card once it has a result",
+    "SAVED_METHOD_DECLINED": "The bank declined the payment. Choose another payment method",
+    "SAVED_METHOD_NOT_AVAILABLE": "This card can no longer be used here. Choose another method",
+    "SAVED_METHOD_NOT_FOUND": "This card has already been unlinked",
     "PURCHASE_DISCOUNT_USED": "The purchase discount has already been used, reload the page",
     "PAYMENT_ORDER_NOT_FOUND": "Payment not found",
     "PROMOCODE_NOT_FOUND": "Promo code not found",
@@ -457,7 +462,6 @@
     "stepSummary": "Confirmation",
     "termsChanged": "The plan's terms have changed since your purchase. After renewal your subscription moves to the new terms shown above.",
     "typeNotice": {
-      "RENEW": "Your current subscription will be extended by the chosen term.",
       "CHANGE_CREDIT": "Your current subscription will be replaced with the chosen plan. What you paid for your current unlimited subscription is already taken off the price.",
       "CHANGE_NO_CARRY": "Your current subscription will be replaced with the chosen plan. The unused part of your payment is not carried over.",
       "CHANGE_one": "Your current subscription will be replaced with the chosen plan. The unused part of your payment adds {{count}} day to the new term.",
@@ -496,8 +500,6 @@
       "termsTitle": "Auto-renewal terms",
       "turnOn": "Turn on auto-renewal",
       "enabled": "Auto-renewal on",
-      "preserved": "A one-time payment does not cancel auto-renewal you turned on earlier. You can turn it off on the subscription card.",
-      "planChange": "Changing the plan turns off auto-renewal of the previous subscription. The new plan needs separate consent.",
       "required": "This payment method works only with auto-renewal: turn it on to pay."
     }
   },
@@ -697,6 +699,18 @@
       "step1": "Open the browser menu",
       "step2": "Choose “Add to Home screen” or “Install app”, then confirm"
     }
+  },
+  "savedCards": {
+    "card": "Card",
+    "savedCard": "Saved card\u00a0••\u00a0{{last4}}",
+    "unnamed": "Saved method",
+    "unnumbered": "{{name}} (saved)",
+    "autoRenew": "auto-renewal: {{names}}",
+    "removeCardTitle": "Unlink card\u00a0••\u00a0{{last4}}?",
+    "removeTitle": "Unlink the payment method?",
+    "removeRenewals": "Auto-renewal will be turned off for: {{names}}. The subscriptions themselves stay until they expire.",
+    "removeText": "You won’t be able to pay with this card in one tap anymore.",
+    "remove": "Unlink"
   },
   "paymentMethods": {
     "SBP": "SBP",

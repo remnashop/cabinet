@@ -24,6 +24,7 @@ import { Skeleton } from "@shared/ui/Skeleton";
 
 import { KIND_ICON } from "./identity-icons";
 import { rowAction, visibleIdentities, type RowAction } from "./identity-rows";
+import { SavedCards } from "./SavedCards";
 
 export interface ProfileActions {
   onConnect: (kind: IdentityKind) => void;
@@ -157,6 +158,7 @@ export function ProfileBlocks({ me, actions, linkError }: { me: Me; actions: Pro
         <ActionTile round icon={Languages} label={actions.languageName} onClick={actions.onLanguage} />
       </div>
       <PushToggle />
+      <SavedCards />
       <div className="flex flex-col gap-2">
         <Card round variant="list">
           <EventList>

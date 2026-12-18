@@ -18,7 +18,6 @@ import {
 import { useShownLegalLocale } from "@entities/legal/api";
 import { LegalNotice } from "@entities/legal/LegalNotice";
 import { useMeQuery } from "@entities/session/api";
-import { useAutoRenewQuery } from "@entities/subscription/api";
 import { AwaitPaymentButton } from "@features/payment/AwaitPaymentButton";
 import { StarsInvoiceError, UnsafePaymentUrlError } from "@features/payment/start-payment";
 import { isValidEmail, methodLabel, typeNoticeKey } from "@features/purchase/wizard";
@@ -81,6 +80,8 @@ export function SummaryStep({
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["quote"] });
       void queryClient.invalidateQueries({ queryKey: ["recurring-terms"] });
+      // a refused card may be no longer offered
+      if (method.card) void queryClient.invalidateQueries({ queryKey: ["payment-methods"] });
     },
   });
   // null until the user types: the field follows me.email even if it loads after mount
@@ -98,6 +99,7 @@ export function SummaryStep({
     purchase_type: type,
     ...(method.gateway_type && { gateway_type: method.gateway_type }),
     ...(method.method && { payment_method: method.method }),
+    ...(method.saved_method_id && { saved_method_id: method.saved_method_id }),
     ...(legal && { legal_locale: legal }),
     ...(subId !== null && { target_subscription_id: subId }),
     ...(access.plan_code && { plan_code: access.plan_code }),
@@ -114,9 +116,6 @@ export function SummaryStep({
     setConsentedTo(checked && terms ? terms.terms_id : null);
   };
   const consentRequired = !!method.recurring_required && !!quote.data && Number(quote.data.final_price) > 0;
-  // paying by hand without a new consent: what happens to the auto-renewal already on
-  const current = useAutoRenewQuery(type !== "NEW" ? subId : null).data;
-  const keepsAutoRenew = !!current?.enabled && !current.customer_disabled && !consented && !method.recurring_required;
 
   // isPending only lands on the next render: two taps in one frame would create two orders
   const inFlight = useRef(false);
@@ -272,15 +271,10 @@ export function SummaryStep({
         </Card>
         </div>
       )}
-      {/* what paying does to the subscription the order is for */}
-      {type !== "NEW" && quote.data && (
+      {/* a change replaces the subscription: say what carries over */}
+      {type === "CHANGE" && quote.data && (
         <p className="px-3 text-xs text-warning">
-          {t(`purchase.typeNotice.${typeNoticeKey(type, quote.data)}`, { count: quote.data.change_credit_days })}
-        </p>
-      )}
-      {keepsAutoRenew && (
-        <p className="px-3 text-xs text-warning">
-          {t(type === "CHANGE" ? "purchase.recurring.planChange" : "purchase.recurring.preserved")}
+          {t(`purchase.typeNotice.${typeNoticeKey(quote.data)}`, { count: quote.data.change_credit_days })}
         </p>
       )}
       <div className="flex flex-col gap-2">
