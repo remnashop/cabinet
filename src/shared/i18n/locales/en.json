@@ -705,6 +705,7 @@
   },
   "savedCards": {
     "card": "Card",
+    "savedCard": "Saved card\u00a0••\u00a0{{last4}}",
     "unnamed": "Saved method",
     "unnumbered": "{{name}} (saved)",
     "autoRenew": "auto-renewal: {{names}}",

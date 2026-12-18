@@ -30,6 +30,9 @@ export function SavedCards() {
     return names ? t("savedCards.autoRenew", { names }) : "";
   };
   const pickedNames = picked ? renewed(picked) : "";
+  // no heading above the rows: the word says what they are
+  const title = (card: OwnSavedMethod) =>
+    card.kind === "BANK_CARD" && card.last4 ? t("savedCards.savedCard", { last4: card.last4 }) : savedCardLabel(card, t);
 
   return (
     <>
@@ -40,7 +43,7 @@ export function SavedCards() {
               <EventRow
                 key={card.id}
                 icon={<IconCircle icon={CreditCard} />}
-                title={savedCardLabel(card, t)}
+                title={title(card)}
                 caption={caption(card)}
                 aside={<ChevronRight className="size-4 text-muted-foreground" />}
                 onClick={() => {

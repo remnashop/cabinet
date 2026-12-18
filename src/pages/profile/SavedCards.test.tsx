@@ -77,17 +77,17 @@ it("shows nothing on a backend without saved cards", async () => {
 it("lists each card with the subscriptions it renews", async () => {
   cards = () => Response.json({ items: [CARD, SPARE], total: 2 });
   await render();
-  await until(() => expect(button("Card\u00a0••\u00a04444")?.textContent).toBe("Card\u00a0••\u00a04444auto-renewal: Pro, Basic"));
-  expect(button("Card\u00a0••\u00a05555")?.textContent).toBe("Card\u00a0••\u00a05555");
+  await until(() => expect(button("Saved card\u00a0••\u00a04444")?.textContent).toBe("Saved card\u00a0••\u00a04444auto-renewal: Pro, Basic"));
+  expect(button("Saved card\u00a0••\u00a05555")?.textContent).toBe("Saved card\u00a0••\u00a05555");
 });
 
 it("names the subscriptions that lose auto-renewal, then removes the card and refreshes what used it", async () => {
   cards = () => Response.json({ items: [CARD], total: 1 });
   await render();
-  await until(() => expect(button("Card\u00a0••\u00a04444")?.textContent).toContain("Pro, Basic"));
+  await until(() => expect(button("Saved card\u00a0••\u00a04444")?.textContent).toContain("Pro, Basic"));
   client.setQueryData(["payment-methods"], {});
   client.setQueryData(["auto-renew", 1], {});
-  await act(async () => button("Card\u00a0••\u00a04444")!.click());
+  await act(async () => button("Saved card\u00a0••\u00a04444")!.click());
   await until(() => expect(document.body.textContent).toContain("Auto-renewal will be turned off for: Pro, Basic."));
   // named once, in the title: the row behind the dialog is the other mention
   expect(document.body.textContent).toContain("Unlink card\u00a0••\u00a04444?");
@@ -107,8 +107,8 @@ it("says in the dialog why the card wasn't removed", async () => {
   cards = () => Response.json({ items: [SPARE], total: 1 });
   remove = () => Response.json({ detail: "x", code: "SAVED_METHOD_NOT_FOUND" }, { status: 404 });
   await render();
-  await until(() => expect(button("Card\u00a0••\u00a05555")).toBeDefined());
-  await act(async () => button("Card\u00a0••\u00a05555")!.click());
+  await until(() => expect(button("Saved card\u00a0••\u00a05555")).toBeDefined());
+  await act(async () => button("Saved card\u00a0••\u00a05555")!.click());
   await until(() => expect(button("Unlink")).toBeDefined());
   expect(document.body.textContent).not.toContain("Auto-renewal will be turned off");
   await act(async () => button("Unlink")!.click());

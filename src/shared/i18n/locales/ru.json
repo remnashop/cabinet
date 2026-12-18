@@ -763,6 +763,7 @@
   },
   "savedCards": {
     "card": "Карта",
+    "savedCard": "Сохранённая карта\u00a0••\u00a0{{last4}}",
     "unnamed": "Сохранённый способ",
     "unnumbered": "{{name}} (сохранено)",
     "autoRenew": "автопродление: {{names}}",
