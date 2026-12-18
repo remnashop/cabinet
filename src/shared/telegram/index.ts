@@ -27,9 +27,7 @@ export function initTelegram(color: `#${string}`): void {
   if (backButton.mount.isAvailable()) backButton.mount();
   if (miniApp.mountSync.isAvailable()) {
     miniApp.mountSync();
-    // Telegram's header and our background read as one surface
-    if (miniApp.setHeaderColor.isAvailable()) miniApp.setHeaderColor(color);
-    if (miniApp.setBackgroundColor.isAvailable()) miniApp.setBackgroundColor(color);
+    setTelegramColor(color);
     if (miniApp.ready.isAvailable()) miniApp.ready();
   }
   if (viewport.mount.isAvailable()) {
@@ -49,6 +47,14 @@ export function initTelegram(color: `#${string}`): void {
     swipeBehavior.mount();
     if (swipeBehavior.disableVertical.isAvailable()) swipeBehavior.disableVertical();
   }
+}
+
+/** Telegram's header and our background read as one surface; follows the page's background once the shop's colors are known. */
+export function setTelegramColor(hex: string): void {
+  if (!active) return;
+  const color = hex as `#${string}`;
+  if (miniApp.setHeaderColor.isAvailable()) miniApp.setHeaderColor(color);
+  if (miniApp.setBackgroundColor.isAvailable()) miniApp.setBackgroundColor(color);
 }
 
 export function isMiniApp(): boolean {

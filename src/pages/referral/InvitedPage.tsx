@@ -70,7 +70,7 @@ export function InvitedPage() {
                   name ? (
                     <IconCircle glyph={name[0]!.toUpperCase()} tone="bg-primary/12 text-primary" />
                   ) : (
-                    <IconCircle icon={User} tone="bg-white/[0.06] text-muted-foreground" />
+                    <IconCircle icon={User} tone="bg-tint/[0.06] text-muted-foreground" />
                   )
                 }
                 title={

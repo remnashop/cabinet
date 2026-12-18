@@ -10,7 +10,7 @@ import { IconCircle } from "@shared/ui/IconCircle";
 
 // desktop: the capsule's 36px bordered circle, as the panel header's page icon
 const BACK_CLASS =
-  "relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.06] lg:border lg:border-glass-border lg:bg-white/[0.05] lg:text-foreground lg:hover:bg-white/[0.08]";
+  "relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06] lg:border lg:border-glass-border lg:bg-tint/[0.05] lg:text-foreground lg:hover:bg-tint/[0.08]";
 
 /** The page's icon at the start of the desktop header capsule (the panel Header's IconCircle); a phone has none. */
 export function HeaderIcon({ icon: Icon }: { icon: LucideIcon }) {

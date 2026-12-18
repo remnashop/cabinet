@@ -14,7 +14,7 @@ export function LogoArt() {
         <span className="absolute size-36 rounded-full bg-primary/25 blur-3xl motion-safe:animate-breathe" />
         {orbits.map(([size, duration, reverse]) => (
           <div key={size} className={`absolute ${size}`}>
-            <span className="absolute inset-0 rounded-full border border-white/[0.07]" />
+            <span className="absolute inset-0 rounded-full border border-tint/[0.07]" />
             <div
               // its own layer: the turn moves it, the tail isn't repainted every frame
               className="absolute inset-0 will-change-transform motion-safe:animate-spin"

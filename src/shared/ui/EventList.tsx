@@ -58,7 +58,7 @@ export function EventRow({
     <button
       type="button"
       onClick={onClick}
-      className={`group ${className} hover:bg-white/[0.04]`}
+      className={`group ${className} hover:bg-tint/[0.04]`}
     >
       {content}
     </button>

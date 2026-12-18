@@ -35,7 +35,21 @@ describe("toAppearance", () => {
     expect(result.brandName).toBe("Acme");
     expect(result.logoUrl).toBe("/api/appearance/cabinet/logo?v=1");
     expect(result.faviconUrl).toBe("/api/appearance/cabinet/favicon?v=1");
-    expect(result.shaderEnabled).toBe(false);
+    expect(result.backgroundMode).toBe("STATIC");
+  });
+
+  it("takes the background mode over the older shader switch", () => {
+    expect(toAppearance({ ...EMPTY, background_mode: "SOLID" }, 1).backgroundMode).toBe("SOLID");
+    expect(toAppearance(EMPTY, 1).backgroundMode).toBe("ANIMATED");
+  });
+
+  it("takes the theme, empty when the server doesn't send it", () => {
+    const result = toAppearance({ ...EMPTY, theme_colors: { foreground: "#000000" }, custom_css: "a{}" }, 1);
+
+    expect(result.themeColors).toEqual({ foreground: "#000000" });
+    expect(result.customCss).toBe("a{}");
+    expect(toAppearance(EMPTY, 1).themeColors).toEqual({});
+    expect(toAppearance(EMPTY, 1).customCss).toBe("");
   });
 
   it("takes the snowfall switch", () => {
@@ -82,5 +96,23 @@ describe("useAppearanceQuery", () => {
 
     expect(fetchMock).toHaveBeenCalled();
     expect(seen.data?.brandName).toBe("Acme");
+  });
+
+  it("reads the background mode of an appearance stored before the modes", async () => {
+    const { backgroundMode: _, ...older } = toAppearance(EMPTY, 1);
+    localStorage.setItem("cabinet_appearance", JSON.stringify({ ...older, shaderEnabled: false }));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    const seen: { data?: Appearance; isError: boolean } = { isError: false };
+    function Probe() {
+      const { data, isError } = useAppearanceQuery();
+      useEffect(() => void Object.assign(seen, { data, isError }));
+      return null;
+    }
+    root = createRoot(document.createElement("div"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => root?.render(<QueryClientProvider client={client}><Probe /></QueryClientProvider>));
+    await until(() => expect(seen.isError).toBe(true));
+
+    expect(seen.data?.backgroundMode).toBe("STATIC");
   });
 });

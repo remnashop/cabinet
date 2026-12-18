@@ -28,7 +28,7 @@ export function QrCode({ value, size = 200 }: { value: string; size?: number | "
   if (svg?.value !== value) return <div style={style}><Skeleton corners="rounded-xl" className="size-full" /></div>;
   if (svg.markup === null) {
     return (
-      <div style={style} className="flex items-center justify-center rounded-xl bg-white/[0.04] p-4 text-center text-sm text-muted-foreground">
+      <div style={style} className="flex items-center justify-center rounded-xl bg-tint/[0.04] p-4 text-center text-sm text-muted-foreground">
         {t("common.qrFailed")}
       </div>
     );
