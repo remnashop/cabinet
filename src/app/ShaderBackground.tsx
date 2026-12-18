@@ -170,7 +170,9 @@ const FOLLOW_ACCENT: ShaderColors = { base: null, tones: null };
 /** App-wide background, mounted once at the app root: the noise-gradient canvas, or the base color alone. */
 export function ShaderBackground() {
   const { data: appearance } = useAppearanceQuery();
-  if (appearance?.backgroundMode === "SOLID") return <SolidBackground />;
+  // the mode isn't known before the stored or fetched appearance: a solid shop never gets a context
+  if (!appearance) return null;
+  if (appearance.backgroundMode === "SOLID") return <SolidBackground />;
   return <ShaderCanvas />;
 }
 
@@ -196,8 +198,6 @@ function ShaderCanvas() {
   const { data: appearance } = useAppearanceQuery();
   const accentColor = appearance?.primaryColor ?? null;
   const shaderColors = appearance?.shaderColors ?? FOLLOW_ACCENT;
-  // hidden until the shop's colors are known (stored from the last visit or fetched): no flash of the default ones
-  const loaded = appearance !== undefined;
   // off keeps the last frame on screen: the brand gradient stays, the GPU rests
   const shaderEnabled = appearance?.backgroundMode === "ANIMATED";
   const enabledRef = useRef(shaderEnabled);
@@ -419,13 +419,12 @@ function ShaderCanvas() {
 
   // iOS Safari paints its bars with the page background, never the canvas: the stops' average blends in best
   useEffect(() => {
-    if (!loaded) return;
     const rgb = resolveShaderStops(accentColor, shaderColors).map(hexToRgbNormalized);
     const average = (channel: number) => (rgb.reduce((sum, color) => sum + color[channel], 0) / rgb.length) * 255;
     const color = rgbToHex(average(0), average(1), average(2));
     document.documentElement.style.backgroundColor = color;
     setTelegramColor(color);
-  }, [loaded, accentColor, shaderColors]);
+  }, [accentColor, shaderColors]);
 
   // a refetched appearance; updates the running shader's uniforms in place
   useEffect(() => {
@@ -443,7 +442,7 @@ function ShaderCanvas() {
   return (
     <canvas
       ref={canvasRef}
-      className={`pointer-events-none fixed inset-0 -z-20 h-full w-full ${loaded ? "" : "hidden"}`}
+      className="pointer-events-none fixed inset-0 -z-20 h-full w-full"
     />
   );
 }

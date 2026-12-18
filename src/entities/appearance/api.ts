@@ -65,7 +65,10 @@ function storedAppearance(): Appearance | undefined {
   const raw = readStorage(STORAGE_KEY);
   if (!raw) return undefined;
   try {
-    return JSON.parse(raw) as Appearance;
+    const stored = JSON.parse(raw) as Appearance & { shaderEnabled?: boolean };
+    // stored by a cabinet older than the background modes
+    stored.backgroundMode ??= stored.shaderEnabled === false ? "STATIC" : "ANIMATED";
+    return stored;
   } catch {
     return undefined;
   }

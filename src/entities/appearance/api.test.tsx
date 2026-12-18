@@ -97,4 +97,22 @@ describe("useAppearanceQuery", () => {
     expect(fetchMock).toHaveBeenCalled();
     expect(seen.data?.brandName).toBe("Acme");
   });
+
+  it("reads the background mode of an appearance stored before the modes", async () => {
+    const { backgroundMode: _, ...older } = toAppearance(EMPTY, 1);
+    localStorage.setItem("cabinet_appearance", JSON.stringify({ ...older, shaderEnabled: false }));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 500 })));
+    const seen: { data?: Appearance; isError: boolean } = { isError: false };
+    function Probe() {
+      const { data, isError } = useAppearanceQuery();
+      useEffect(() => void Object.assign(seen, { data, isError }));
+      return null;
+    }
+    root = createRoot(document.createElement("div"));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => root?.render(<QueryClientProvider client={client}><Probe /></QueryClientProvider>));
+    await until(() => expect(seen.isError).toBe(true));
+
+    expect(seen.data?.backgroundMode).toBe("STATIC");
+  });
 });
