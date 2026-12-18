@@ -94,7 +94,7 @@ export function MethodStep({
       </h2>
       {methods.data.items.map((m) => {
         const price = prices.find((p) => p.currency === m.currency);
-        const logo = paymentLogo(m.gateway_type, m.method);
+        const logo = m.card?.kind === "BANK_CARD" ? undefined : paymentLogo(m.gateway_type, m.card?.kind ?? m.method);
         const markup = Number(quoteFor(m)?.method_markup_percent ?? 0);
         return (
           <OptionRow

@@ -89,7 +89,8 @@ export function PlanWizardPage() {
   const onlyMethod =
     catalog.data && (isFree || methods.data?.items.length === 0)
       ? freeOrderMethod(catalog.data.anchor_currency)
-      : methods.data?.items.length === 1
+      : // a saved card is charged at once: always shown before it's picked
+        methods.data?.items.length === 1 && !methods.data.items[0].card
         ? methods.data.items[0]
         : null;
   const skipMethod = onlyMethod !== null;
@@ -100,14 +101,18 @@ export function PlanWizardPage() {
   // a duration the plan no longer sells is no choice: back to picking one
   const days = (plan?.durations.some((d) => d.days === chosenDays) ? chosenDays : null) ?? trialOffer?.durations[0].days ?? null;
   const prices = plan?.durations.find((d) => d.days === days)?.prices ?? [];
+  // removed in another tab or refused: another card must not take its place unseen, back to the choice
+  const cardGone =
+    !!chosenMethod?.card && !!methods.data && !methods.data.items.some((m) => m.saved_method_id === chosenMethod.saved_method_id);
   // the method step opens on one already picked; a pick the duration has no price in falls back to it
   const pickedMethod =
-    chosenMethod && prices.some((p) => p.currency === chosenMethod.currency)
+    chosenMethod && !cardGone && prices.some((p) => p.currency === chosenMethod.currency)
       ? chosenMethod
       : defaultMethod(methods.data?.items ?? [], prices);
   // a method picked for a paid duration before going back to a free one doesn't stick
   const method = isFree ? onlyMethod : (onlyMethod ?? pickedMethod);
-  const step = (days === null ? 0 : Math.max(chosenStep === 1 && skipMethod ? 2 : chosenStep, firstStep)) as 0 | 1 | 2;
+  const reached = cardGone && chosenStep === 2 ? 1 : chosenStep;
+  const step = (days === null ? 0 : Math.max(reached === 1 && skipMethod ? 2 : reached, firstStep)) as 0 | 1 | 2;
 
   // the duration step leads on by a tap, the nav stays; past it the step's own buttons lead on
   useHideNav(step > 0);
@@ -209,7 +214,11 @@ export function PlanWizardPage() {
             access={access}
             selected={pickedMethod}
             onSelect={setMethod}
-            onNext={() => setStep(2)}
+            onNext={() => {
+              // the row taken by default is a pick from here on
+              setMethod(pickedMethod);
+              setStep(2);
+            }}
             onBack={onBack}
           />
         )}
