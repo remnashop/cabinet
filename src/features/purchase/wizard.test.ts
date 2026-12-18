@@ -140,10 +140,9 @@ it("durationUnit reads 0 days as forever", () => {
 it("typeNoticeKey says what a change carries over, from what the quote credits", () => {
   const quote = (change_credit: string, change_credit_days: number) => ({ change_credit, change_credit_days });
 
-  expect(typeNoticeKey("RENEW", quote("0", 0))).toBe("RENEW");
-  expect(typeNoticeKey("CHANGE", quote("0", 109))).toBe("CHANGE");
-  expect(typeNoticeKey("CHANGE", quote("500.00", 0))).toBe("CHANGE_CREDIT");
-  expect(typeNoticeKey("CHANGE", quote("0", 0))).toBe("CHANGE_NO_CARRY");
+  expect(typeNoticeKey(quote("0", 109))).toBe("CHANGE");
+  expect(typeNoticeKey(quote("500.00", 0))).toBe("CHANGE_CREDIT");
+  expect(typeNoticeKey(quote("0", 0))).toBe("CHANGE_NO_CARRY");
 });
 
 it("parseDaysParam keeps 0 (unlimited) and drops a missing or broken value", () => {

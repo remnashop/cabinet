@@ -36,13 +36,11 @@ export function changePath(subId: number, code: string | null): string {
   return `/purchase?type=CHANGE&sub=${subId}${code ? `&code=${code}` : ""}`;
 }
 
-/** Which "what happens to your subscription" text the summary shows, from what the quote credits: an unlimited
+/** Which "what happens to your subscription" text a plan change shows, from what the quote credits: an unlimited
     one's payment off the price, or days on a fixed term. */
 export function typeNoticeKey(
-  type: Exclude<PurchaseType, "NEW">,
   quote: Pick<Quote, "change_credit" | "change_credit_days">,
-): "RENEW" | "CHANGE" | "CHANGE_CREDIT" | "CHANGE_NO_CARRY" {
-  if (type === "RENEW") return "RENEW";
+): "CHANGE" | "CHANGE_CREDIT" | "CHANGE_NO_CARRY" {
   if (Number(quote.change_credit) > 0) return "CHANGE_CREDIT";
   return quote.change_credit_days > 0 ? "CHANGE" : "CHANGE_NO_CARRY";
 }

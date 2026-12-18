@@ -18,7 +18,6 @@ import {
 import { useShownLegalLocale } from "@entities/legal/api";
 import { LegalNotice } from "@entities/legal/LegalNotice";
 import { useMeQuery } from "@entities/session/api";
-import { useAutoRenewQuery } from "@entities/subscription/api";
 import { AwaitPaymentButton } from "@features/payment/AwaitPaymentButton";
 import { StarsInvoiceError, UnsafePaymentUrlError } from "@features/payment/start-payment";
 import { isValidEmail, methodLabel, typeNoticeKey } from "@features/purchase/wizard";
@@ -117,9 +116,6 @@ export function SummaryStep({
     setConsentedTo(checked && terms ? terms.terms_id : null);
   };
   const consentRequired = !!method.recurring_required && !!quote.data && Number(quote.data.final_price) > 0;
-  // paying by hand without a new consent: what happens to the auto-renewal already on
-  const current = useAutoRenewQuery(type !== "NEW" ? subId : null).data;
-  const keepsAutoRenew = !!current?.enabled && !current.customer_disabled && !consented && !method.recurring_required;
 
   // isPending only lands on the next render: two taps in one frame would create two orders
   const inFlight = useRef(false);
@@ -275,15 +271,10 @@ export function SummaryStep({
         </Card>
         </div>
       )}
-      {/* what paying does to the subscription the order is for */}
-      {type !== "NEW" && quote.data && (
+      {/* a change replaces the subscription: say what carries over */}
+      {type === "CHANGE" && quote.data && (
         <p className="px-3 text-xs text-warning">
-          {t(`purchase.typeNotice.${typeNoticeKey(type, quote.data)}`, { count: quote.data.change_credit_days })}
-        </p>
-      )}
-      {keepsAutoRenew && (
-        <p className="px-3 text-xs text-warning">
-          {t(type === "CHANGE" ? "purchase.recurring.planChange" : "purchase.recurring.preserved")}
+          {t(`purchase.typeNotice.${typeNoticeKey(quote.data)}`, { count: quote.data.change_credit_days })}
         </p>
       )}
       <div className="flex flex-col gap-2">

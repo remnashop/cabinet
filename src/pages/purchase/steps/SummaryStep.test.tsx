@@ -44,13 +44,6 @@ vi.mock("@entities/plan/api", async () => {
       useQuery({ queryKey: ["recurring-terms", input], queryFn: fetchTerms, enabled: input !== null }),
   };
 });
-const autoRenew = vi.hoisted(() => ({ current: null as object | null, asked: [] as (number | null)[] }));
-vi.mock("@entities/subscription/api", () => ({
-  useAutoRenewQuery: (id: number | null) => {
-    autoRenew.asked.push(id);
-    return { data: id === null ? undefined : autoRenew.current };
-  },
-}));
 vi.mock("@entities/session/api", () => ({ useMeQuery: () => ({ data: { email: null } }) }));
 // the wait itself (polling, the result screen) is its own; here only how the summary hands over and takes back
 vi.mock("@features/payment/AwaitPaymentButton", () => ({
@@ -120,7 +113,6 @@ const checkoutBody = () => vi.mocked(createCheckout).mock.calls[0][0];
 
 beforeEach(() => {
   vi.mocked(createCheckout).mockClear();
-  autoRenew.current = null;
   fetchQuote.mockReset().mockResolvedValue(QUOTE);
   fetchTerms.mockReset().mockResolvedValue({ terms: TERMS });
   container = document.createElement("div");
@@ -416,26 +408,10 @@ describe("SummaryStep auto-renewal", () => {
     expect(checkoutBody()).toMatchObject({ recurring_consent: true, recurring_terms_id: TERMS.terms_id });
   });
 
-  it.each([
-    ["RENEW", "does not cancel auto-renewal"],
-    ["CHANGE", "turns off auto-renewal of the previous subscription"],
-  ] as const)("on %s says what happens to the auto-renewal already on", async (type, notice) => {
-    autoRenew.current = { enabled: true, customer_disabled: false };
-    await render(type, 9, false, undefined, undefined, null, true, { recurring_available: true });
+  it("warns about nothing on a renewal: the title already says what happens", async () => {
+    await render("RENEW", 9, false, undefined, undefined, null, true, { recurring_available: true });
     await until(() => expect(container.textContent).toContain(TERMS.summary));
-    expect(container.textContent).toContain(notice);
-    await act(async () => consentToggle().click());
-    expect(container.textContent).not.toContain(notice);
-    autoRenew.current = { enabled: false, customer_disabled: true };
-    await render(type, 9, false, undefined, undefined, null, true, { recurring_available: true });
-    await tick();
-    expect(container.textContent).not.toContain(notice);
-  });
-
-  it("asks nothing about auto-renewal for a new subscription", async () => {
-    autoRenew.asked.length = 0;
-    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
-    expect(autoRenew.asked.every((id) => id === null)).toBe(true);
+    expect(container.querySelector(".text-warning")).toBeNull();
   });
 
   it("shakes the consent for a recurring-only method instead of paying, until the customer consents", async () => {
