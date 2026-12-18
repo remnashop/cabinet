@@ -103,7 +103,7 @@ export function NotificationsList({
         <button
           type="button"
           onClick={() => clear.mutate()}
-          className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+          className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
         >
           <Trash2 className="size-3.5" />
           {t("header.clear")}

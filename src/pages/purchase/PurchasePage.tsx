@@ -38,7 +38,7 @@ function OldPrice({ price, percent, dimmed }: { price: string; percent: number |
   return (
     <span className="flex items-center gap-1.5 text-xs">
       <span className="text-muted-foreground line-through">{price}</span>
-      <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${dimmed ? "bg-white/10" : "bg-white/20"}`}>
+      <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${dimmed ? "bg-tint/10" : "bg-tint/20"}`}>
         −{percent}%
       </span>
     </span>
@@ -61,7 +61,7 @@ function PlanCard(props: { plan: Plan; currency: string; to?: string; state?: ob
     <>
       {plan.badge && !dimmed && (
         <span
-          className="pointer-events-none absolute inset-y-0 -left-1/2 hidden w-1/2 bg-linear-to-r from-transparent via-white/[0.06] to-transparent motion-safe:block motion-safe:animate-shine"
+          className="pointer-events-none absolute inset-y-0 -left-1/2 hidden w-1/2 bg-linear-to-r from-transparent via-tint/[0.06] to-transparent motion-safe:block motion-safe:animate-shine"
         />
       )}
       {/* phone: the name, the description, what's inside with the price beside it, the button under them; desktop: one
@@ -79,14 +79,14 @@ function PlanCard(props: { plan: Plan; currency: string; to?: string; state?: ob
             <span className="truncate text-base font-bold">{plan.name}</span>
           </span>
           {current ? (
-            <span className="shrink-0 rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
+            <span className="shrink-0 rounded-full bg-tint/20 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide">
               {t("purchase.currentPlan")}
             </span>
           ) : (
             plan.badge && (
               <span
                 className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                  dimmed ? "bg-white/10" : "bg-primary text-primary-foreground"
+                  dimmed ? "bg-tint/10" : "bg-primary text-primary-foreground"
                 }`}
               >
                 {t(`purchase.badge.${plan.badge}`)}

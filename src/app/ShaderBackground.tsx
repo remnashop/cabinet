@@ -4,6 +4,7 @@ import { useAppearanceQuery } from "@entities/appearance/api";
 import { DEFAULT_TIME_SCALE, type ShaderUniforms } from "@app/shaderState";
 import { hexToRgbNormalized, rgbToHex } from "@shared/lib/color";
 import { resolveShaderStops, type ShaderColors } from "@shared/lib/shaderPalette";
+import { setTelegramColor } from "@shared/telegram";
 
 const MIN_FRAME_INTERVAL_MS = 1000 / 30;
 const BUFFER_SCALE = 0.5;
@@ -166,8 +167,29 @@ function applyColors(uniforms: ShaderUniforms, accentColor: string | null, color
 // a stored appearance from before shader colors existed has none
 const FOLLOW_ACCENT: ShaderColors = { base: null, tones: null };
 
-/** App-wide noise-gradient background on one full-viewport canvas, mounted once at the app root. */
+/** App-wide background, mounted once at the app root: the noise-gradient canvas, or the base color alone. */
 export function ShaderBackground() {
+  const { data: appearance } = useAppearanceQuery();
+  if (appearance?.backgroundMode === "SOLID") return <SolidBackground />;
+  return <ShaderCanvas />;
+}
+
+function SolidBackground() {
+  const { data: appearance } = useAppearanceQuery();
+  const accentColor = appearance?.primaryColor ?? null;
+  const shaderColors = appearance?.shaderColors ?? FOLLOW_ACCENT;
+
+  // no canvas, so no WebGL context at all
+  useEffect(() => {
+    const color = resolveShaderStops(accentColor, shaderColors)[0];
+    document.documentElement.style.backgroundColor = color;
+    setTelegramColor(color);
+  }, [accentColor, shaderColors]);
+
+  return null;
+}
+
+function ShaderCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const uniformsRef = useRef<ShaderUniforms | null>(null);
   const loopRef = useRef<{ redraw: () => void; resume: () => void; stop: () => void } | null>(null);
@@ -177,7 +199,7 @@ export function ShaderBackground() {
   // hidden until the shop's colors are known (stored from the last visit or fetched): no flash of the default ones
   const loaded = appearance !== undefined;
   // off keeps the last frame on screen: the brand gradient stays, the GPU rests
-  const shaderEnabled = appearance?.shaderEnabled ?? false;
+  const shaderEnabled = appearance?.backgroundMode === "ANIMATED";
   const enabledRef = useRef(shaderEnabled);
 
   useEffect(() => {
@@ -400,7 +422,9 @@ export function ShaderBackground() {
     if (!loaded) return;
     const rgb = resolveShaderStops(accentColor, shaderColors).map(hexToRgbNormalized);
     const average = (channel: number) => (rgb.reduce((sum, color) => sum + color[channel], 0) / rgb.length) * 255;
-    document.documentElement.style.backgroundColor = rgbToHex(average(0), average(1), average(2));
+    const color = rgbToHex(average(0), average(1), average(2));
+    document.documentElement.style.backgroundColor = color;
+    setTelegramColor(color);
   }, [loaded, accentColor, shaderColors]);
 
   // a refetched appearance; updates the running shader's uniforms in place

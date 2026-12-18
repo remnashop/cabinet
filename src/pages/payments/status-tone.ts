@@ -15,6 +15,6 @@ export const STATUS_ICON_TONE: Record<Transaction["status"], string> = {
   PAID: "bg-success/15 text-success",
   PENDING: "bg-warning/15 text-warning",
   FAILED: "bg-error/15 text-error",
-  CANCELED: "bg-white/[0.06] text-muted-foreground",
+  CANCELED: "bg-tint/[0.06] text-muted-foreground",
   REFUNDED: "bg-accent text-primary",
 };

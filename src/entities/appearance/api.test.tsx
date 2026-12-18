@@ -35,7 +35,21 @@ describe("toAppearance", () => {
     expect(result.brandName).toBe("Acme");
     expect(result.logoUrl).toBe("/api/appearance/cabinet/logo?v=1");
     expect(result.faviconUrl).toBe("/api/appearance/cabinet/favicon?v=1");
-    expect(result.shaderEnabled).toBe(false);
+    expect(result.backgroundMode).toBe("STATIC");
+  });
+
+  it("takes the background mode over the older shader switch", () => {
+    expect(toAppearance({ ...EMPTY, background_mode: "SOLID" }, 1).backgroundMode).toBe("SOLID");
+    expect(toAppearance(EMPTY, 1).backgroundMode).toBe("ANIMATED");
+  });
+
+  it("takes the theme, empty when the server doesn't send it", () => {
+    const result = toAppearance({ ...EMPTY, theme_colors: { foreground: "#000000" }, custom_css: "a{}" }, 1);
+
+    expect(result.themeColors).toEqual({ foreground: "#000000" });
+    expect(result.customCss).toBe("a{}");
+    expect(toAppearance(EMPTY, 1).themeColors).toEqual({});
+    expect(toAppearance(EMPTY, 1).customCss).toBe("");
   });
 
   it("takes the snowfall switch", () => {

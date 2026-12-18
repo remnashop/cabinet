@@ -38,7 +38,7 @@ function DurationTile({
       onClick={onClick}
       // an odd one out takes the whole last row; p-5 keeps the saving pill (r 10) concentric in the 32px corner, p-4 near
       // enough in the desktop's 24px one, as the panel's cards
-      className="relative flex flex-col gap-3 overflow-hidden rounded-card glass-panel p-5 lg:p-4 text-left transition-colors last:odd:col-span-2 enabled:hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-50"
+      className="relative flex flex-col gap-3 overflow-hidden rounded-card glass-panel p-5 lg:p-4 text-left transition-colors last:odd:col-span-2 enabled:hover:bg-tint/[0.06] disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Ripple />
       <span className="flex min-h-5 items-center justify-between gap-2">

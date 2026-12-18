@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 
 /** The 36px bordered glass circle of a title (a card's, the header's page icon); IconButton wears it too. */
 export const HEADER_CIRCLE_CLASS =
-  "flex size-9 shrink-0 items-center justify-center rounded-full border border-glass-border bg-white/[0.05]";
+  "flex size-9 shrink-0 items-center justify-center rounded-full border border-glass-border bg-tint/[0.05]";
 
 /**
  * The panel's IconCircle. A row's: 32px, its fill and ink from tone, e.g. a payment's status (bg-success/15
@@ -11,7 +11,7 @@ export const HEADER_CIRCLE_CLASS =
 export function IconCircle({
   icon: Icon,
   glyph,
-  tone = "bg-white/[0.06] text-foreground",
+  tone = "bg-tint/[0.06] text-foreground",
   header = false,
   className = "",
 }: {

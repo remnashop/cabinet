@@ -37,7 +37,7 @@ const BAR_TONE = {
   warning: "bg-warning shadow-[0_0_10px_var(--color-warning)]",
   error: "bg-error shadow-[0_0_10px_var(--color-error)]",
 };
-const DOT_TONE = { ok: "bg-white/50", warning: "bg-warning", error: "bg-error" };
+const DOT_TONE = { ok: "bg-tint/50", warning: "bg-warning", error: "bg-error" };
 // the strip's highlight (.glow) in the alert's color; a disabled or deleted one has nothing to hurry about
 const RING_TONE = {
   ok: "",
@@ -121,7 +121,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
   return (
     <div className={`@container/card relative h-full w-full rounded-subscription ${selected && !alert ? SELECTED_EDGE : ""}`}>
       <div
-        className={`relative flex h-full w-full flex-col overflow-hidden rounded-subscription border border-white/[0.14] bg-white/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
+        className={`relative flex h-full w-full flex-col overflow-hidden rounded-subscription border border-tint/[0.14] bg-tint/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
           inactive ? "text-muted-foreground" : "text-foreground"
         }`}
       >
@@ -164,7 +164,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
               </div>
               {ratio !== null && (
                 <div className="h-[clamp(10px,2.8cqw,14px)] overflow-hidden rounded-full bg-black/[0.28] lg:h-2.5">
-                  <div className={`h-full rounded-full ${inactive ? "bg-white/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
+                  <div className={`h-full rounded-full ${inactive ? "bg-tint/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
                 </div>
               )}
               {/* used up: nothing "left of" it to speak of, the strip says why; the empty line keeps the traffic where
@@ -267,7 +267,7 @@ export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where 
       <button
         type="button"
         onClick={() => openExternal(channel)}
-        className={`relative w-full text-left ${className} transition-colors hover:bg-white/[0.06]`}
+        className={`relative w-full text-left ${className} transition-colors hover:bg-tint/[0.06]`}
       >
         <Ripple />
         {content}
@@ -275,7 +275,7 @@ export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where 
     );
   }
   return link ? (
-    <Link to={link} className={`relative ${className} transition-colors hover:bg-white/[0.06]`}>
+    <Link to={link} className={`relative ${className} transition-colors hover:bg-tint/[0.06]`}>
       <Ripple />
       {content}
     </Link>

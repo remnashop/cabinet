@@ -171,7 +171,7 @@ const TONES: Record<Tone, { label: string; variants: Variant[]; title: string; h
 };
 
 const pill = (on: boolean) =>
-  on ? "border-primary/45 bg-primary/15 text-primary" : "border-white/[0.14] bg-white/[0.05] text-foreground";
+  on ? "border-primary/45 bg-primary/15 text-primary" : "border-tint/[0.14] bg-tint/[0.05] text-foreground";
 
 /** A bar at the foot of the screen: the tone, then its numbers; each opens the result screen with its mark, replaying it. */
 export function CheckVariants({ onDone }: { onDone: () => void }) {
@@ -207,7 +207,7 @@ export function CheckVariants({ onDone }: { onDone: () => void }) {
         </div>
       </Modal>
       <div className="fixed inset-x-0 bottom-[calc(16px+var(--safe-bottom,0px))] z-50 flex justify-center px-4">
-        <div className="flex max-w-full flex-col gap-2 rounded-2xl border border-white/[0.14] bg-popover/90 p-2.5 backdrop-blur-2xl">
+        <div className="flex max-w-full flex-col gap-2 rounded-2xl border border-tint/[0.14] bg-popover/90 p-2.5 backdrop-blur-2xl">
           <div className="flex items-center justify-between gap-3 px-1 text-xs">
             <span className="truncate text-muted-foreground">
               {picked !== null ? `${picked + 1}. ${variants[picked][0]}` : "Выберите вариант"}

@@ -36,7 +36,7 @@ interface ModalProps {
 }
 
 const ICON_TONE = {
-  glass: "border-glass-border bg-white/[0.05] text-foreground",
+  glass: "border-glass-border bg-tint/[0.05] text-foreground",
   danger: "border-error/30 bg-error/10 text-error",
 } as const;
 
@@ -194,7 +194,7 @@ export function Modal({
             exit={reduced ? { opacity: 0, transition: FADE_OUT } : { opacity: 0, scale: 0.94, y: 8, transition: FADE_OUT }}
             className={`flex max-h-[min(calc(var(--tg-viewport-stable-height,100dvh)*0.85),100%)] w-full ${narrow ? "max-w-sm" : "max-w-2xl"} flex-col rounded-dialog outline-none glass-dialog`}
           >
-            <div className="flex shrink-0 items-center gap-3 border-b border-white/[0.08] p-4">
+            <div className="flex shrink-0 items-center gap-3 border-b border-tint/[0.08] p-4">
               {(Icon || glyph) && (
                 <div className={`flex size-9 shrink-0 items-center justify-center rounded-full border ${ICON_TONE[iconTone]}`}>
                   {Icon ? <Icon className="size-4" /> : glyph}
@@ -209,7 +209,7 @@ export function Modal({
                   type="button"
                   onClick={onClose}
                   // 36px like the header circle, no edge or fill of its own: the panel DialogHeader's IconButton
-                  className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                  className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
                 >
                   <Ripple />
                   <X className="size-4" />
@@ -224,7 +224,7 @@ export function Modal({
               </DialogContext.Provider>
             </AnimatedHeight>
             {/* DialogFooter's buttons land here; empty, the strip is gone */}
-            <div ref={setFooterEl} className="flex shrink-0 justify-end gap-2 border-t border-white/[0.08] p-4 empty:hidden" />
+            <div ref={setFooterEl} className="flex shrink-0 justify-end gap-2 border-t border-tint/[0.08] p-4 empty:hidden" />
           </motion.div>
           )}
           </AnimatePresence>
