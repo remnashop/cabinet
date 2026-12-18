@@ -31,9 +31,16 @@ export function SavedCards() {
     return names ? <span className="block truncate">{t("savedCards.autoRenew", { names })}</span> : null;
   };
   const pickedNames = picked ? renewed(picked) : "";
-  // no heading above the rows: the word says what they are
+  // no heading above the rows: the word says what they are; on a phone narrower than 360px it wraps, so "Card" there
   const title = (card: OwnSavedMethod) =>
-    card.kind === "BANK_CARD" && card.last4 ? t("savedCards.savedCard", { last4: card.last4 }) : savedCardLabel(card, t);
+    card.kind === "BANK_CARD" && card.last4 ? (
+      <>
+        <span className="hidden min-[360px]:inline">{t("savedCards.savedCard", { last4: card.last4 })}</span>
+        <span className="min-[360px]:hidden">{savedCardLabel(card, t)}</span>
+      </>
+    ) : (
+      savedCardLabel(card, t)
+    );
 
   return (
     <>

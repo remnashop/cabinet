@@ -77,8 +77,9 @@ it("shows nothing on a backend without saved cards", async () => {
 it("lists each card with the subscriptions it renews", async () => {
   cards = () => Response.json({ items: [CARD, SPARE], total: 2 });
   await render();
-  await until(() => expect(button("Saved card\u00a0••\u00a04444")?.textContent).toBe("Saved card\u00a0••\u00a04444auto-renewal: Pro, Basic"));
-  expect(button("Saved card\u00a0••\u00a05555")?.textContent).toBe("Saved card\u00a0••\u00a05555");
+  await until(() => expect(button("Saved card\u00a0••\u00a04444")?.textContent).toContain("auto-renewal: Pro, Basic"));
+  // the long name above 360px, the short one below it
+  expect(button("Saved card\u00a0••\u00a05555")?.textContent).toBe("Saved card\u00a0••\u00a05555Card\u00a0••\u00a05555");
 });
 
 it("names the subscriptions that lose auto-renewal, then removes the card and refreshes what used it", async () => {
@@ -89,9 +90,9 @@ it("names the subscriptions that lose auto-renewal, then removes the card and re
   client.setQueryData(["auto-renew", 1], {});
   await act(async () => button("Saved card\u00a0••\u00a04444")!.click());
   await until(() => expect(document.body.textContent).toContain("Auto-renewal will be turned off for: Pro, Basic."));
-  // named once, in the title: the row behind the dialog is the other mention
+  // named once, in the title: the row behind the dialog holds the other two (its long and short name)
   expect(document.body.textContent).toContain("Unlink card\u00a0••\u00a04444?");
-  expect(document.body.textContent?.split("••\u00a04444")).toHaveLength(3);
+  expect(document.body.textContent?.split("••\u00a04444")).toHaveLength(4);
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
 
   cards = () => Response.json({ items: [], total: 0 });
