@@ -25,9 +25,10 @@ export function SavedCards() {
     card.auto_renew_subscription_ids
       .map((id) => subscriptions.data?.items.find((s) => s.id === id)?.plan_name ?? `#${id}`)
       .join(", ");
+  // one line however many subscriptions renew from it, so every row keeps its height; the removal dialog names them all
   const caption = (card: OwnSavedMethod) => {
     const names = renewed(card);
-    return names ? t("savedCards.autoRenew", { names }) : "";
+    return names ? <span className="block truncate">{t("savedCards.autoRenew", { names })}</span> : null;
   };
   const pickedNames = picked ? renewed(picked) : "";
   // no heading above the rows: the word says what they are
