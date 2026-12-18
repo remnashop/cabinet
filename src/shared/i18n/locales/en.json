@@ -164,6 +164,7 @@
     "CAPTCHA_FAILED": "The check failed, try again",
     "PRICE_CHANGED": "The price has changed, check the new total and pay again",
     "SAVED_CHARGE_IN_PROGRESS": "The previous payment is still being processed. Don’t pay again: wait for its result",
+    "SAVED_METHOD_CHARGING": "A payment with this card is still being processed. You can unlink the card once it has a result",
     "SAVED_METHOD_DECLINED": "The bank declined the payment. Choose another payment method",
     "SAVED_METHOD_NOT_AVAILABLE": "This card can no longer be used here. Choose another method",
     "SAVED_METHOD_NOT_FOUND": "This card has already been unlinked",
