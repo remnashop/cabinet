@@ -11,9 +11,6 @@ import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 import { EventList, EventRow } from "@shared/ui/EventList";
 import { IconCircle } from "@shared/ui/IconCircle";
 
-const expiry = ({ expiry_month: month, expiry_year: year }: OwnSavedMethod) =>
-  month && year ? `${String(month).padStart(2, "0")}/${String(year % 100).padStart(2, "0")}` : null;
-
 /** The cards kept in the account; a tap offers to remove one. No cards, no block. */
 export function SavedCards() {
   const { t } = useTranslation();
@@ -29,9 +26,8 @@ export function SavedCards() {
       .map((id) => subscriptions.data?.items.find((s) => s.id === id)?.plan_name ?? `#${id}`)
       .join(", ");
   const caption = (card: OwnSavedMethod) => {
-    const date = expiry(card);
     const names = renewed(card);
-    return [date && t("savedCards.until", { date }), names && t("savedCards.autoRenew", { names })].filter(Boolean).join(" · ");
+    return names ? t("savedCards.autoRenew", { names }) : "";
   };
   const pickedNames = picked ? renewed(picked) : "";
 

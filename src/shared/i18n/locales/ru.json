@@ -765,7 +765,6 @@
     "card": "Карта",
     "unnamed": "Сохранённый способ",
     "unnumbered": "{{name}} (сохранено)",
-    "until": "до {{date}}",
     "autoRenew": "автопродление: {{names}}",
     "removeCardTitle": "Отвязать карту\u00a0••\u00a0{{last4}}?",
     "removeTitle": "Отвязать способ оплаты?",

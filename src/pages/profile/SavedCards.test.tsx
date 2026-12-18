@@ -74,10 +74,10 @@ it("shows nothing on a backend without saved cards", async () => {
   expect(container.innerHTML).toBe("");
 });
 
-it("lists each card with its expiry and the subscriptions it renews", async () => {
+it("lists each card with the subscriptions it renews", async () => {
   cards = () => Response.json({ items: [CARD, SPARE], total: 2 });
   await render();
-  await until(() => expect(button("Card\u00a0••\u00a04444")?.textContent).toContain("until 08/28 · auto-renewal: Pro, Basic"));
+  await until(() => expect(button("Card\u00a0••\u00a04444")?.textContent).toBe("Card\u00a0••\u00a04444auto-renewal: Pro, Basic"));
   expect(button("Card\u00a0••\u00a05555")?.textContent).toBe("Card\u00a0••\u00a05555");
 });
 

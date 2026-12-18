@@ -707,7 +707,6 @@
     "card": "Card",
     "unnamed": "Saved method",
     "unnumbered": "{{name}} (saved)",
-    "until": "until {{date}}",
     "autoRenew": "auto-renewal: {{names}}",
     "removeCardTitle": "Unlink card\u00a0••\u00a0{{last4}}?",
     "removeTitle": "Unlink the payment method?",
