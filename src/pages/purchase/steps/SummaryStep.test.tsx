@@ -44,7 +44,8 @@ vi.mock("@entities/plan/api", async () => {
       useQuery({ queryKey: ["recurring-terms", input], queryFn: fetchTerms, enabled: input !== null }),
   };
 });
-vi.mock("@entities/session/api", () => ({ useMeQuery: () => ({ data: { email: null } }) }));
+const account = vi.hoisted(() => ({ email: null, is_review_account: false }));
+vi.mock("@entities/session/api", () => ({ useMeQuery: () => ({ data: account }) }));
 // the wait itself (polling, the result screen) is its own; here only how the summary hands over and takes back
 vi.mock("@features/payment/AwaitPaymentButton", () => ({
   AwaitPaymentButton: ({ orderId, onStop }: { orderId: number; onStop: (reason: string | null) => void }) => (
@@ -112,6 +113,7 @@ const payButton = () => container.querySelector<HTMLButtonElement>("form > div:l
 const checkoutBody = () => vi.mocked(createCheckout).mock.calls[0][0];
 
 beforeEach(() => {
+  account.is_review_account = false;
   vi.mocked(createCheckout).mockClear();
   fetchQuote.mockReset().mockResolvedValue(QUOTE);
   fetchTerms.mockReset().mockResolvedValue({ terms: TERMS });
@@ -352,6 +354,45 @@ describe("SummaryStep", () => {
 });
 
 describe("SummaryStep auto-renewal", () => {
+  it("lets the reviewer toggle the preview without creating recurring consent", async () => {
+    account.is_review_account = true;
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: false, method: "SBP" });
+    await until(() => expect(container.textContent).toContain("Auto-renewal preview"));
+    const preview = [...container.querySelectorAll("button")].find((b) => b.textContent === "Auto-renewal preview")!;
+    expect(container.textContent).toContain("Payment remains one-time");
+    const off = preview.innerHTML;
+    await act(async () => preview.click());
+    expect(preview.innerHTML).not.toBe(off);
+    await act(async () => preview.click());
+    expect(preview.innerHTML).toBe(off);
+    await act(async () => preview.click());
+    expect(fetchTerms).not.toHaveBeenCalled();
+    expect(createCheckout).not.toHaveBeenCalled();
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalledOnce());
+    expect(checkoutBody()).not.toHaveProperty("recurring_consent");
+    expect(checkoutBody()).not.toHaveProperty("recurring_terms_id");
+  });
+
+  it.each([
+    [false, "YOOKASSA", "100"],
+    [true, "TELEGRAM_STARS", "100"],
+    [true, "YOOKASSA", "0"],
+  ] as const)("hides preview for reviewer=%s, gateway=%s, total=%s", async (review, gateway, price) => {
+    account.is_review_account = review;
+    fetchQuote.mockResolvedValue({ ...QUOTE, final_price: price });
+    await render("NEW", null, false, undefined, undefined, null, true, { gateway_type: gateway, recurring_available: false });
+    await until(() => expect(payButton().disabled).toBe(false));
+    expect(container.textContent).not.toContain("Auto-renewal preview");
+  });
+
+  it("keeps real terms for a reviewer when renewal is available", async () => {
+    account.is_review_account = true;
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    expect(container.textContent).not.toContain("Auto-renewal preview");
+  });
+
   // the full-width switch: "Turn on auto-renewal" while off, "Auto-renewal on" while on
   const consentToggle = () =>
     [...container.querySelectorAll("button")].find((b) => /Turn on auto-renewal|Auto-renewal on/.test(b.textContent ?? ""))!;

@@ -106,6 +106,10 @@ export function SummaryStep({
   };
   const recurring = useRecurringTermsQuery(method.recurring_available ? selection : null);
   const terms = recurring.data?.terms ?? null;
+  const showPreview = me.data?.is_review_account === true &&
+    method.gateway_type === "YOOKASSA" && method.recurring_available === false &&
+    !method.recurring_required && !method.card && method.saved_method_id == null &&
+    !!quote.data && Number(quote.data.final_price) > 0;
   // a tick accepts only the terms it was given, not ones shown later; a box the shop starts ticked
   // follows the terms shown until the customer unticks it
   const [consentedTo, setConsentedTo] = useState<string | null>(null);
@@ -248,6 +252,7 @@ export function SummaryStep({
         </FormError>
       )}
       {stopReason && <FormError>{stopReason}</FormError>}
+      {showPreview && !terms && <RenewalPreview />}
       {terms && (
         <div ref={consentCardRef}>
         <Card round>
@@ -304,5 +309,29 @@ export function SummaryStep({
         />
       </div>
     </form>
+  );
+}
+
+
+// Local UI state only. Never share the real consent state or fabricate a terms ID.
+function RenewalPreview() {
+  const { t } = useTranslation();
+  const [checked, setChecked] = useState(false);
+  return (
+    <Card round>
+      <div className="flex flex-col gap-3">
+        <OptionRow selected={checked} onClick={() => setChecked(!checked)}>
+          <span className="flex items-center gap-2.5 text-sm">
+            {checked ? (
+              <SquareCheck className="size-4 shrink-0 text-primary" />
+            ) : (
+              <Square className="size-4 shrink-0" />
+            )}
+            {t("purchase.recurring.preview")}
+          </span>
+        </OptionRow>
+        <p className="text-xs text-foreground/80">{t("purchase.recurring.previewNote")}</p>
+      </div>
+    </Card>
   );
 }

@@ -498,6 +498,8 @@
     "recurring": {
       "termsLink": "auto-renewal terms",
       "termsTitle": "Auto-renewal terms",
+      "preview": "Auto-renewal preview",
+      "previewNote": "Auto-renewal is off in this shop. This checkbox is for review only. Payment remains one-time.",
       "turnOn": "Turn on auto-renewal",
       "enabled": "Auto-renewal on",
       "required": "This payment method works only with auto-renewal: turn it on to pay."
