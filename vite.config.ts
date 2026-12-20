@@ -18,6 +18,10 @@ export default defineConfig(() => ({
       "@shared": layer("shared"),
     },
   },
+  build: {
+    // Safari before 16.4 drops a whole `@media (width >= …)` rule; this target compiles it to min-width
+    cssTarget: "safari16.0",
+  },
   server: {
     // a tunnel (Mini App testing) arrives under its own hostname
     allowedHosts: true,
