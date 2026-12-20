@@ -7,6 +7,8 @@ export interface CabinetSettings {
   device_single_reset_enabled: boolean;
   device_all_reset_enabled: boolean;
   device_all_reset_cooldown_hours: number;
+  // false: "delete all" keeps the subscription link; absent on a backend before the setting, which always changes it
+  device_all_reset_changes_link?: boolean;
   link_reset_enabled: boolean;
   referral_reset_enabled: boolean;
   bot_username: string | null;

@@ -380,6 +380,7 @@
     "deleteDeviceTitle": "Delete device?",
     "deleteDeviceText": "“{{name}}” will be disconnected from the subscription and lose access. You can connect again any time",
     "deleteAllTitle": "Delete all devices?",
+    "deleteAllTextKeepLink": "Every device loses access, but the subscription link stays the same. To connect again, refresh the subscription in the app",
     "deleteAllText": "The subscription link changes and every device loses access. Connect them again with the new link",
     "trialText_one": "Try it free for {{count}} day",
     "trialText_other": "Try it free for {{count}} days",

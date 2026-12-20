@@ -91,6 +91,8 @@ export function DevicesCard({ subscription, canConnect }: { subscription: OwnSub
     else deleteAll.mutate({ subscriptionId: subscription.id }, { onSettled: close });
   };
 
+  const deleteAllText =
+    settings.data?.device_all_reset_changes_link === false ? t("home.deleteAllTextKeepLink") : t("home.deleteAllText");
   const canDelete = settings.data?.device_single_reset_enabled;
 
   return (
@@ -169,7 +171,7 @@ export function DevicesCard({ subscription, canConnect }: { subscription: OwnSub
       <ConfirmDialog
         open={confirm !== null}
         title={confirm?.kind === "all" ? t("home.deleteAllTitle") : t("home.deleteDeviceTitle")}
-        text={confirm?.kind === "one" ? t("home.deleteDeviceText", { name: confirm.name }) : t("home.deleteAllText")}
+        text={confirm?.kind === "one" ? t("home.deleteDeviceText", { name: confirm.name }) : deleteAllText}
         confirmLabel={t("home.delete")}
         danger
         icon={Trash2}
