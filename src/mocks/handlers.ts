@@ -662,6 +662,7 @@ export const handlers = [
         max_active_subscriptions: scenario.maxActive,
         device_single_reset_enabled: scenario.deviceReset,
         device_all_reset_enabled: scenario.deviceReset,
+        device_all_reset_changes_link: true,
         link_reset_enabled: true,
         referral_reset_enabled: true,
         bot_username: "mock_bot",
