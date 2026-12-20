@@ -63,7 +63,7 @@ function onPressOutsideFrame(event: Event) {
   // the shell, or the page past its 1280px on a wide screen
   const outside = target?.closest?.("[data-app-shell]") || target?.matches?.("html, body, #root");
   if (!close || !outside || target!.closest("[data-app-frame]")) return;
-  if (!window.matchMedia("(width >= 64rem)").matches) return;
+  if (!window.matchMedia("(min-width: 64rem)").matches) return;
   event.preventDefault();
   event.stopPropagation();
   if (event.type === "click") close();
