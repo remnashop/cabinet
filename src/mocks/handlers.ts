@@ -932,8 +932,7 @@ export const handlers = [
 
   http.get(`${API}/users/me/identities`, ({ request }) => unauthorized(request) ?? HttpResponse.json({ items: identities })),
 
-  // linking: google links, yandex finds another account to merge; email code 000000;
-  // the bot's button is played by /link/bot#token=mock_link_token_0123456789
+  // linking: google links, yandex finds another account to merge; email code 000000
   http.post(`${API}/users/me/identities/oauth/:provider/authorize`, ({ request, params }) => {
     const denied = unauthorized(request);
     if (denied) return denied;
@@ -977,9 +976,11 @@ export const handlers = [
   http.post(`${API}/users/me/identities/telegram/deeplink`, ({ request }) => {
     const denied = unauthorized(request);
     if (denied) return denied;
-    const url = new URL("/link/bot", window.location.origin);
-    url.hash = `token=${MOCK_LINK_TOKEN}`;
-    return HttpResponse.json({ bot_url: url.toString(), token: MOCK_LINK_TOKEN, expires_in: 300 });
+    return HttpResponse.json({
+      bot_url: `https://t.me/mock_bot?start=webauth_${MOCK_LINK_TOKEN}`,
+      token: MOCK_LINK_TOKEN,
+      expires_in: 300,
+    });
   }),
 
   // the second poll finds the bot confirmed
@@ -992,14 +993,6 @@ export const handlers = [
     if (telegramLinkPolls % 2 === 1) return HttpResponse.json({ result: null });
     const response = linked("TELEGRAM", "@dev");
     return HttpResponse.json({ result: await response.json() });
-  }),
-
-  http.post(`${API}/users/me/identities/telegram/signin`, async ({ request }) => {
-    const denied = unauthorized(request);
-    if (denied) return denied;
-    const { token } = (await request.json()) as { token: string };
-    if (token !== MOCK_LINK_TOKEN) return apiError(400, "DEEPLINK_EXPIRED", "The sign-in link has expired");
-    return linked("TELEGRAM", "@dev");
   }),
 
   http.post(`${API}/users/me/merge`, async ({ request }) => {

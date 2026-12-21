@@ -863,9 +863,7 @@
     "mergeCountdown_one": "Предложение действует {{count}} минуту",
     "mergeCountdown_few": "Предложение действует {{count}} минуты",
     "mergeCountdown_many": "Предложение действует {{count}} минут",
-    "mergeCountdown_other": "Предложение действует {{count}} минут",
-    "botLinkExpiredTitle": "Ссылка для подключения устарела",
-    "botLinkExpiredHint": "Запросите новую в профиле и откройте её в этом же браузере"
+    "mergeCountdown_other": "Предложение действует {{count}} минут"
   },
   "legal": {
     "loginNotice": "Продолжая, вы принимаете {{documents}}",

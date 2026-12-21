@@ -39,7 +39,6 @@ export const linkApi = {
     apiPost<TelegramLinkRequest, object>(`${BASE}/telegram/deeplink`, { confirm_in_bot: true }),
   telegramCheck: (token: string) =>
     apiPost<TelegramLinkCheck, object>(`${BASE}/telegram/actions/check`, { token }),
-  telegramSignin: (token: string) => apiPost<LinkResult, object>(`${BASE}/telegram/signin`, { token }),
   merge: (token: string) => apiPost<unknown, object>("/users/me/merge", { merge_token: token }),
   oauthCallback: (provider: string, code: string, state: string) =>
     apiPost<LinkResult, object>(`${oauth(provider)}/callback`, { code, state }),
