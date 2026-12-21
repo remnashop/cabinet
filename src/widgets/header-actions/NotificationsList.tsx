@@ -15,6 +15,7 @@ import {
   MonitorSmartphone,
   PackagePlus,
   PlugZap,
+  Power,
   ShieldBan,
   Trash2,
   Undo2,
@@ -53,6 +54,8 @@ const ICONS: Record<string, { icon: LucideIcon; tone?: string }> = {
   SubscriptionTrafficLimitedEvent: { icon: Gauge, tone: WARNING },
   SubscriptionNotConnectedEvent: { icon: PlugZap },
   TorrentBlockerReportEvent: { icon: ShieldBan, tone: WARNING },
+  // an admin's pause and its lift share it: no warning tone
+  SubscriptionSwitchOffEvent: { icon: Power },
   CabinetNewDeviceSignInEvent: { icon: MonitorSmartphone, tone: WARNING },
   AccountsMergedEvent: { icon: Merge },
   ReferralRewardIssuedEvent: { icon: UserPlus },
