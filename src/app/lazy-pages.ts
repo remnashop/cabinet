@@ -27,7 +27,6 @@ export const ReviewSignInPage = lazy(() =>
   import("@pages/login/ReviewSignInPage").then((m) => ({ default: m.ReviewSignInPage })),
 );
 export const BotSignInPage = lazy(() => import("@pages/login/BotSignInPage").then((m) => ({ default: m.BotSignInPage })));
-export const LinkBotPage = lazy(() => import("@pages/link/LinkBotPage").then((m) => ({ default: m.LinkBotPage })));
 export const UnsubscribePage = lazy(() =>
   import("@pages/unsubscribe/UnsubscribePage").then((m) => ({ default: m.UnsubscribePage })),
 );

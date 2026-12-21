@@ -803,9 +803,7 @@
     "merged": "Accounts merged",
     "mergedHint": "Subscriptions, payments and sign-in methods are now in one account",
     "mergeCountdown_one": "The offer is valid for {{count}} minute",
-    "mergeCountdown_other": "The offer is valid for {{count}} minutes",
-    "botLinkExpiredTitle": "This link has expired",
-    "botLinkExpiredHint": "Request a new one in your profile and open it in this browser"
+    "mergeCountdown_other": "The offer is valid for {{count}} minutes"
   },
   "legal": {
     "loginNotice": "By continuing, you accept {{documents}}",
