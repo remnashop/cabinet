@@ -115,6 +115,10 @@ interface MockSubscription {
   used_traffic: number | null; // bytes
   link_reset_at: string | null;
   grace_until?: string | null;
+  held?: boolean;
+  hold_until?: string | null;
+  hold_reason?: "TORRENT" | "SHARING" | "ABUSE" | "PAYMENT_REVIEW" | "OTHER" | null;
+  hold_comment?: string | null;
 }
 
 const soldTerms = (traffic: number, devices: number) => ({
@@ -138,6 +142,13 @@ const ALERT_DEMO: [number, number, MockSubscription["status"], number?][] = [
   [40, 100, "ACTIVE"], // used up: LIMITED
   [-2, 30, "EXPIRED"], // expired
   [-2, 30, "EXPIRED", 1], // expired, in grace
+  [40, 30, "DISABLED"], // paused until a date, with a reason and a comment
+  [40, 30, "DISABLED"], // paused until lifted, the shop's comment only
+];
+// the pauses of the demo's last two cards
+const HOLD_DEMO: Partial<MockSubscription>[] = [
+  { held: true, hold_until: daysFromNow(5), hold_reason: "TORRENT", hold_comment: "Пишите в поддержку, если это ошибка." },
+  { held: true, hold_until: null, hold_reason: "OTHER", hold_comment: "Проверяем жалобу на ваш аккаунт." },
 ];
 let subscriptions: MockSubscription[] = scenario.alertDemo
   ? ALERT_DEMO.map(([days, used, status, grace], i) =>
@@ -153,6 +164,7 @@ let subscriptions: MockSubscription[] = scenario.alertDemo
         used_traffic: used * GB,
         link_reset_at: null,
         grace_until: grace === undefined ? null : daysFromNow(grace),
+        ...HOLD_DEMO[i - (ALERT_DEMO.length - HOLD_DEMO.length)],
       }),
     )
   : TEMPLATES.slice(0, scenario.subscriptions).map((template, i) => mockSubscription(template, i));

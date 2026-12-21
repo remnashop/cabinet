@@ -5,6 +5,7 @@ import { apiDelete, apiGet, apiPost, apiPut } from "@shared/api/http";
 import { isMiniApp } from "@shared/telegram";
 
 export type SubscriptionStatus = "ACTIVE" | "LIMITED" | "EXPIRED" | "DISABLED" | "DELETED";
+export type HoldReason = "TORRENT" | "SHARING" | "ABUSE" | "PAYMENT_REVIEW" | "OTHER";
 
 export interface OwnSubscription {
   id: number;
@@ -38,6 +39,12 @@ export interface OwnSubscription {
   connect_signature: string;
   // expired, but the panel keeps a reduced config until then; absent on older backends
   grace_until?: string | null;
+  // an admin's pause, absent on older backends; no end date: until lifted by hand
+  held?: boolean;
+  hold_until?: string | null;
+  hold_reason?: HoldReason | null;
+  // only what the shop chose to tell the customer
+  hold_comment?: string | null;
 }
 
 export interface Trial {

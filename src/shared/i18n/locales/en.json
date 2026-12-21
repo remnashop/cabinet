@@ -316,6 +316,7 @@
     "notice": {
       "deleted": "Subscription deleted",
       "disabled": "Subscription disabled",
+      "heldUntil": "Subscription disabled until {{until}}",
       "channelPaused": "Trial paused",
       "expiredTraffic": "Time and traffic have run out",
       "expired": "Subscription expired on {{date}}",
@@ -341,6 +342,12 @@
       "backTrial": "Get a subscription to get access back",
       "channelTrial": "Rejoin the channel to resume it",
       "disabled": "Access is paused, contact support"
+    },
+    "holdReason": {
+      "TORRENT": "Torrent traffic was spotted, the rules forbid it",
+      "SHARING": "The subscription is used on too many devices",
+      "ABUSE": "The service rules were broken",
+      "PAYMENT_REVIEW": "We're checking your payment"
     },
     "noExpiry": "No end date",
     "left": "Left",
