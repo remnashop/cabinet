@@ -126,13 +126,23 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
   const devices = DEVICES.filter((d) => guide.platforms.some((p) => p.id === d.platform));
   const here = devices.find((d) => d.key === detected);
   const [stage, setStage] = useState<Stage>(here ? "start" : "device");
-  const [at, setAt] = useState(0);
+  const [picked, setAt] = useState(0);
   const [platformId, setPlatformId] = useState<PlatformId | null>(null);
   // set up from the start screen, on the device in hand: no link or QR to carry it over to another
   const [onThisDevice, setOnThisDevice] = useState(false);
   const [appIds, setAppIds] = useState<Partial<Record<PlatformId, string>>>({});
   const platform = guide.platforms.find((p) => p.id === platformId);
   const app = platform && chooseApp(platform, appIds[platform.id] ?? readStorage(appKey(platform.id)));
+  const steps = app
+    ? guideSteps(app.steps, {
+        title: { [i18n.language]: t("connect.addTitle") },
+        body: { [i18n.language]: t("connect.addManually", { app: app.name }) },
+        icon: "plus",
+        buttons: [{ kind: "copy_link", label: {} }],
+      })
+    : [];
+  // a refetched guide can come back shorter than the step it was left on
+  const at = Math.max(0, Math.min(picked, steps.length - 1));
   const [showAll, setShowAll] = useState(false);
   const platforms = PLATFORM_MARKS.filter((p) => guide.platforms.some((g) => g.id === p.id));
   const picking = stage === "start" || stage === "device";
@@ -216,17 +226,11 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
   }
 
   if (!picking && platform && app) {
-    const steps = guideSteps(app.steps, {
-      title: { [i18n.language]: t("connect.addTitle") },
-      body: { [i18n.language]: t("connect.addManually", { app: app.name }) },
-      icon: "plus",
-      buttons: [{ kind: "copy_link", label: {} }],
-    });
     const last = at === steps.length - 1;
     const appRow = platform.apps.length > 1 && <AppRow app={app} onChange={() => go("apps")} />;
-    const pickApp = (picked: ConnectApp) => {
-      setAppIds((prev) => ({ ...prev, [platform.id]: picked.id }));
-      writeStorage(appKey(platform.id), picked.id);
+    const pickApp = ({ id }: ConnectApp) => {
+      setAppIds((prev) => ({ ...prev, [platform.id]: id }));
+      writeStorage(appKey(platform.id), id);
       open(0);
     };
     return (

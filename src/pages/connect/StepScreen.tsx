@@ -138,7 +138,7 @@ function StepButtons({ step, subscription, here }: { step: GuideStep; subscripti
   const { t, i18n } = useTranslation();
   const { kind, external } = step;
   const link = (button: ExternalButton, i: number, look: Look) => (
-    <ExternalAction key={i} button={button} copies={kind === "install" && !here} store={kind === "install"} look={look} />
+    <ExternalAction key={i} button={button} copies={kind !== "text" && !here} store={kind === "install"} look={look} />
   );
   if (kind === "add") {
     // another device takes the subscription by the code above or a pasted link, not by an app link opened here
@@ -263,7 +263,7 @@ export function StepCard({ step, subscription, here }: { step: GuideStep; subscr
           <div className="mt-1.5 flex flex-wrap gap-2">
             {buttons.map((button, i) =>
               button.kind === "external" ? (
-                <ExternalAction key={i} button={button} copies={step.kind === "install" && !here} store={step.kind === "install"} look="chip" />
+                <ExternalAction key={i} button={button} copies={step.kind !== "text" && !here} store={step.kind === "install"} look="chip" />
               ) : button.kind === "deep_link" && here ? (
                 <StepAction key={i} action={deepLinkAction(button, subscription)} icon={Plus} label={pickText(button.label, i18n.language)} look="chip" />
               ) : (

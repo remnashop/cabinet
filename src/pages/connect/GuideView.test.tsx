@@ -187,6 +187,30 @@ describe("GuideView", () => {
     await until(() => labelled(START).length > 0);
   });
 
+  it("stays on the last step when a refetched guide gets shorter", async () => {
+    await show([LONG]);
+    await press(START);
+    await at("Установите");
+    await press("Подключитесь");
+    await at("Подключитесь");
+    await show([{ ...LONG, steps: LONG.steps.slice(0, 3) }]);
+    await at("Добавьте");
+    expect(container.textContent).toContain("Шаг 3 из 3");
+    await back();
+    await at("Разрешите запуск");
+  });
+
+  it("copies a store link of the adding step for another device", async () => {
+    await show([{ ...LONG, steps: [step("Установите и добавьте", store, open)] }]);
+    await press("Настроить на другом устройстве");
+    await press("Другие платформы");
+    await press("Linux");
+    await at("Установите и добавьте");
+    await press("Скачать");
+    expect(telegram.openExternal).not.toHaveBeenCalled();
+    expect(writeText).toHaveBeenCalledWith("https://store.example/a");
+  });
+
   it("hides the nav on steps only", async () => {
     await show([LONG]);
     expect(setNavHidden).toHaveBeenLastCalledWith(false);
