@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ConnectGuide, ConnectStep } from "./api";
-import { buildDeepLink, catalogBuilds, decodeHop, detectPlatform, encodeHop, installLinks, linkDigest, pickText, splitSteps } from "./lib";
+import { buildDeepLink, catalogBuilds, decodeHop, detectPlatform, encodeHop, guideSteps, linkDigest, pickText } from "./lib";
 
 const guide: ConnectGuide = {
   platforms: [
@@ -79,48 +79,36 @@ describe("deep links", () => {
   });
 });
 
-describe("splitSteps", () => {
-  const step = (kind: "external" | "deep_link" | null): ConnectStep => ({
-    title: { en: kind ?? "none" },
-    body: null,
-    icon: "info",
-    buttons:
-      kind === "external"
-        ? [{ kind, label: { en: "Get" }, url: "https://apps.example" }]
-        : kind === "deep_link"
-          ? [{ kind, label: { en: "Add" }, template: "app://{{SUBSCRIPTION_LINK}}", encode: "raw" }]
-          : [],
+describe("guideSteps", () => {
+  const step = (...buttons: ConnectStep["buttons"]): ConnectStep => ({ title: { en: "s" }, body: null, icon: "info", buttons });
+  const store = { kind: "external" as const, label: { en: "Get" }, url: "https://apps.example" };
+  const open = { kind: "deep_link" as const, label: { en: "Add" }, template: "app://{{SUBSCRIPTION_LINK}}", encode: "raw" as const };
+  const own = step({ kind: "copy_link", label: { en: "Copy" } });
+  const [get, add, text] = [step(store), step(open), step()];
+  const kinds = (steps: ConnectStep[]) => guideSteps(steps, own).map((s) => s.kind);
+
+  it("keeps every step of the guide, in order", () => {
+    const steps = [get, text, add, text, text];
+    expect(guideSteps(steps, own).map((s) => s.step)).toEqual(steps);
+    expect(kinds(steps)).toEqual(["install", "text", "add", "text", "text"]);
   });
 
-  it("puts the install before the first adding step and what follows it into done", () => {
-    const [install, add, power] = [step("external"), step("deep_link"), step(null)];
-    expect(splitSteps([install, add, power])).toEqual({ app: [install], add: [add], done: [power] });
+  it("does not take a link after the adding for an install", () => {
+    expect(kinds([get, add, get])).toEqual(["install", "add", "text"]);
   });
 
-  it("keeps every step in the app stage when none adds the subscription", () => {
-    const steps = [step("external"), step(null)];
-    expect(splitSteps(steps)).toEqual({ app: steps, add: [], done: [] });
-  });
-});
-
-describe("installLinks", () => {
-  const external = (url: string) => ({ kind: "external" as const, label: { en: url }, url });
-  const step = (buttons: ConnectStep["buttons"]): ConnectStep => ({ title: { en: "s" }, body: null, icon: "info", buttons });
-  const add = step([{ kind: "deep_link", label: { en: "Add" }, template: "app://{{SUBSCRIPTION_LINK}}", encode: "raw" }]);
-
-  it("keeps every store link of the install steps, in order", () => {
-    const [play, apk] = [external("https://play.example"), external("https://example/app.apk")];
-    expect(installLinks([step([play, apk]), add])).toEqual([play, apk]);
+  it("adds where a step has both a store and an app link", () => {
+    expect(guideSteps([step(store, open)], own)).toMatchObject([{ kind: "add", external: [store], deepLinks: [open] }]);
   });
 
-  it("keeps only the first link when no step adds the subscription", () => {
-    const [store, tutorial] = [external("https://play.example"), external("https://video.example")];
-    expect(installLinks([step([store]), step([tutorial])])).toEqual([store]);
+  it("inserts the adding after the install when no step adds", () => {
+    expect(kinds([text, get, get, text])).toEqual(["text", "install", "add", "text", "text"]);
+    expect(guideSteps([get], own)[1].step).toBe(own);
   });
 
-  it("falls back to the first link of any step when the install steps have none", () => {
-    const [late, later] = [external("https://late.example"), external("https://later.example")];
-    expect(installLinks([add, step([late, later])])).toEqual([late]);
+  it("adds at the end when there is nothing to install", () => {
+    expect(kinds([text])).toEqual(["text", "add"]);
+    expect(kinds([])).toEqual(["add"]);
   });
 });
 

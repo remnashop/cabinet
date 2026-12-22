@@ -1,31 +1,13 @@
-import {
-  ArrowRight,
-  Check,
-  CircleFadingPlus,
-  CloudOff,
-  CloudUpload,
-  Copy,
-  House,
-  Laptop,
-  Monitor,
-  Plus,
-  Smartphone,
-  Tablet,
-  Terminal,
-  Tv,
-  Unplug,
-  type LucideIcon,
-} from "lucide-react";
+import { CloudOff, House, Laptop, Monitor, Smartphone, Tablet, Terminal, Tv, Unplug, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
-import type { ConnectButton, ConnectGuide, PlatformId } from "@entities/connect-guide/api";
-import { buildDeepLink, chooseApp, detectPlatform, encodeHop, installLinks, pickText, splitSteps, type ExternalButton } from "@entities/connect-guide/lib";
+import type { ConnectApp, ConnectGuide, PlatformId } from "@entities/connect-guide/api";
+import { chooseApp, detectPlatform, guideSteps, pickText } from "@entities/connect-guide/lib";
 import type { OwnSubscription } from "@entities/subscription/api";
 import { readStorage, writeStorage } from "@shared/lib/safe-storage";
-import { useCopyLink } from "@shared/lib/use-copy-link";
-import { haptic, isMiniApp, openExternal } from "@shared/telegram";
+import { haptic } from "@shared/telegram";
 import { Button } from "@shared/ui/Button";
 import { CopyLinkField } from "@shared/ui/CopyLinkField";
 import { Hero } from "@shared/ui/Hero";
@@ -33,74 +15,17 @@ import { AndroidIcon, AppleIcon, DevicesIcon, LinuxIcon, TvIcon, WindowsIcon } f
 import { StepTransition } from "@shared/ui/StepTransition";
 import { PulseButton } from "@shared/ui/PulseButton";
 import { Ripple } from "@shared/ui/Ripple";
+import { useHideNav } from "@widgets/app-shell/nav-items";
 import { PageHeader } from "@widgets/page-header/PageHeader";
 
-import { Confetti } from "./Confetti";
-import { HeroArt, SuccessArt } from "./HeroArt";
+import { AppPicker, AppRow } from "./AppPicker";
+import { HeroArt } from "./HeroArt";
+import { ProgressBar, StepList } from "./StepProgress";
+import { StepCard, StepScreen } from "./StepScreen";
 
 const appKey = (platform: PlatformId) => `cabinet_connect_app_${platform}`;
 
-const CHIP = "flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors";
-const chipClass = (active: boolean) =>
-  `${CHIP} ${active ? "border-primary/45 bg-accent text-primary" : "border-tint/[0.08] text-muted-foreground hover:bg-tint/[0.04] hover:text-foreground"}`;
-
-type DeepLinkButton = Extract<ConnectButton, { kind: "deep_link" }>;
-
-/** How a deep link opens the app: a link to follow, or from a Mini App a hop through the browser. */
-function deepLinkAction(button: DeepLinkButton, subscription: OwnSubscription): { href: string } | { onClick: () => void } {
-  const link = buildDeepLink(button.template, button.encode, subscription.url);
-  if (isMiniApp()) {
-    // the Mini App webview can't open an app scheme: hop into the browser, onto a page that can, and
-    // hand it the signature it checks the subscription with (the page is public, its address forgeable)
-    const hop = encodeHop({ link, sub: subscription.url, sig: subscription.connect_signature, squad: subscription.external_squad ?? undefined });
-    return {
-      onClick: () => {
-        haptic();
-        openExternal(`${window.location.origin}/connect/open#${hop}`);
-      },
-    };
-  }
-  // a real anchor: browsers hand an app scheme to the OS from a followed link, a scripted navigation
-  // to one is what gets swallowed
-  return { href: link };
-}
-
-/** A store link of the install step: opened on this device, copied to pass on to another one. */
-function StoreButton({
-  button,
-  primary,
-  named,
-  onThisDevice,
-}: {
-  button: ExternalButton;
-  primary: boolean;
-  /** the catalog's own label instead of the generic one */
-  named: boolean;
-  onThisDevice: boolean;
-}) {
-  const { t, i18n } = useTranslation();
-  const [copied, copy] = useCopyLink(button.url);
-  const icon = onThisDevice ? <CloudUpload className="size-5" /> : copied ? <Check className="size-5" /> : <Copy className="size-5" />;
-  const text = !onThisDevice && copied
-    ? t("connect.copied")
-    : named
-      ? pickText(button.label, i18n.language)
-      : t(onThisDevice ? "connect.installApp" : "connect.appLink");
-  const onClick = onThisDevice ? () => openExternal(button.url) : () => void copy();
-  return primary ? (
-    <PulseButton onClick={onClick}>
-      {icon}
-      {text}
-    </PulseButton>
-  ) : (
-    <Button variant="glass" size="lg" onClick={onClick}>
-      {icon}
-      {text}
-    </Button>
-  );
-}
-
-type Stage = "start" | "device" | "app" | "add" | "done";
+type Stage = "start" | "device" | "steps" | "apps" | "all";
 
 const PLATFORM_MARKS: { id: PlatformId; mark: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { id: "ios", mark: AppleIcon },
@@ -193,52 +118,54 @@ function PlatformTile({
   );
 }
 
-/** The connect screen, a wizard: the detected device or a pick, the app, adding the subscription, done. */
-export function GuideView({
-  guide,
-  subscription,
-  onShowLink,
-}: {
-  guide: ConnectGuide;
-  subscription: OwnSubscription;
-  /** opens the link-and-QR dialog: how the subscription reaches another device */
-  onShowLink: () => void;
-}) {
-  const { t } = useTranslation();
+/** The connect screen, a wizard: the detected device or a pick, then the guide's own steps one by one. */
+export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscription: OwnSubscription }) {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [detected] = useState(detectDevice);
   const devices = DEVICES.filter((d) => guide.platforms.some((p) => p.id === d.platform));
   const here = devices.find((d) => d.key === detected);
   const [stage, setStage] = useState<Stage>(here ? "start" : "device");
+  const [at, setAt] = useState(0);
   const [platformId, setPlatformId] = useState<PlatformId | null>(null);
   // set up from the start screen, on the device in hand: no link or QR to carry it over to another
   const [onThisDevice, setOnThisDevice] = useState(false);
   const [appIds, setAppIds] = useState<Partial<Record<PlatformId, string>>>({});
   const platform = guide.platforms.find((p) => p.id === platformId);
   const app = platform && chooseApp(platform, appIds[platform.id] ?? readStorage(appKey(platform.id)));
-  const steps = splitSteps(app?.steps ?? []);
-  const [copied, copyLink] = useCopyLink(subscription.url);
-  const downloads = installLinks(app?.steps ?? []);
   const [showAll, setShowAll] = useState(false);
   const platforms = PLATFORM_MARKS.filter((p) => guide.platforms.some((g) => g.id === p.id));
+  const picking = stage === "start" || stage === "device";
   const go = (next: Stage) => {
     haptic();
     setStage(next);
   };
-  // the header's back walks the steps; from the first one it leaves for home
-  const prev: Stage | null = {
-    start: null,
-    device: here ? "start" : null,
-    app: onThisDevice ? "start" : "device",
-    add: "app",
-    done: "add",
-  }[stage] as Stage | null;
+  const open = (index: number) => {
+    setAt(index);
+    go("steps");
+  };
+  const setUp = (id: PlatformId, thisDevice: boolean) => {
+    setPlatformId(id);
+    setOnThisDevice(thisDevice);
+    open(0);
+  };
+  // the header's back walks the steps; from the first screen it leaves for home
+  const leaves = stage === "start" || (stage === "device" && !here);
   const onBack = useCallback(() => {
-    if (!prev) return;
     haptic();
-    setStage(prev);
-  }, [prev]);
-  const header = <PageHeader title={t("connect.title")} backTo="/" onBack={prev ? onBack : undefined} />;
+    if (stage === "apps" || stage === "all") setStage("steps");
+    else if (stage === "steps" && at > 0) setAt(at - 1);
+    else setStage(stage === "steps" && !onThisDevice ? "device" : "start");
+  }, [stage, at, onThisDevice]);
+  const header = <PageHeader title={t("connect.title")} backTo="/" onBack={leaves ? undefined : onBack} />;
+  useHideNav(!picking && app !== undefined);
+  // a long step leaves the page scrolled (a phone's window, the frame on a computer): the next one starts from its top
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const main = top.current?.closest("main");
+    if (main) main.scrollTop = 0;
+  }, [stage, at]);
 
   if (stage === "start" && here) {
     return (
@@ -250,11 +177,7 @@ export function GuideView({
           art={<HeroArt icon={Unplug} />}
         >
           <PulseButton
-            onClick={() => {
-              setPlatformId(here.platform);
-              setOnThisDevice(true);
-              go("app");
-            }}
+            onClick={() => setUp(here.platform, true)}
           >
             {/* this device's platform logo, as the "other device" list shows it: Apple's for an iPhone or a Mac */}
             <PlatformMark platform={here.platform} />
@@ -269,10 +192,10 @@ export function GuideView({
     );
   }
 
-  if (stage === "app" && platform && !app) {
+  if (!picking && platform && !app) {
     // a platform the catalog lists with no app in it: nothing to install, say so instead of a dead end
     return (
-      <StepTransition stepKey={stage}>
+      <StepTransition stepKey="unavailable">
         {header}
         <Hero
           title={t("connect.unavailableTitle")}
@@ -292,133 +215,75 @@ export function GuideView({
     );
   }
 
-  if (stage === "app" && app && platform) {
+  if (!picking && platform && app) {
+    const steps = guideSteps(app.steps, {
+      title: { [i18n.language]: t("connect.addTitle") },
+      body: { [i18n.language]: t("connect.addManually", { app: app.name }) },
+      icon: "plus",
+      buttons: [{ kind: "copy_link", label: {} }],
+    });
+    const last = at === steps.length - 1;
+    const appRow = platform.apps.length > 1 && <AppRow app={app} onChange={() => go("apps")} />;
+    const pickApp = (picked: ConnectApp) => {
+      setAppIds((prev) => ({ ...prev, [platform.id]: picked.id }));
+      writeStorage(appKey(platform.id), picked.id);
+      open(0);
+    };
     return (
-      <StepTransition stepKey={stage}>
+      <StepTransition stepKey="guide">
         {header}
-        <Hero
-          title={t("connect.stageTitles.app")}
-          hint={t(onThisDevice ? "connect.appHint" : "connect.appHintOther", { app: app.name })}
-          art={<HeroArt icon={CloudUpload} />}
-          above={
-            platform.apps.length > 1 && (
-              <div className="flex flex-wrap justify-center gap-2">
-                {platform.apps.map((candidate) => (
-                  <button
-                    key={candidate.id}
-                    type="button"
-                    onClick={() => {
-                      setAppIds((prev) => ({ ...prev, [platform.id]: candidate.id }));
-                      writeStorage(appKey(platform.id), candidate.id);
-                    }}
-                    className={`relative ${chipClass(candidate.id === app.id)}`}
-                  >
-                    {candidate.name}
-                    {candidate.featured && (
-                      <span className="size-1.5 rounded-full bg-primary" />
-                    )}
-                    <Ripple />
-                  </button>
-                ))}
+        {/* a phone's screen under the header (72px), over main's bottom padding without the nav's room */}
+        <div
+          ref={top}
+          className="flex min-h-[calc(var(--tg-viewport-stable-height,100dvh)-72px-var(--safe-top)-max(var(--safe-bottom),16px))] flex-col gap-6 lg:min-h-0"
+        >
+          {stage === "steps" && steps.length > 1 && <ProgressBar at={at} total={steps.length} />}
+          <div className="flex flex-1 gap-5 lg:items-start">
+            {/* a computer: the app and the steps beside the current one */}
+            {(appRow || steps.length > 1) && (
+              <div className="hidden min-w-0 flex-1 flex-col gap-5 lg:flex">
+                {appRow}
+                {steps.length > 1 && (
+                  <StepList
+                    caption={t("connect.setupOn", { device: onThisDevice && here ? t(`connect.devices.${here.key}`) : t(`connect.platforms.${platform.id}`) })}
+                    titles={steps.map(({ step }) => pickText(step.title, i18n.language))}
+                    at={at}
+                    onPick={open}
+                  />
+                )}
               </div>
-            )
-          }
-        >
-          {downloads.map((button, i) => (
-            <StoreButton
-              key={`${i}-${button.url}`}
-              button={button}
-              primary={i === 0}
-              // one link keeps the generic label; several are told apart by the catalog's own
-              named={downloads.length > 1}
-              onThisDevice={onThisDevice}
-            />
-          ))}
-          <Button variant="glass" size="lg" onClick={() => go("add")}>
-            {t("connect.nextStep")}
-            <ArrowRight className="size-5" />
-          </Button>
-        </Hero>
-      </StepTransition>
-    );
-  }
-
-  if (stage === "add" && app && !onThisDevice) {
-    // the app is on another device: the subscription goes there by QR or a pasted link, not a deep link here
-    return (
-      <StepTransition stepKey={stage}>
-        {header}
-        <Hero
-          title={t("connect.stageTitles.add")}
-          hint={t("connect.addHintOther", { app: app.name })}
-          art={<HeroArt icon={CircleFadingPlus} />}
-        >
-          <PulseButton onClick={onShowLink}>
-            <Plus className="size-5" />
-            {t("connect.addSubscription")}
-          </PulseButton>
-          <Button variant="glass" size="lg" onClick={() => go("done")}>
-            {t("connect.nextStep")}
-            <ArrowRight className="size-5" />
-          </Button>
-        </Hero>
-      </StepTransition>
-    );
-  }
-
-  if (stage === "add" && app) {
-    // the catalog's button that opens the app with the subscription; without one the link is copied by hand
-    const add = steps.add.flatMap((step) => step.buttons).find((b): b is DeepLinkButton => b.kind === "deep_link");
-    const action = add && deepLinkAction(add, subscription);
-    return (
-      <StepTransition stepKey={stage}>
-        {header}
-        <Hero
-          title={t("connect.stageTitles.add")}
-          hint={t(add ? "connect.addHint" : "connect.addManually", { app: app.name })}
-          art={<HeroArt icon={CircleFadingPlus} />}
-          // the catalog's text promises the app; from a Mini App a browser page opens first
-          above={action && "onClick" in action && <p className="text-xs text-muted-foreground">{t("connect.hopHint")}</p>}
-        >
-          {action ? (
-            <PulseButton {...action}>
-              <Plus className="size-5" />
-              {t("connect.addSubscription")}
-            </PulseButton>
-          ) : (
-            <PulseButton onClick={() => void copyLink()}>
-              {copied ? <Check className="size-5" /> : <Copy className="size-5" />}
-              {copied ? t("connect.copied") : t("connect.copyLink")}
-            </PulseButton>
-          )}
-          <Button variant="glass" size="lg" onClick={() => go("done")}>
-            {t("connect.nextStep")}
-            <ArrowRight className="size-5" />
-          </Button>
-        </Hero>
-      </StepTransition>
-    );
-  }
-
-  if (stage === "done") {
-    return (
-      <StepTransition stepKey={stage}>
-        {header}
-        <Confetti />
-        <Hero
-          title={t("connect.stageTitles.done")}
-          hint={t("connect.doneHint", { app: app?.name ?? "" })}
-          art={<SuccessArt />}
-        >
-          <Button variant="glassSolid" size="lg" onClick={() => void navigate("/")}>
-            <House className="size-5" />
-            {t("common.home")}
-          </Button>
-          <Button variant="glass" size="lg" onClick={() => go("device")}>
-            <DevicesIcon className="size-5" />
-            {t("connect.otherDevice")}
-          </Button>
-        </Hero>
+            )}
+            {/* a new key a step: its buttons forget what was copied */}
+            <StepTransition
+              stepKey={`${app.id}-${stage}-${at}`}
+              className="flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[520px] lg:flex-[1.4] lg:justify-between lg:rounded-card lg:glass-panel lg:p-7"
+            >
+              {stage === "apps" ? (
+                <AppPicker apps={platform.apps} current={app.id} onPick={pickApp} />
+              ) : stage === "all" ? (
+                <>
+                  <h2 className="px-3 text-center text-xl font-bold tracking-tight">{app.name}</h2>
+                  <div className="flex flex-col gap-3">
+                    {steps.map((step, i) => (
+                      <StepCard key={i} step={step} subscription={subscription} here={onThisDevice} />
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <StepScreen
+                  step={steps[at]}
+                  app={app}
+                  subscription={subscription}
+                  here={onThisDevice}
+                  last={last}
+                  appRow={at === 0 && appRow}
+                  onNext={() => (last ? void navigate("/") : open(at + 1))}
+                  onShowAll={steps.length > 1 ? () => go("all") : undefined}
+                />
+              )}
+            </StepTransition>
+          </div>
+        </div>
       </StepTransition>
     );
   }
@@ -441,11 +306,7 @@ export function GuideView({
                   mark={mark}
                   title={t(`connect.platforms.${id}`)}
                   hint={t(`connect.platformHints.${id}`)}
-                  onClick={() => {
-                    setPlatformId(id);
-                    setOnThisDevice(false);
-                    go("app");
-                  }}
+                  onClick={() => setUp(id, false)}
                 />
               ))}
             </div>

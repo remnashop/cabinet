@@ -4,12 +4,20 @@ import type { LucideIcon } from "lucide-react";
  * A connect step's centre: its icon in a glowing disc, rings breathing around it and fading downwards (Magic UI's
  * Ripple). CSS loops (app/styles.css), motion-safe: so reduced motion leaves the still picture.
  */
-export function HeroArt({ icon: Icon }: { icon: LucideIcon }) {
+export function HeroArt({
+  icon: Icon,
+  small = false,
+}: {
+  icon: LucideIcon;
+  /** keeps only the disc's own room, the rings fading under its neighbours: a step full of text or buttons */
+  small?: boolean;
+}) {
   // the disc is the first ring: it breathes with them and the wave runs out from it
   const ring = (i: number) => ({ transform: "translate(-50%, -50%)", animationDelay: `${i * 0.06}s` });
   return (
-    <div className="flex flex-1 items-center justify-center py-6 lg:flex-none">
-      <div className="relative flex size-60 items-center justify-center">
+    <div className={`flex flex-1 items-center justify-center lg:flex-none ${small ? "" : "py-6"}`}>
+      <div className={`relative flex items-center justify-center ${small ? "size-28" : "size-60"}`}>
+        <div className={`absolute inset-0 flex items-center justify-center ${small ? "scale-[0.67]" : ""}`}>
         {/* as wide as the outer ring, so the mask fades the rings without cutting them; fits a 358px phone column, scaled down on a narrower one */}
         <div className="pointer-events-none absolute top-1/2 left-1/2 size-[352px] -translate-1/2 max-[360px]:scale-[0.85] mask-[linear-gradient(to_bottom,white,transparent)] select-none">
           {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -28,6 +36,7 @@ export function HeroArt({ icon: Icon }: { icon: LucideIcon }) {
         />
         {/* over the disc, not in it: the disc breathes, the icon stays still */}
         <Icon className="relative size-12 text-primary" strokeWidth={1.75} />
+        </div>
       </div>
     </div>
   );

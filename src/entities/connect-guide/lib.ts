@@ -8,29 +8,39 @@ export function buildDeepLink(template: string, encode: "raw" | "component", sub
 
 const adds = (step: ConnectStep) => step.buttons.some((b) => b.kind === "deep_link" || b.kind === "copy_link");
 
-/**
- * The catalog's steps by stage: up to the first one that adds the subscription the app's install, through
- * the last such one the adding, what follows (connect, pick a server) goes with "done".
- */
-export function splitSteps(steps: ConnectStep[]) {
-  const first = steps.findIndex(adds);
-  if (first === -1) return { app: steps, add: [], done: [] };
-  const last = steps.findLastIndex(adds);
-  return { app: steps.slice(0, first), add: steps.slice(first, last + 1), done: steps.slice(last + 1) };
+export type ExternalButton = Extract<ConnectButton, { kind: "external" }>;
+export type DeepLinkButton = Extract<ConnectButton, { kind: "deep_link" }>;
+
+export type StepKind = "install" | "add" | "text";
+export interface GuideStep {
+  kind: StepKind;
+  step: ConnectStep;
+  external: ExternalButton[];
+  deepLinks: DeepLinkButton[];
 }
 
-export type ExternalButton = Extract<ConnectButton, { kind: "external" }>;
-
 /**
- * The install step's store links: every external button before the first step that adds the subscription.
- * Without such a step nothing marks where the install ends, so only the first external button of any step.
+ * Every step of the guide, in its order. The external links before the first adding step are the app's stores;
+ * without such a step only the first of them is, and fallbackAdd follows it: a customer needs the subscription
+ * whatever the guide says.
  */
-export function installLinks(steps: ConnectStep[]): ExternalButton[] {
-  const external = (list: ConnectStep[]) =>
-    list.flatMap((step) => step.buttons).filter((b): b is ExternalButton => b.kind === "external");
-  const first = steps.findIndex(adds);
-  const own = first === -1 ? [] : external(steps.slice(0, first));
-  return own.length ? own : external(steps).slice(0, 1);
+export function guideSteps(steps: ConnectStep[], fallbackAdd: ConnectStep): GuideStep[] {
+  const hasStore = (step: ConnectStep) => step.buttons.some((b) => b.kind === "external");
+  const firstAdd = steps.findIndex(adds);
+  const firstStore = steps.findIndex(hasStore);
+  const kindAt = (step: ConnectStep, i: number): StepKind => {
+    if (adds(step)) return "add";
+    return hasStore(step) && (firstAdd === -1 ? i === firstStore : i < firstAdd) ? "install" : "text";
+  };
+  const toStep = (kind: StepKind, step: ConnectStep): GuideStep => ({
+    kind,
+    step,
+    external: step.buttons.filter((b) => b.kind === "external"),
+    deepLinks: step.buttons.filter((b) => b.kind === "deep_link"),
+  });
+  const result = steps.map((step, i) => toStep(kindAt(step, i), step));
+  if (firstAdd === -1) result.splice(firstStore === -1 ? result.length : firstStore + 1, 0, toStep("add", fallbackAdd));
+  return result;
 }
 
 /** The text in this language, else English, else whichever the catalog has. */

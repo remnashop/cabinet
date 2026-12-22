@@ -1,11 +1,9 @@
-import { House, QrCode } from "lucide-react";
-import { useState } from "react";
+import { House } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 
 import { useConnectGuideQuery } from "@entities/connect-guide/api";
 import { useSubscriptionsQuery } from "@entities/subscription/api";
-import { Modal } from "@shared/ui/Modal";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { Card } from "@shared/ui/Card";
 import { ErrorCard } from "@shared/ui/ErrorCard";
@@ -24,7 +22,6 @@ export function ConnectPage() {
   const subscription = subscriptions.data?.items.find((s) => s.id === id);
   // waits for the subscription so the squad's guide is fetched, not the primary one first
   const guide = useConnectGuideQuery(subscription?.external_squad, subscription !== undefined);
-  const [linkOpen, setLinkOpen] = useState(false);
 
   const header = <PageHeader title={t("connect.title")} backTo="/" />;
 
@@ -71,22 +68,5 @@ export function ConnectPage() {
   }
 
   // the guide draws its own header: its back walks the wizard's steps
-  return (
-    <>
-      <GuideView
-        guide={guide.data}
-        subscription={subscription}
-        onShowLink={() => setLinkOpen(true)}
-      />
-      <Modal
-        narrow
-        icon={QrCode}
-        open={linkOpen}
-        onClose={() => setLinkOpen(false)}
-        title={t("connect.linkAndQr")}
-      >
-        <LinkPanel subscription={subscription} dialog />
-      </Modal>
-    </>
-  );
+  return <GuideView guide={guide.data} subscription={subscription} />;
 }
