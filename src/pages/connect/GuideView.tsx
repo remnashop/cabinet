@@ -18,7 +18,7 @@ import { Ripple } from "@shared/ui/Ripple";
 import { useHideNav } from "@widgets/app-shell/nav-items";
 import { PageHeader } from "@widgets/page-header/PageHeader";
 
-import { AppPicker, AppRow } from "./AppPicker";
+import { AppLine, AppPicker, AppRow } from "./AppPicker";
 import { HeroArt } from "./HeroArt";
 import { ProgressBar, StepList } from "./StepProgress";
 import { StepCard, StepScreen } from "./StepScreen";
@@ -236,7 +236,7 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
 
   if (!picking && platform && app) {
     const last = at === steps.length - 1;
-    const appRow = platform.apps.length > 1 && <AppRow app={app} onChange={() => go("apps")} />;
+    const choice = platform.apps.length > 1;
     const pickApp = ({ id }: ConnectApp) => {
       setAppIds((prev) => ({ ...prev, [platform.id]: id }));
       writeStorage(appKey(platform.id), id);
@@ -250,11 +250,15 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
           ref={top}
           className="flex min-h-[calc(var(--tg-viewport-stable-height,100dvh)-72px-var(--safe-top)-max(var(--safe-bottom),16px))] flex-col gap-6 lg:min-h-0"
         >
-          {stage === "steps" && <ProgressBar at={at} total={steps.length} />}
-          <div className="flex flex-1 gap-5 lg:items-start">
+          {stage === "steps" && (
+            <ProgressBar at={at} total={steps.length}>
+              {choice && <AppLine app={app} onChange={() => go("apps")} />}
+            </ProgressBar>
+          )}
+          <div className="flex flex-1 gap-5">
             {/* a computer: the app and the steps beside the current one */}
             <div className="hidden min-w-0 flex-1 flex-col gap-5 lg:flex">
-              {appRow}
+              {choice && <AppRow app={app} onChange={() => go("apps")} />}
               <StepList
                 caption={t("connect.setupOn", { device: onThisDevice && here ? t(`connect.devices.${here.key}`) : t(`connect.platforms.${platform.id}`) })}
                 titles={steps.map(({ step }) => pickText(step.title, i18n.language))}
@@ -262,10 +266,9 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
                 onPick={open}
               />
             </div>
-            {/* a new key a step: its buttons forget what was copied */}
             <StepTransition
-              stepKey={`${app.id}-${stage}-${at}`}
-              className={`flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[520px] lg:flex-[1.4] lg:rounded-card lg:glass-panel lg:p-7 ${stage === "steps" ? "lg:justify-between" : ""}`}
+              stepKey={`${app.id}-${stage}`}
+              className="flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[640px] lg:flex-[1.4] lg:rounded-card lg:glass-panel lg:p-7"
             >
               {stage === "apps" ? (
                 <AppPicker apps={platform.apps} current={app.id} onPick={pickApp} />
@@ -281,11 +284,11 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
               ) : (
                 <StepScreen
                   step={steps[at]}
+                  at={at}
                   app={app}
                   subscription={subscription}
                   here={onThisDevice}
                   last={last}
-                  appRow={at === 0 && appRow}
                   onNext={() => (last ? void navigate("/") : open(at + 1))}
                   onOtherDevice={() => go("device")}
                   onShowAll={() => go("all")}

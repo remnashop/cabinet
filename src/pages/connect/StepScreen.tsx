@@ -29,6 +29,7 @@ import { Button } from "@shared/ui/Button";
 import { DevicesIcon } from "@shared/ui/PlatformIcons";
 import { PulseButton } from "@shared/ui/PulseButton";
 import { QrCode } from "@shared/ui/QrCode";
+import { StepTransition } from "@shared/ui/StepTransition";
 import { Ripple } from "@shared/ui/Ripple";
 
 import { Confetti } from "./Confetti";
@@ -36,7 +37,12 @@ import { HeroArt, SuccessArt } from "./HeroArt";
 
 // this many downloads are equals: a grid, none of them the main one
 const GRID_FROM = 4;
-const LONG_TEXT = 240;
+// one place for every step's text and picture, as much as a step full of buttons leaves: a text up to this long moves nothing
+const TEXT = "min-h-[clamp(3lh,calc(var(--tg-viewport-stable-height,100dvh)-730px),5lh)] text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground compact:min-h-0 lg:min-h-[5lh]";
+const ART = "flex shrink-0 items-center justify-center";
+const ICON = "h-[clamp(96px,calc(var(--tg-viewport-stable-height,100dvh)-610px),160px)] compact:hidden lg:h-36";
+// taller than an icon's place, about the same middle
+const CODE = "-my-4 compact:my-0 compact:flex-1 lg:-my-6";
 
 const STEP_ICONS: Record<StepIcon, LucideIcon> = {
   download: CloudUpload,
@@ -172,8 +178,7 @@ interface StepScreenProps {
   subscription: OwnSubscription;
   here: boolean;
   last: boolean;
-  /** the app and the way to another one, on a phone's first step */
-  appRow: ReactNode;
+  at: number;
   onNext: () => void;
   /** offered on the last step */
   onOtherDevice: () => void;
@@ -181,7 +186,7 @@ interface StepScreenProps {
 }
 
 /** One step of the guide: its text, its picture or the code to scan, its buttons and the way on. */
-export function StepScreen({ step, app, subscription, here, last, appRow, onNext, onOtherDevice, onShowAll }: StepScreenProps) {
+export function StepScreen({ step, app, subscription, here, at, last, onNext, onOtherDevice, onShowAll }: StepScreenProps) {
   const { t, i18n } = useTranslation();
   const { kind, installs, external } = step;
   const own = step.step.body ? pickText(step.step.body, i18n.language) : "";
@@ -196,7 +201,6 @@ export function StepScreen({ step, app, subscription, here, last, appRow, onNext
         ]
           .filter(Boolean)
           .join("\n\n");
-  const small = Boolean(appRow) || kind === "add" || external.length >= GRID_FROM || text.length > LONG_TEXT;
   const next = last ? (
     <>
       <Check className="size-5" />
@@ -211,22 +215,30 @@ export function StepScreen({ step, app, subscription, here, last, appRow, onNext
   return (
     <>
       {last && <Confetti />}
-      {appRow && <div className="lg:hidden">{appRow}</div>}
-      <div className="flex flex-col gap-2 px-3 text-center">
+      {/* the title, the picture and "next" stand in the same places on every step; what changes cross-fades */}
+      <StepTransition stepKey={at} className="flex flex-col gap-2 px-3 text-center">
         <h2 className="text-xl font-bold tracking-tight wrap-anywhere">{pickText(step.step.title, i18n.language)}</h2>
-        {text && <p className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{text}</p>}
-      </div>
-      {kind === "add" && !here ? (
-        <div className="flex flex-1 items-center justify-center">
-          <QrCode value={subscription.url} size={208} />
-        </div>
-      ) : last && kind === "text" ? (
-        <SuccessArt />
-      ) : (
-        <HeroArt icon={STEP_ICONS[step.step.icon]} small={small} />
-      )}
-      <div className="flex flex-col gap-2">
-        <StepButtons step={step} subscription={subscription} here={here} />
+        <p className={TEXT}>{text}</p>
+      </StepTransition>
+      <StepTransition stepKey={at} className={`${ART} ${kind === "add" && !here ? CODE : ICON}`}>
+        {kind === "add" && !here ? (
+          <QrCode value={subscription.url} size={192} />
+        ) : last && kind === "text" ? (
+          <SuccessArt />
+        ) : (
+          <HeroArt icon={STEP_ICONS[step.step.icon]} small />
+        )}
+      </StepTransition>
+      <div className="mt-auto flex flex-col gap-2">
+        <StepTransition stepKey={at} className="flex flex-col gap-2 empty:hidden">
+          <StepButtons step={step} subscription={subscription} here={here} />
+          {last && (
+            <Button variant="glass" size="lg" onClick={onOtherDevice}>
+              <DevicesIcon className="size-5" />
+              {t("connect.otherDevice")}
+            </Button>
+          )}
+        </StepTransition>
         {/* the step's own button leads, if it has one */}
         {kind === "add" || external.length > 0 ? (
           <Button variant="glass" size="lg" onClick={onNext}>
@@ -234,12 +246,6 @@ export function StepScreen({ step, app, subscription, here, last, appRow, onNext
           </Button>
         ) : (
           <PulseButton onClick={onNext}>{next}</PulseButton>
-        )}
-        {last && (
-          <Button variant="glass" size="lg" onClick={onOtherDevice}>
-            <DevicesIcon className="size-5" />
-            {t("connect.otherDevice")}
-          </Button>
         )}
         {/* a computer has every step in the list beside */}
         <button

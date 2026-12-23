@@ -1,19 +1,23 @@
 import { Check } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Ripple } from "@shared/ui/Ripple";
 
-/** A phone's progress: a segment per step, the steps behind dimmed. */
-export function ProgressBar({ at, total }: { at: number; total: number }) {
+/** A phone's progress: a segment per step, the steps behind dimmed. children: the app, at the end of the line under it. */
+export function ProgressBar({ at, total, children }: { at: number; total: number; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className="mt-3 flex flex-col gap-2 lg:hidden">
+    <div className="mt-3 flex flex-col gap-1 lg:hidden">
       <div className="flex gap-1.5">
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={`h-[5px] flex-1 rounded-full ${i === at ? "bg-primary" : i < at ? "bg-primary/45" : "bg-tint/10"}`} />
         ))}
       </div>
-      <span className="text-xs font-semibold">{t("connect.stepOf", { n: at + 1, total })}</span>
+      <div className="flex min-h-8 items-center gap-2 text-xs font-semibold">
+        <span className="shrink-0">{t("connect.stepOf", { n: at + 1, total })}</span>
+        {children}
+      </div>
     </div>
   );
 }
@@ -21,7 +25,7 @@ export function ProgressBar({ at, total }: { at: number; total: number }) {
 /** The computer's list of the guide's steps: the ones behind ticked, the current one in the accent; any can be opened. */
 export function StepList({ caption, titles, at, onPick }: { caption: string; titles: string[]; at: number; onPick: (at: number) => void }) {
   return (
-    <div className="flex flex-col gap-1 rounded-card glass-panel p-4">
+    <div className="flex flex-1 flex-col gap-1 rounded-card glass-panel p-4">
       <span className="px-2 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{caption}</span>
       {titles.map((title, i) => (
         <button

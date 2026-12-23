@@ -127,6 +127,27 @@ describe("GuideView", () => {
     expect(localStorage.getItem("cabinet_connect_app_linux")).toBe("short");
   });
 
+  // the phone's line under the progress and the computer's row
+  it("names the app and changes it from any step", async () => {
+    await show([LONG, SHORT]);
+    await press(START);
+    await at("Установите");
+    expect(labelled("Сменить")).toHaveLength(2);
+    await press("Дальше");
+    await at("Разрешите запуск");
+    expect(labelled("Сменить")).toHaveLength(2);
+  });
+
+  it("keeps what is under the step in place from step to step", async () => {
+    await show([LONG]);
+    await press(START);
+    await at("Установите");
+    const whole = labelled("Вся инструкция")[0];
+    await press("Дальше");
+    await at("Разрешите запуск");
+    expect(labelled("Вся инструкция")[0]).toBe(whole);
+  });
+
   it("offers no app choice for a single app", async () => {
     await show([LONG]);
     await press(START);
@@ -231,6 +252,9 @@ describe("GuideView", () => {
     expect(labelled("Настроить на другом устройстве")).toHaveLength(0);
     await press("Подключитесь");
     await at("Подключитесь");
+    // the main button stays where "next" was
+    const order = [...container.querySelectorAll("button")].map((b) => b.textContent);
+    expect(order.indexOf("Готово")).toBeGreaterThan(order.indexOf("Настроить на другом устройстве"));
     await press("Настроить на другом устройстве");
     await until(() => container.textContent!.includes("Выберите платформу для подключения"));
   });

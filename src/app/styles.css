@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* a phone too short for a wizard step's picture */
+@custom-variant compact (@media (max-height: 699px) and (max-width: 1023px));
+
 /* Colors from remnashop.dev's Fumadocs dark theme (.dark CSS vars, --color-fd-*). */
 @theme {
   --color-canvas: #111111;

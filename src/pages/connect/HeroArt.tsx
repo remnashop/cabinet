@@ -9,7 +9,7 @@ export function HeroArt({
   small = false,
 }: {
   icon: LucideIcon;
-  /** keeps only the disc's own room, the rings fading under its neighbours: a step full of text or buttons */
+  /** a guide step's: only the disc's own room, the step gives it a place. The rings fade under its neighbours */
   small?: boolean;
 }) {
   // the disc is the first ring: it breathes with them and the wave runs out from it
@@ -17,7 +17,7 @@ export function HeroArt({
   return (
     <div className={`flex flex-1 items-center justify-center lg:flex-none ${small ? "" : "py-6"}`}>
       <div className={`relative flex items-center justify-center ${small ? "size-28" : "size-60"}`}>
-        <div className={`absolute inset-0 flex items-center justify-center ${small ? "scale-[0.67]" : ""}`}>
+        <div className={`absolute inset-0 flex items-center justify-center ${small ? "scale-[0.82]" : ""}`}>
         {/* as wide as the outer ring, so the mask fades the rings without cutting them; fits a 358px phone column, scaled down on a narrower one */}
         <div className="pointer-events-none absolute top-1/2 left-1/2 size-[352px] -translate-1/2 max-[360px]:scale-[0.85] mask-[linear-gradient(to_bottom,white,transparent)] select-none">
           {[1, 2, 3, 4, 5, 6].map((i) => (

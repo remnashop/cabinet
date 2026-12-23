@@ -36,6 +36,20 @@ export function AppRow({ app, onChange }: { app: ConnectApp; onChange: () => voi
   );
 }
 
+/** The same on a phone: a line's end, there on every step. */
+export function AppLine({ app, onChange }: { app: ConnectApp; onChange: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <span className="ml-auto min-w-0 truncate text-muted-foreground">{app.name}</span>
+      <button type="button" onClick={onChange} className="relative h-8 shrink-0 rounded-full bg-tint/[0.08] px-3 transition-colors hover:bg-tint/[0.12]">
+        <Ripple />
+        {t("connect.change")}
+      </button>
+    </>
+  );
+}
+
 /** Every app of the platform, the recommended one first. */
 export function AppPicker({ apps, current, onPick }: { apps: ConnectApp[]; current: string; onPick: (app: ConnectApp) => void }) {
   const { t } = useTranslation();
