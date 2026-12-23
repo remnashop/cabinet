@@ -6,6 +6,7 @@ import { PaymentStatusView } from "@features/payment/PaymentStatusView";
 import { usePaymentStatus } from "@features/payment/usePaymentStatus";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { FullScreen, FullScreenMessage } from "@widgets/full-screen/FullScreen";
+import { SupportButton } from "@widgets/support/SupportButton";
 
 export function PaymentResultPage() {
   const { t } = useTranslation();
@@ -30,7 +31,7 @@ export function PaymentResultPage() {
   }
   return (
     <FullScreen>
-      <PaymentStatusView {...payment} />
+      <PaymentStatusView {...payment} support={<SupportButton className="w-full" />} />
     </FullScreen>
   );
 }
