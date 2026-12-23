@@ -8,7 +8,7 @@ import { queryClient } from "@app/query-client";
 import { ShaderBackground } from "@app/ShaderBackground";
 import { ApplyAppearance } from "@entities/appearance/ApplyAppearance";
 import { detectPlatform } from "@entities/connect-guide/lib";
-import "@shared/i18n";
+import { applyTextOverrides } from "@shared/i18n";
 import { captureAttribution } from "@shared/lib/attribution";
 import { capturePromoLink } from "@shared/lib/promo-link";
 import { getStartParam, initTelegram } from "@shared/telegram";
@@ -47,6 +47,7 @@ async function start(): Promise<void> {
   const withoutPromoLink = capturePromoLink(window.location.href, getStartParam());
   if (withoutPromoLink) window.history.replaceState(window.history.state, "", withoutPromoLink);
 
+  await applyTextOverrides();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {/* the OS's reduce-motion: motion keeps fades, drops movement (pages, popovers, pills, taps) */}

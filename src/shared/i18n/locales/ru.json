@@ -719,10 +719,6 @@
     "account": "Аккаунт",
     "language": "Язык",
     "languageTitle": "Язык интерфейса",
-    "languages": {
-      "ru": "Русский",
-      "en": "Английский"
-    },
     "kinds": {
       "TELEGRAM": "Telegram",
       "EMAIL": "Почта",

@@ -661,10 +661,6 @@
     "account": "Account",
     "language": "Language",
     "languageTitle": "Interface language",
-    "languages": {
-      "ru": "Russian",
-      "en": "English"
-    },
     "kinds": {
       "TELEGRAM": "Telegram",
       "EMAIL": "Email",

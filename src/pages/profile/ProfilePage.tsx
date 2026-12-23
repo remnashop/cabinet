@@ -14,7 +14,7 @@ import { startOAuthLink } from "@features/link-identity/api";
 import { LinkEmailDialog } from "@features/link-identity/LinkEmailDialog";
 import { LinkTelegramDialog } from "@features/link-identity/LinkTelegramDialog";
 import { useLinkResult } from "@features/link-identity/useLinkResult";
-import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@shared/i18n";
+import { languageName, supportedLanguages } from "@shared/i18n";
 import { getErrorMessage } from "@shared/api/http";
 import { isMiniApp, openExternal } from "@shared/telegram";
 import { Avatar } from "@shared/ui/Avatar";
@@ -81,22 +81,23 @@ function LanguageRow({
   disabled,
   onPick,
 }: {
-  language: SupportedLanguage;
+  language: string;
   current: boolean;
   pending: boolean;
   disabled: boolean;
   onPick: () => void;
 }) {
-  const { t } = useTranslation();
-  const localName = t(`profile.languages.${language}`);
+  const { i18n } = useTranslation();
+  const ownName = languageName(language);
+  const localName = languageName(language, i18n.language);
   return (
     <OptionRow selected={current} disabled={disabled} onClick={onPick}>
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-bold text-primary">
         {language.toUpperCase()}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-semibold">{LANGUAGE_NAMES[language]}</span>
-        {localName !== LANGUAGE_NAMES[language] && (
+        <span className="truncate text-sm font-semibold">{ownName}</span>
+        {localName !== ownName && (
           <span className="truncate text-xs text-muted-foreground">{localName}</span>
         )}
       </span>
@@ -115,7 +116,7 @@ function LanguageSheet({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Modal narrow cards icon={Languages} open={open} onClose={onClose} title={t("profile.languageTitle")}>
       <div className="flex flex-col gap-2">
-        {SUPPORTED_LANGUAGES.map((language) => (
+        {supportedLanguages().map((language) => (
           <LanguageRow
             key={language}
             language={language}
@@ -226,7 +227,7 @@ export function ProfilePage() {
             onUnlinkInBrowser: () => setInBrowserOpen(true),
             onLanguage: () => setLanguageOpen(true),
             onSignOutOthers: () => setOthersOpen(true),
-            languageName: LANGUAGE_NAMES[i18n.language as SupportedLanguage] ?? i18n.language,
+            languageName: languageName(i18n.language),
           }}
         />
       </div>
