@@ -224,6 +224,17 @@ describe("GuideView", () => {
     expect(writeText).toHaveBeenCalledWith("https://store.example/a");
   });
 
+  it("goes on to another device from the last step", async () => {
+    await show([LONG]);
+    await press(START);
+    await at("Установите");
+    expect(labelled("Настроить на другом устройстве")).toHaveLength(0);
+    await press("Подключитесь");
+    await at("Подключитесь");
+    await press("Настроить на другом устройстве");
+    await until(() => container.textContent!.includes("Выберите платформу для подключения"));
+  });
+
   it("hides the nav on steps only", async () => {
     await show([LONG]);
     expect(setNavHidden).toHaveBeenLastCalledWith(false);

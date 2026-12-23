@@ -26,6 +26,7 @@ import type { OwnSubscription } from "@entities/subscription/api";
 import { useCopyLink } from "@shared/lib/use-copy-link";
 import { haptic, isMiniApp, openExternal } from "@shared/telegram";
 import { Button } from "@shared/ui/Button";
+import { DevicesIcon } from "@shared/ui/PlatformIcons";
 import { PulseButton } from "@shared/ui/PulseButton";
 import { QrCode } from "@shared/ui/QrCode";
 import { Ripple } from "@shared/ui/Ripple";
@@ -174,11 +175,13 @@ interface StepScreenProps {
   /** the app and the way to another one, on a phone's first step */
   appRow: ReactNode;
   onNext: () => void;
+  /** offered on the last step */
+  onOtherDevice: () => void;
   onShowAll: () => void;
 }
 
 /** One step of the guide: its text, its picture or the code to scan, its buttons and the way on. */
-export function StepScreen({ step, app, subscription, here, last, appRow, onNext, onShowAll }: StepScreenProps) {
+export function StepScreen({ step, app, subscription, here, last, appRow, onNext, onOtherDevice, onShowAll }: StepScreenProps) {
   const { t, i18n } = useTranslation();
   const { kind, installs, external } = step;
   const own = step.step.body ? pickText(step.step.body, i18n.language) : "";
@@ -231,6 +234,12 @@ export function StepScreen({ step, app, subscription, here, last, appRow, onNext
           </Button>
         ) : (
           <PulseButton onClick={onNext}>{next}</PulseButton>
+        )}
+        {last && (
+          <Button variant="glass" size="lg" onClick={onOtherDevice}>
+            <DevicesIcon className="size-5" />
+            {t("connect.otherDevice")}
+          </Button>
         )}
         {/* a computer has every step in the list beside */}
         <button

@@ -265,7 +265,7 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
             {/* a new key a step: its buttons forget what was copied */}
             <StepTransition
               stepKey={`${app.id}-${stage}-${at}`}
-              className="flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[520px] lg:flex-[1.4] lg:justify-between lg:rounded-card lg:glass-panel lg:p-7"
+              className={`flex min-w-0 flex-1 flex-col gap-6 lg:min-h-[520px] lg:flex-[1.4] lg:rounded-card lg:glass-panel lg:p-7 ${stage === "steps" ? "lg:justify-between" : ""}`}
             >
               {stage === "apps" ? (
                 <AppPicker apps={platform.apps} current={app.id} onPick={pickApp} />
@@ -287,6 +287,7 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
                   last={last}
                   appRow={at === 0 && appRow}
                   onNext={() => (last ? void navigate("/") : open(at + 1))}
+                  onOtherDevice={() => go("device")}
                   onShowAll={() => go("all")}
                 />
               )}
