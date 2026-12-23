@@ -9,6 +9,25 @@
     "referral": "Invite",
     "profile": "Profile"
   },
+  "tickets": {
+    "title": "My tickets",
+    "create": "New ticket",
+    "subject": "Subject",
+    "message": "Message",
+    "send": "Send",
+    "reply": "Reply",
+    "empty": "You have no tickets yet",
+    "disabled": "Support tickets are unavailable",
+    "privacy": "Keep passwords, login codes, payment details and subscription links private.",
+    "closed": "Closed",
+    "waiting": "Waiting for support",
+    "answered": "Answered",
+    "you": "You",
+    "next": "Next",
+    "previous": "Previous",
+    "older": "Older messages",
+    "newer": "Newer messages"
+  },
   "help": {
     "support": "Support",
     "contactSupport": "Contact support",
@@ -123,6 +142,8 @@
     "newVersionTitle": "The cabinet has been updated"
   },
   "apiErrors": {
+    "SUPPORT_TICKET_CLOSED": "This ticket is closed",
+    "SUPPORT_TICKETS_DISABLED": "Support tickets are disabled",
     "REFERRAL_INVITE_LIMIT": "You can’t have more active links",
     "REFERRAL_INVITES_DISABLED": "One-time links are turned off",
     "INVALID_CREDENTIALS": "Wrong login or password",

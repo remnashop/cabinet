@@ -9,6 +9,25 @@
     "referral": "Пригласить",
     "profile": "Профиль"
   },
+  "tickets": {
+    "title": "Мои обращения",
+    "create": "Новое обращение",
+    "subject": "Тема",
+    "message": "Сообщение",
+    "send": "Отправить",
+    "reply": "Ответить",
+    "empty": "Пока нет обращений",
+    "disabled": "Обращения недоступны",
+    "privacy": "Не отправляйте пароли, коды входа, платёжные данные и ссылки на подписку.",
+    "closed": "Закрыто",
+    "waiting": "Ждёт ответа",
+    "answered": "Есть ответ",
+    "you": "Вы",
+    "next": "Далее",
+    "previous": "Назад",
+    "older": "Более ранние",
+    "newer": "Более поздние"
+  },
   "help": {
     "support": "Поддержка",
     "contactSupport": "Связаться с поддержкой",
@@ -123,6 +142,8 @@
     "newVersionTitle": "Кабинет обновился"
   },
   "apiErrors": {
+    "SUPPORT_TICKET_CLOSED": "Обращение закрыто",
+    "SUPPORT_TICKETS_DISABLED": "Обращения отключены",
     "REFERRAL_INVITE_LIMIT": "Больше активных ссылок создать нельзя",
     "REFERRAL_INVITES_DISABLED": "Одноразовые ссылки отключены",
     "INVALID_CREDENTIALS": "Неверный логин или пароль",
