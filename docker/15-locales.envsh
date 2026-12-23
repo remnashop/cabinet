@@ -1,0 +1,33 @@
+#!/bin/sh
+# sourced by the nginx entrypoint before it fills the templates: the languages of the mounted locales/ folder
+# the codes the backend can store for an account; no ar, fa, he: the layout has no right-to-left mode
+known=" az be bg cs da de el en es fi fr hi hu id it ja kk ko ms nl no pl pt ro ru sr sv tg th tr uk uz vi zh "
+
+# nginx answers from its own user, this script usually runs as root
+nginx_can_read() {
+  if [ "$(id -u)" = 0 ]; then su -s /bin/sh nginx -c "test -r '$1'"; else test -r "$1"; fi
+}
+
+CABINET_LOCALES=""
+for file in /usr/share/nginx/html/locales/*.json; do
+  [ -e "$file" ] || continue
+  code=$(basename "$file" .json)
+  case "$known" in
+    *" $code "*) ;;
+    *)
+      echo "locales/$code.json is ignored: the name must be one of:$known" >&2
+      continue
+      ;;
+  esac
+  if ! nginx_can_read "$file"; then
+    echo "locales/$code.json is ignored: nginx can't read it, run chmod 644 on the file and 755 on its folder" >&2
+  # a Windows editor's byte order mark is fine in a browser, JSON.parse refuses it
+  elif ! error=$(njs -c "JSON.parse(require('fs').readFileSync('$file', 'utf8').replace(/^\uFEFF/, ''))" 2>&1); then
+    echo "locales/$code.json is ignored: $(echo "$error" | grep -m1 Error || echo "not valid JSON")" >&2
+  else
+    CABINET_LOCALES="${CABINET_LOCALES:+$CABINET_LOCALES,}$code"
+  fi
+done
+export CABINET_LOCALES
+unset known file code error
+unset -f nginx_can_read

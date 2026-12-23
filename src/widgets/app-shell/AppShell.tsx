@@ -64,7 +64,7 @@ export function AppShell() {
   const accountLanguage = me?.is_review_account ? undefined : me?.language;
   // the account's language, the bot's too, over this device's guess (a Mac's Telegram reports the system's)
   useEffect(() => {
-    if (isSupportedLanguage(accountLanguage ?? null) && accountLanguage !== i18n.language) {
+    if (isSupportedLanguage(accountLanguage) && accountLanguage !== i18n.language) {
       void i18n.changeLanguage(accountLanguage);
     }
   }, [accountLanguage, i18n]);
