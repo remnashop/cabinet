@@ -47,7 +47,7 @@ export function LegalPage() {
         <Link
           to="/login"
           replace
-          className="flex h-16 w-full items-center justify-center gap-1.5 rounded-full border border-glass-border bg-surface/50 text-sm font-medium text-foreground shadow-2xl backdrop-blur-[28px] backdrop-saturate-150 transition-colors hover:bg-surface/70"
+          className="flex h-16 w-full items-center justify-center gap-1.5 rounded-full border border-glass-border glass-bar text-sm font-medium text-foreground shadow-2xl transition-colors hover:bg-surface"
         >
           <ChevronLeft className="size-5" />
           {t("legal.goBack")}
