@@ -358,6 +358,31 @@ const guideApp = (id: string, name: string, store: string, template: string, fea
 const APPLE = "https://apps.apple.com/app/happ-proxy-utility/id6504287215";
 const GOOGLE = "https://play.google.com/store/apps/details?id=com.happproxy";
 const HAPP_APK = "https://github.com/Happ-proxy/happ-android/releases/latest";
+const plainStep = (icon: string, title: ReturnType<typeof text>, body: ReturnType<typeof text>) => ({ title, body, icon, buttons: [] });
+// six downloads and steps of the shop's own around the adding
+const linuxApp = (() => {
+  const app = guideApp("hiddify", "Hiddify", APPLE, "hiddify://import/{{SUBSCRIPTION_LINK}}", true);
+  const [install, add, connect] = app.steps;
+  const files = [".deb, x64", ".deb, ARM", ".rpm, x64", ".rpm, ARM", "AppImage, x64", "AppImage, ARM"];
+  return {
+    ...app,
+    steps: [
+      { ...install, buttons: files.map((name) => ({ kind: "external", label: text(name, name), url: "https://github.com/hiddify/hiddify-app/releases/latest" })) },
+      plainStep(
+        "shield",
+        text("Разрешите запуск файла", "Allow the file to run"),
+        text("Нужно только для AppImage. Откройте свойства файла и включите «Разрешить запуск как программы».", "Only for AppImage. Open the file's properties and allow executing it as a program."),
+      ),
+      add,
+      plainStep(
+        "settings",
+        text("Включите режим TUN", "Turn on TUN mode"),
+        text("Без этого VPN будет работать только в браузере.\n\nВ приложении откройте «Настройки» → «Режим работы» и выберите «VPN».", "Without it the VPN works in the browser only.\n\nIn the app open Settings → Mode and choose VPN."),
+      ),
+      connect,
+    ],
+  };
+})();
 const connectGuide = {
   platforms: [
     {
@@ -376,10 +401,10 @@ const connectGuide = {
     },
     { id: "windows", apps: [guideApp("happ", "Happ", APPLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
     { id: "macos", apps: [guideApp("happ", "Happ", APPLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
-    // no app: the "not available" screen
-    { id: "linux", apps: [] },
+    { id: "linux", apps: [linuxApp, guideApp("throne", "Throne", APPLE, "throne://import/{{SUBSCRIPTION_LINK}}")] },
     { id: "androidtv", apps: [guideApp("happ", "Happ", GOOGLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
-    { id: "appletv", apps: [guideApp("happ", "Happ", APPLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
+    // no app: the "not available" screen
+    { id: "appletv", apps: [] },
   ],
 };
 

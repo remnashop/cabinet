@@ -25,9 +25,9 @@ const SM_TYPE_CLASS = "gap-1.5 px-3 text-sm font-medium";
 
 const LG_TYPE_CLASS = "gap-2 px-6 text-base font-semibold";
 
-// field: 38px, lines up with a text input in the same row; lg: 64px, a hero screen's main actions, as tall as the
+// field: 38px, lines up with a text input in the same row; lg: 64px, more for a label of two lines, a hero screen's main actions, as tall as the
 // bottom nav's capsule under them
-const SIZE_CLASS = { sm: "h-8", md: "h-9", field: "h-9.5", lg: "h-16" } as const;
+const SIZE_CLASS = { sm: "h-8", md: "h-9", field: "h-9.5", lg: "min-h-16 py-2" } as const;
 export type ButtonSize = keyof typeof SIZE_CLASS;
 
 /** A button's look for an element that has to be something else: an `<a>` whose href the OS must follow. */
