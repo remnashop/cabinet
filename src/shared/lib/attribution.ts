@@ -69,10 +69,16 @@ export function parseFirstTouch(href: string, referrer: string): FirstTouch {
   return result;
 }
 
-/** First touch wins: a later visit or link doesn't overwrite what brought the user in. */
+/** First touch wins, except the referral link: a later one replaces it, as each /start does in the bot,
+ *  so a friend sent a fresh one-time link after the first one died signs up with the live one. */
 export function captureAttribution(href: string, referrer: string, startParam: string | null): void {
-  if (readStorage(STORAGE_KEY)) return;
   const url = webUrl(href);
+  if (readStorage(STORAGE_KEY)) {
+    const { ref } = parseAttribution(url?.search ?? "", startParam);
+    const stored = readAttribution();
+    if (ref && ref !== stored.ref) writeStorage(STORAGE_KEY, JSON.stringify({ ...stored, ref }));
+    return;
+  }
   const attribution: Attribution = {
     ...parseAttribution(url?.search ?? "", startParam),
     first_touch: parseFirstTouch(href, referrer),

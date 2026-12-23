@@ -15,6 +15,7 @@ import {
   MonitorSmartphone,
   PackagePlus,
   PlugZap,
+  Power,
   ShieldBan,
   Trash2,
   Undo2,
@@ -53,6 +54,8 @@ const ICONS: Record<string, { icon: LucideIcon; tone?: string }> = {
   SubscriptionTrafficLimitedEvent: { icon: Gauge, tone: WARNING },
   SubscriptionNotConnectedEvent: { icon: PlugZap },
   TorrentBlockerReportEvent: { icon: ShieldBan, tone: WARNING },
+  // an admin's pause and its lift share it: no warning tone
+  SubscriptionSwitchOffEvent: { icon: Power },
   CabinetNewDeviceSignInEvent: { icon: MonitorSmartphone, tone: WARNING },
   AccountsMergedEvent: { icon: Merge },
   ReferralRewardIssuedEvent: { icon: UserPlus },
@@ -103,7 +106,7 @@ export function NotificationsList({
         <button
           type="button"
           onClick={() => clear.mutate()}
-          className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+          className="flex h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
         >
           <Trash2 className="size-3.5" />
           {t("header.clear")}

@@ -41,6 +41,7 @@ export function InfoDialog({ open, onClose }: { open: boolean; onClose: () => vo
               key={document.kind}
               icon={FileText}
               label={document.title}
+              fixedValue
               value={<ChevronRight className="size-4 text-muted-foreground" />}
               onClick={() => setReading(document)}
             />

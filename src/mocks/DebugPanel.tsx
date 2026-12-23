@@ -45,6 +45,7 @@ const FIELDS: [Key, string, Option[]][] = [
   ["discount", "Скидка, %", nums(0, 10, 25)],
   ["referral", "Рефералка", yesNo],
   ["referralEmpty", "Рефералка пустая", yesNo],
+  ["referralOneTime", "Одноразовые реф-ссылки", yesNo],
   ["connectGuide", "Инструкция подключения", yesNo],
   ["alertDemo", "Демо свечения карточек", yesNo],
   ["paymentOutcome", "Исход оплаты", (["PAID", "CANCELED", "FAILED", "PENDING"] as MockPaymentOutcome[]).map((s) => [s, s])],
@@ -84,8 +85,8 @@ export function DebugPanel() {
         type="button"
         onClick={() => setOpen((shown) => !shown)}
         // as the bell beside it: glass-panel on a phone, a plain capsule item on desktop
-        className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06] hover:text-foreground max-lg:glass-panel ${
-          open ? "bg-white/[0.08] text-foreground" : "text-muted-foreground"
+        className={`flex size-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-tint/[0.06] hover:text-foreground max-lg:glass-panel ${
+          open ? "bg-tint/[0.08] text-foreground" : "text-muted-foreground"
         }`}
       >
         <Bug className="size-4" />
@@ -108,7 +109,7 @@ export function DebugPanel() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.85 }}
               transition={{ duration: 0.15, ease: "easeOut" }}
-              className={`flex max-h-[80vh] w-72 flex-col gap-3 overflow-y-auto rounded-2xl border border-white/[0.14] bg-popover/90 p-4 shadow-[0_24px_48px_-20px_rgba(4,8,20,0.6)] backdrop-blur-2xl ${
+              className={`flex max-h-[80vh] w-72 flex-col gap-3 overflow-y-auto rounded-2xl border border-tint/[0.14] bg-popover/90 p-4 shadow-[0_24px_48px_-20px_rgba(4,8,20,0.6)] backdrop-blur-2xl ${
                 slot ? "origin-top-right" : "origin-bottom-left"
               }`}
             >
@@ -167,7 +168,7 @@ export function DebugPanel() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="flex size-10 items-center justify-center rounded-full border border-white/[0.14] bg-popover/80 text-muted-foreground backdrop-blur-2xl hover:text-foreground"
+            className="flex size-10 items-center justify-center rounded-full border border-tint/[0.14] bg-popover/80 text-muted-foreground backdrop-blur-2xl hover:text-foreground"
           >
             <Bug className="size-[18px]" />
           </button>

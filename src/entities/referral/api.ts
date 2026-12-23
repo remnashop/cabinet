@@ -12,10 +12,16 @@ export interface ReferralProgram {
   reward_amounts: Record<string, string>;
   invitee_reward_type: RewardType;
   invitee_reward_amount: number;
+  // when the friend gets it; absent from a backend before it, which rewarded at registration only
+  invitee_reward_trigger?: "REGISTRATION" | "FIRST_PURCHASE";
   // a referrer earns on the friend's first paid subscription only, or on every payment
   accrual_strategy: "FIRST_PAYMENT" | "EVERY_PAYMENT";
   // levels deeper than this earn nothing, whatever reward_amounts holds
   max_level: number;
+  // ONE_TIME: each link brings one new person and expires; the permanent code isn't sent then
+  link_mode: "PERMANENT" | "ONE_TIME";
+  // ONE_TIME: how many unused links the customer may hold at once
+  invite_max_active: number;
 }
 
 export interface ReferralStats {
@@ -95,5 +101,49 @@ export function useInvitedInfinite() {
     // the answer has no page fields: what's loaded against the total
     getNextPageParam: (last, pages) =>
       pages.reduce((sum, page) => sum + page.items.length, 0) < last.total ? pages.length + 1 : undefined,
+  });
+}
+
+/** A one-time link: brings one new person, then it's spent; gone from the list once used or expired. */
+export interface ReferralInvite {
+  token: string;
+  expires_at: string;
+}
+
+/** The live one-time links, oldest first. */
+const INVITES_REFRESH_MS = 60_000;
+
+export function useReferralInvitesQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: ["referral", "invites"],
+    queryFn: ({ signal }) => apiGet<{ items: ReferralInvite[]; total: number }>("/referrals/me/invites", signal),
+    enabled,
+    // a link a friend used or one past its hour drops out, so the page never shares a dead one for long
+    refetchInterval: INVITES_REFRESH_MS,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useCreateReferralInvite() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiPost<ReferralInvite, object>("/referrals/me/invites", {}),
+    onSuccess: (invite) => {
+      // in the list at once, so the page doesn't see it empty again before the refetch and make another
+      client.setQueryData<{ items: ReferralInvite[]; total: number }>(["referral", "invites"], (old) =>
+        old ? { items: [...old.items, invite], total: old.total + 1 } : old,
+      );
+      return client.invalidateQueries({ queryKey: ["referral", "invites"] });
+    },
+  });
+}
+
+/** Whether a ?ref= code still brings a referrer: false only for a spent or expired one-time link. */
+export function useReferralLinkStatusQuery(code: string | null) {
+  return useQuery({
+    queryKey: ["referral-link", code],
+    queryFn: ({ signal }) => apiGet<{ valid: boolean }>(`/referrals/links/${encodeURIComponent(code ?? "")}`, signal),
+    enabled: code !== null,
+    retry: false,
   });
 }

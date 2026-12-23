@@ -64,7 +64,41 @@ export interface PaymentMethod {
   recurring_required?: boolean;
   /** the shop's one recommended method; absent on older backends */
   is_recommended?: boolean;
+  /** the customer's saved card: charged by the checkout itself, with no payment page */
+  saved_method_id?: number;
+  card?: SavedCard;
 }
+
+/** What names a saved card; kind null: a method the backend has no name for. */
+export interface SavedCard {
+  kind: PaymentMethodKind | null;
+  last4: string | null;
+}
+
+interface SavedMethodOffer extends SavedCard {
+  saved_method_id: number;
+  gateway_type: string;
+  currency: string;
+  // the method its price is quoted with
+  payment_method: PaymentMethodKind | null;
+  requires_email: boolean;
+  asks_email: boolean;
+  recurring_available: boolean;
+  recurring_required: boolean;
+}
+
+interface PaymentMethodList {
+  items: PaymentMethod[];
+  // absent on older backends
+  saved_methods?: SavedMethodOffer[];
+}
+
+const savedMethodRows = (data: PaymentMethodList): PaymentMethod[] =>
+  (data.saved_methods ?? []).map(({ kind, last4, payment_method, ...offer }) => ({
+    ...offer,
+    method: payment_method,
+    card: { kind, last4 },
+  }));
 
 /** terms_id fingerprints exactly this text */
 export interface RecurringTerms {
@@ -131,6 +165,8 @@ export interface CheckoutInput {
   gateway_type?: string;
   // the chosen row's method; omitted: the gateway's own page
   payment_method?: PaymentMethodKind;
+  // charge this saved card right away
+  saved_method_id?: number;
   target_subscription_id?: number;
   plan_code?: string;
   customer_email?: string;
@@ -179,13 +215,15 @@ export function useRenewalCatalogQueries(subscriptionIds: number[]) {
   });
 }
 
-/** Stars pay through the Mini App's invoice popup: outside Telegram the method can't be paid with, so it isn't one. */
+/** The customer's saved cards first, then the shop's methods.
+    Stars pay through the Mini App's invoice popup: outside Telegram the method can't be paid with, so it isn't one. */
 export function usePaymentMethodsQuery() {
   return useQuery({
     queryKey: ["payment-methods"],
-    queryFn: ({ signal }) => apiGet<{ items: PaymentMethod[] }>("/checkout/methods?split_methods=true", signal),
-    select: (data) =>
-      isMiniApp() ? data : { items: data.items.filter((m) => m.gateway_type !== "TELEGRAM_STARS") },
+    queryFn: ({ signal }) => apiGet<PaymentMethodList>("/checkout/methods?split_methods=true", signal),
+    select: (data) => ({
+      items: [...savedMethodRows(data), ...data.items.filter((m) => isMiniApp() || m.gateway_type !== "TELEGRAM_STARS")],
+    }),
   });
 }
 

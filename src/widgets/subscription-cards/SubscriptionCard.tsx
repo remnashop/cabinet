@@ -37,7 +37,7 @@ const BAR_TONE = {
   warning: "bg-warning shadow-[0_0_10px_var(--color-warning)]",
   error: "bg-error shadow-[0_0_10px_var(--color-error)]",
 };
-const DOT_TONE = { ok: "bg-white/50", warning: "bg-warning", error: "bg-error" };
+const DOT_TONE = { ok: "bg-tint/50", warning: "bg-warning", error: "bg-error" };
 // the strip's highlight (.glow) in the alert's color; a disabled or deleted one has nothing to hurry about
 const RING_TONE = {
   ok: "",
@@ -65,9 +65,36 @@ function noticeHint(sub: OwnSubscription, notice: CardNotice, channel: string | 
 }
 
 // "ends in N days" turns to hours, then minutes, as the time left does
-function noticeKey(notice: CardNotice, left: ReturnType<typeof timeLeft>, channel: string | null) {
+function noticeKey(sub: OwnSubscription, notice: CardNotice, left: ReturnType<typeof timeLeft>, channel: string | null) {
   if (channel) return "channelPaused";
+  if (notice === "disabled" && sub.held && sub.hold_until) return "heldUntil";
   return notice === "daysSoon" ? (`${left.unit}Soon` as const) : notice;
+}
+
+/** The pause's reason and the shop's comment, in place of "contact support"; null when the shop gave neither. */
+function useHoldHint(sub: OwnSubscription): string | null {
+  const { t } = useTranslation();
+  if (sub.status !== "DISABLED" || !sub.held) return null;
+  const reason = sub.hold_reason && sub.hold_reason !== "OTHER" ? t(`home.holdReason.${sub.hold_reason}`) : null;
+  return [reason, sub.hold_comment].filter(Boolean).join(". ") || null;
+}
+
+/** The strip's title, with the pause's end when it has one. */
+function NoticeTitle({ sub, notice, left, channel, date, tone }: {
+  sub: OwnSubscription;
+  notice: CardNotice;
+  left: ReturnType<typeof timeLeft>;
+  channel: string | null;
+  date: string;
+  tone: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const until = sub.hold_until ? formatDate(sub.hold_until, i18n.language) : undefined;
+  return (
+    <span className={`text-sm font-bold ${tone}`}>
+      {t(`home.notice.${noticeKey(sub, notice, left, channel)}`, { count: left.count, date, until })}
+    </span>
+  );
 }
 
 /** The required channel's link when the bot paused this trial for leaving it; only in the Mini App, with a bot. */
@@ -108,6 +135,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
   const trafficTone = trafficAlert(sub) ?? "ok";
   const notice = compact ? null : cardNotice(sub, now);
   const channel = usePausedChannel(sub);
+  const holdHint = useHoldHint(sub);
   // a disabled or deleted card says so on its strip but has no alert edge: there is nothing to act on in time
   const alert = isSwitchedOff(notice) ? null : cardAlert(sub, now);
   const hint = notice && noticeHint(sub, notice, channel, now);
@@ -121,7 +149,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
   return (
     <div className={`@container/card relative h-full w-full rounded-subscription ${selected && !alert ? SELECTED_EDGE : ""}`}>
       <div
-        className={`relative flex h-full w-full flex-col overflow-hidden rounded-subscription border border-white/[0.14] bg-white/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
+        className={`relative flex h-full w-full flex-col overflow-hidden rounded-subscription border border-tint/[0.14] bg-tint/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
           inactive ? "text-muted-foreground" : "text-foreground"
         }`}
       >
@@ -164,7 +192,7 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
               </div>
               {ratio !== null && (
                 <div className="h-[clamp(10px,2.8cqw,14px)] overflow-hidden rounded-full bg-black/[0.28] lg:h-2.5">
-                  <div className={`h-full rounded-full ${inactive ? "bg-white/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
+                  <div className={`h-full rounded-full ${inactive ? "bg-tint/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
                 </div>
               )}
               {/* used up: nothing "left of" it to speak of, the strip says why; the empty line keeps the traffic where
@@ -212,10 +240,8 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
           <div className="relative flex items-center gap-2 bg-black/45 px-[18px] py-2.5">
             <span className={`size-2 shrink-0 rounded-full ${DOT_TONE[alert ?? "ok"]}`} />
             <div className="flex min-w-0 flex-col">
-              <span className={`text-sm font-bold ${TEXT_TONE[alert ?? "ok"]}`}>
-                {t(`home.notice.${noticeKey(notice, left, channel)}`, { count: left.count, date })}
-              </span>
-              {hint && <NoticeHint hint={hint} trial={sub.is_trial} date={hintDate(sub, date, locale, now)} />}
+              <NoticeTitle sub={sub} notice={notice} left={left} channel={channel} date={date} tone={TEXT_TONE[alert ?? "ok"]} />
+              {hint && <NoticeHint hint={hint} hold={holdHint} trial={sub.is_trial} date={hintDate(sub, date, locale, now)} />}
             </div>
           </div>
         )}
@@ -235,11 +261,12 @@ function hintDate(sub: OwnSubscription, date: string, locale: string, now: Date)
 
 /** The card's strip on its own, under the slider, for the selected card. */
 export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where a tap renews it */ to?: string }) {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const [now] = useState(() => new Date());
   const sub = withoutGraceUsage(given, now);
   const notice = cardNotice(sub, now);
   const channel = usePausedChannel(sub);
+  const holdHint = useHoldHint(sub);
   const alert = isSwitchedOff(notice) ? null : cardAlert(sub, now);
   const hint = notice && noticeHint(sub, notice, channel, now);
   const left = timeLeft(sub.expire_at, now);
@@ -253,10 +280,8 @@ export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where 
     <>
       <span className={`size-2 shrink-0 rounded-full ${DOT_TONE[alert ?? "ok"]}`} />
       <div className="flex min-w-0 flex-col">
-        <span className={`text-sm font-bold ${TEXT_TONE[alert ?? "ok"]}`}>
-          {t(`home.notice.${noticeKey(notice, left, channel)}`, { count: left.count, date })}
-        </span>
-        {hint && <NoticeHint hint={hint} trial={sub.is_trial} date={hintDate(sub, date, i18n.language, now)} />}
+        <NoticeTitle sub={sub} notice={notice} left={left} channel={channel} date={date} tone={TEXT_TONE[alert ?? "ok"]} />
+        {hint && <NoticeHint hint={hint} hold={holdHint} trial={sub.is_trial} date={hintDate(sub, date, i18n.language, now)} />}
       </div>
       {(link || channel) && <ChevronRight className="ml-auto size-4 shrink-0 text-muted-foreground" />}
     </>
@@ -267,7 +292,7 @@ export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where 
       <button
         type="button"
         onClick={() => openExternal(channel)}
-        className={`relative w-full text-left ${className} transition-colors hover:bg-white/[0.06]`}
+        className={`relative w-full text-left ${className} transition-colors hover:bg-tint/[0.06]`}
       >
         <Ripple />
         {content}
@@ -275,7 +300,7 @@ export function NoticeBar({ sub: given, to }: { sub: OwnSubscription; /** where 
     );
   }
   return link ? (
-    <Link to={link} className={`relative ${className} transition-colors hover:bg-white/[0.06]`}>
+    <Link to={link} className={`relative ${className} transition-colors hover:bg-tint/[0.06]`}>
       <Ripple />
       {content}
     </Link>
@@ -308,8 +333,20 @@ function useAbbreviated(ref: RefObject<HTMLElement | null>, value: string, short
   return abbreviated && short !== undefined;
 }
 
-/** The strip's second line; a long one gives way to its short form ("Renew to regain access") */
-function NoticeHint({ hint, trial, date }: { hint: string; trial: boolean; date: string }) {
+/** The strip's second line: a pause's reason wraps, read whole; the rest give way to a short form */
+function NoticeHint({ hint, hold, trial, date }: {
+  hint: string;
+  /** a pause's reason and comment, in place of the disabled one's words */
+  hold: string | null;
+  trial: boolean;
+  date: string;
+}) {
+  if (hint === "disabled" && hold) return <span className="text-xs text-muted-foreground">{hold}</span>;
+  return <FittedHint hint={hint} trial={trial} date={date} />;
+}
+
+/** A long one gives way to its short form ("Renew to regain access") */
+function FittedHint({ hint, trial, date }: { hint: string; trial: boolean; date: string }) {
   const { t, i18n } = useTranslation();
   const ref = useRef<HTMLSpanElement>(null);
   const key = `home.noticeHint.${hint}${trial && hint !== "disabled" ? "Trial" : ""}`;

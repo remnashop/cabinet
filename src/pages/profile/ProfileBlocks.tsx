@@ -24,6 +24,7 @@ import { Skeleton } from "@shared/ui/Skeleton";
 
 import { KIND_ICON } from "./identity-icons";
 import { rowAction, visibleIdentities, type RowAction } from "./identity-rows";
+import { SavedCards } from "./SavedCards";
 
 export interface ProfileActions {
   onConnect: (kind: IdentityKind) => void;
@@ -157,13 +158,14 @@ export function ProfileBlocks({ me, actions, linkError }: { me: Me; actions: Pro
         <ActionTile round icon={Languages} label={actions.languageName} onClick={actions.onLanguage} />
       </div>
       <PushToggle />
+      <SavedCards />
       <div className="flex flex-col gap-2">
         <Card round variant="list">
           <EventList>
             {!me.is_review_account && <IdentityRows actions={actions} />}
           </EventList>
           {/* the panel's Sessions, set off from the accounts by a line, as its SectionRows divided */}
-          <EventList className="mt-2 border-t border-white/[0.08] pt-2">
+          <EventList className="mt-2 border-t border-tint/[0.08] pt-2">
             <EventRow
               icon={<IconCircle icon={MonitorX} />}
               title={t("signOut.sessionsTitle")}

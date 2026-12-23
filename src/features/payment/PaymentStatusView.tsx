@@ -18,13 +18,13 @@ const TONE = {
   success: ["bg-success/30", "border-success/40"],
   error: ["bg-error/25", "border-error/40"],
   warning: ["bg-warning/25", "border-warning/40"],
-  muted: ["bg-white/10", "border-white/20"],
+  muted: ["bg-tint/10", "border-tint/20"],
 } as const;
 
 // a wait's and a timeout's disc, around their icon; success and error wear the shared marks
 const DISC = {
   primary: "border-primary/40 bg-primary/12 text-primary",
-  muted: "border-white/[0.14] bg-white/[0.06] text-muted-foreground",
+  muted: "border-tint/[0.14] bg-tint/[0.06] text-muted-foreground",
 } as const;
 
 function StatusArt({
@@ -99,18 +99,21 @@ export function PaymentStatusView({ status, transaction, error, retry }: ReturnT
           t("payment.paidTitle"),
           t(`payment.paid.${transaction?.purchase_type ?? "NEW"}`, { plan: transaction?.plan_name ?? "" }),
         )}
-        <Button
-          variant="glassSolid"
-          size="lg"
-          className="w-full"
-          onClick={() => {
-            haptic();
-            void navigate("/", { replace: true });
-          }}
-        >
-          <Unplug className="size-5" />
-          {t("payment.connect")}
-        </Button>
+        <div className="flex w-full flex-col gap-2">
+          <Button
+            variant="glassSolid"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              haptic();
+              void navigate("/", { replace: true });
+            }}
+          >
+            <Unplug className="size-5" />
+            {t("payment.connect")}
+          </Button>
+          {home}
+        </div>
       </>
     );
   }

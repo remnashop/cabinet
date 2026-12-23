@@ -46,10 +46,10 @@ export function InstallPromptCard() {
             </span>
           </div>
           <div className="grid grid-cols-2 gap-1.5 lg:flex">
-            <Button variant="secondary" size="sm" onClick={close}>
+            <Button variant="secondary" onClick={close}>
               {t("installPrompt.later")}
             </Button>
-            <Button variant="glassAccent" size="sm" onClick={() => setPhase("guide")}>
+            <Button variant="glassAccent" onClick={() => setPhase("guide")}>
               {t("installPrompt.how")}
             </Button>
           </div>

@@ -61,8 +61,8 @@ export function PromoDialog({
     onSuccess: (data) => {
       setPicking(false);
       setResult(data);
-      void queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
+      // a promocode may change prices, the trial or the subscriptions
+      void queryClient.invalidateQueries();
     },
     onError: (err) => setPicking(err instanceof ApiError && err.code === "TARGET_SUBSCRIPTION_REQUIRED"),
   });

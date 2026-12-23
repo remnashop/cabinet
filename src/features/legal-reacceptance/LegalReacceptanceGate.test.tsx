@@ -85,6 +85,14 @@ describe("LegalReacceptanceGate", () => {
     expect(document.body.textContent).not.toContain(title());
   });
 
+  it("does not call a first acceptance an update", async () => {
+    api.apiGet.mockResolvedValue({ ...pending(5), is_update: false });
+    await render();
+
+    expect(document.body.textContent).toContain(i18n.t("legal.reaccept.firstTitle"));
+    expect(document.body.textContent).not.toContain(title());
+  });
+
   it("re-shows the fresh revision when the server returns one", async () => {
     api.apiGet.mockResolvedValue(pending(5));
     api.apiPost.mockResolvedValueOnce(pending(9)).mockResolvedValue(pending());

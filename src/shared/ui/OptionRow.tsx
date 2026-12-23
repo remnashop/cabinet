@@ -29,7 +29,7 @@ export function OptionRow({
         selected
           ? "border border-primary/45 bg-primary/10"
           : // the page's glass draws its edge with a shadow: a clear border keeps the row's size when it's picked
-            `${inDialog ? "" : "border border-transparent"} ${fill} enabled:hover:bg-white/[0.06]`
+            `${inDialog ? "" : "border border-transparent"} ${fill} enabled:hover:bg-tint/[0.06]`
       }`}
     >
       <Ripple />

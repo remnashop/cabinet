@@ -44,6 +44,12 @@ function mockRecurringTerms(days: number) {
 
 const autoRenew = new Map<number, boolean>();
 
+const mockCard = { kind: "BANK_CARD", expiry_month: 8, expiry_year: 2028, one_tap: true };
+let savedCards = [
+  { ...mockCard, id: 1, last4: "4444", auto_renew_subscription_ids: [1, 2] },
+  { ...mockCard, id: 2, last4: "5555", auto_renew_subscription_ids: [] as number[] },
+];
+
 function autoRenewState(subscriptionId: number) {
   const enabled = autoRenew.get(subscriptionId) ?? false;
   return {
@@ -109,6 +115,10 @@ interface MockSubscription {
   used_traffic: number | null; // bytes
   link_reset_at: string | null;
   grace_until?: string | null;
+  held?: boolean;
+  hold_until?: string | null;
+  hold_reason?: "TORRENT" | "SHARING" | "ABUSE" | "PAYMENT_REVIEW" | "OTHER" | null;
+  hold_comment?: string | null;
 }
 
 const soldTerms = (traffic: number, devices: number) => ({
@@ -132,6 +142,13 @@ const ALERT_DEMO: [number, number, MockSubscription["status"], number?][] = [
   [40, 100, "ACTIVE"], // used up: LIMITED
   [-2, 30, "EXPIRED"], // expired
   [-2, 30, "EXPIRED", 1], // expired, in grace
+  [40, 30, "DISABLED"], // paused until a date, with a reason and a comment
+  [40, 30, "DISABLED"], // paused until lifted, the shop's comment only
+];
+// the pauses of the demo's last two cards
+const HOLD_DEMO: Partial<MockSubscription>[] = [
+  { held: true, hold_until: daysFromNow(5), hold_reason: "TORRENT", hold_comment: "Пишите в поддержку, если это ошибка." },
+  { held: true, hold_until: null, hold_reason: "OTHER", hold_comment: "Проверяем жалобу на ваш аккаунт." },
 ];
 let subscriptions: MockSubscription[] = scenario.alertDemo
   ? ALERT_DEMO.map(([days, used, status, grace], i) =>
@@ -147,6 +164,7 @@ let subscriptions: MockSubscription[] = scenario.alertDemo
         used_traffic: used * GB,
         link_reset_at: null,
         grace_until: grace === undefined ? null : daysFromNow(grace),
+        ...HOLD_DEMO[i - (ALERT_DEMO.length - HOLD_DEMO.length)],
       }),
     )
   : TEMPLATES.slice(0, scenario.subscriptions).map((template, i) => mockSubscription(template, i));
@@ -272,7 +290,7 @@ const TRIAL_PLAN = {
 };
 
 let referral = {
-  referral_code: "IVAN42",
+  referral_code: scenario.referralOneTime ? null : "IVAN42",
   referrer_id: null as number | null,
   points: scenario.points.toFixed(2),
   bonus_days: scenario.bonusDays,
@@ -286,8 +304,16 @@ let referral = {
     invitee_reward_amount: 3,
     accrual_strategy: "EVERY_PAYMENT",
     max_level: 3,
+    link_mode: scenario.referralOneTime ? "ONE_TIME" : "PERMANENT",
+    invite_max_active: 3,
   },
 };
+
+const newInvite = () => ({
+  token: Math.random().toString(36).slice(2, 14).toUpperCase().padEnd(12, "0"),
+  expires_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
+});
+const invites: { token: string; expires_at: string }[] = scenario.referralOneTime ? [newInvite()] : [];
 
 const PERSONAL_DISCOUNT = scenario.discount;
 
@@ -332,6 +358,31 @@ const guideApp = (id: string, name: string, store: string, template: string, fea
 const APPLE = "https://apps.apple.com/app/happ-proxy-utility/id6504287215";
 const GOOGLE = "https://play.google.com/store/apps/details?id=com.happproxy";
 const HAPP_APK = "https://github.com/Happ-proxy/happ-android/releases/latest";
+const plainStep = (icon: string, title: ReturnType<typeof text>, body: ReturnType<typeof text>) => ({ title, body, icon, buttons: [] });
+// six downloads and steps of the shop's own around the adding
+const linuxApp = (() => {
+  const app = guideApp("hiddify", "Hiddify", APPLE, "hiddify://import/{{SUBSCRIPTION_LINK}}", true);
+  const [install, add, connect] = app.steps;
+  const files = [".deb, x64", ".deb, ARM", ".rpm, x64", ".rpm, ARM", "AppImage, x64", "AppImage, ARM"];
+  return {
+    ...app,
+    steps: [
+      { ...install, buttons: files.map((name) => ({ kind: "external", label: text(name, name), url: "https://github.com/hiddify/hiddify-app/releases/latest" })) },
+      plainStep(
+        "shield",
+        text("Разрешите запуск файла", "Allow the file to run"),
+        text("Нужно только для AppImage. Откройте свойства файла и включите «Разрешить запуск как программы».", "Only for AppImage. Open the file's properties and allow executing it as a program."),
+      ),
+      add,
+      plainStep(
+        "settings",
+        text("Включите режим TUN", "Turn on TUN mode"),
+        text("Без этого VPN будет работать только в браузере.\n\nВ приложении откройте «Настройки» → «Режим работы» и выберите «VPN».", "Without it the VPN works in the browser only.\n\nIn the app open Settings → Mode and choose VPN."),
+      ),
+      connect,
+    ],
+  };
+})();
 const connectGuide = {
   platforms: [
     {
@@ -350,10 +401,10 @@ const connectGuide = {
     },
     { id: "windows", apps: [guideApp("happ", "Happ", APPLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
     { id: "macos", apps: [guideApp("happ", "Happ", APPLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
-    // no app: the "not available" screen
-    { id: "linux", apps: [] },
+    { id: "linux", apps: [linuxApp, guideApp("throne", "Throne", APPLE, "throne://import/{{SUBSCRIPTION_LINK}}")] },
     { id: "androidtv", apps: [guideApp("happ", "Happ", GOOGLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
-    { id: "appletv", apps: [guideApp("happ", "Happ", APPLE, "happ://add/{{SUBSCRIPTION_LINK}}", true)] },
+    // no app: the "not available" screen
+    { id: "appletv", apps: [] },
   ],
 };
 
@@ -406,6 +457,7 @@ interface MockOrder {
     purchase_type: string;
     gateway_type: string;
     payment_method?: string;
+    saved_method_id?: number;
     target_subscription_id?: number;
   };
 }
@@ -477,19 +529,24 @@ const longDoc = (name: string) =>
       `## ${i + 1}. Section\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\n- First point of the section\n- Second point, with a [link](https://example.com)\n- Third point\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.`,
   ).join("\n\n");
 
-// the re-acceptance gate's documents, until accepted on this load
-let legalAccepted = false;
-const pendingLegal = () =>
-  scenario.legalPending && !legalAccepted
-    ? {
-        items: [
-          { kind: "USER_AGREEMENT", title: "Пользовательское соглашение", body: longDoc("Terms"), revision_id: 2, created_at: "2026-10-20T10:00:00Z" },
-          { kind: "PRIVACY_POLICY", title: "Политика конфиденциальности", body: longDoc("Privacy"), revision_id: 2, created_at: "2026-10-20T10:00:00Z" },
-        ],
-        total: 2,
-        is_update: true,
-      }
-    : { items: [], total: 0, is_update: false };
+// the shipped consent template, placeholders as the shop owner sees them
+const CONSENT_BODY = "Нажимая кнопку «Даю согласие» под этим документом, я свободно, своей волей и в своём интересе даю {Исполнитель}, ИНН {ИНН}, адрес: {адрес} (далее — Оператор) согласие на обработку моих персональных данных в сервисе {Название сервиса}.\n\n## 1. Цели обработки\n\n- регистрация и вход в бот и личный кабинет;\n- выдача, продление и обслуживание подписки;\n- приём оплаты и возвраты;\n- ответы на обращения в поддержку;\n- защита сервиса от злоупотреблений;\n- отправка сервисных уведомлений.\n\n## 2. Какие данные обрабатываются\n\n- Telegram ID, имя, имя пользователя и язык интерфейса;\n- адрес электронной почты, если он указан;\n- данные входа через внешние сервисы авторизации;\n- IP-адрес, сведения о браузере и устройстве, время последней активности;\n- источник перехода в сервис: ссылка, рекламные метки;\n- идентификаторы и названия устройств, подключённых к подписке;\n- история покупок и операций, реферальные связи, идентификатор сохранённого способа оплаты.\n\n## 3. Действия с данными\n\nСбор, запись, систематизация, накопление, хранение, уточнение, извлечение, использование, передача лицам из раздела 4, блокирование, удаление и уничтожение — с использованием средств автоматизации.\n\n## 4. Кому передаются данные\n\nПлатёжным системам, почтовому сервису, хостинг-провайдеру и Telegram — только в объёме, нужном для целей из раздела 1: {перечень получателей и стран}.\n\n## 5. Срок и отзыв\n\nСогласие действует, пока существует аккаунт, или до отзыва. Отозвать его можно, написав на {контакты}. После отзыва Оператор прекращает обработку и удаляет данные, кроме тех, которые обязан хранить по закону; пользоваться сервисом без согласия нельзя.\n";
+
+// the re-acceptance gate's steps, as the server sends them: the documents, then the consent
+let legalStep = 0;
+const legalSteps = () => [
+  [
+    { kind: "USER_AGREEMENT", title: "Пользовательское соглашение", body: longDoc("Terms"), revision_id: 2, created_at: "2026-10-20T10:00:00Z" },
+    { kind: "PRIVACY_POLICY", title: "Политика конфиденциальности", body: longDoc("Privacy"), revision_id: 3, created_at: "2026-10-20T10:00:00Z" },
+  ],
+  [
+    { kind: "PERSONAL_DATA_CONSENT", title: "Согласие на обработку персональных данных", body: CONSENT_BODY, revision_id: 4, created_at: "2026-12-17T10:00:00Z" },
+  ],
+];
+const pendingLegal = () => {
+  const items = scenario.legalPending ? (legalSteps()[legalStep] ?? []) : [];
+  return { items, total: items.length, is_update: false };
+};
 
 export const handlers = [
   // first: falls through (returns nothing) unless the scenario breaks requests; sign-in and the documents stay up,
@@ -593,7 +650,7 @@ export const handlers = [
 
   http.get(`${API}/cabinet/legal/pending`, () => HttpResponse.json(pendingLegal())),
   http.post(`${API}/cabinet/legal/actions/accept`, () => {
-    legalAccepted = true;
+    legalStep += 1;
     return HttpResponse.json(pendingLegal());
   }),
 
@@ -624,6 +681,9 @@ export const handlers = [
       shader_base: null,
       shader_tones: null,
       shader_enabled: true,
+      background_mode: "ANIMATED",
+      theme_colors: {},
+      custom_css: null,
       snow_enabled: false,
       snow_drifts_enabled: false,
       has_logo: false,
@@ -639,6 +699,7 @@ export const handlers = [
         max_active_subscriptions: scenario.maxActive,
         device_single_reset_enabled: scenario.deviceReset,
         device_all_reset_enabled: scenario.deviceReset,
+        device_all_reset_changes_link: true,
         link_reset_enabled: true,
         referral_reset_enabled: true,
         bot_username: "mock_bot",
@@ -797,6 +858,20 @@ export const handlers = [
             asks_email: true,
           },
         ],
+        saved_methods: savedCards.map(({ id, kind, last4, expiry_month, expiry_year }) => ({
+          saved_method_id: id,
+          kind,
+          last4,
+          expiry_month,
+          expiry_year,
+          gateway_type: "YOOKASSA",
+          currency: "RUB",
+          payment_method: "BANK_CARD",
+          requires_email: true,
+          asks_email: true,
+          recurring_available: true,
+          recurring_required: false,
+        })),
       }),
   ),
 
@@ -865,13 +940,24 @@ export const handlers = [
     saveOrders();
     const url = new URL("/payment/result", window.location.origin);
     url.searchParams.set("order_id", String(orderId));
-    return HttpResponse.json({ order_id: orderId, confirmation_url: url.toString() }, { status: 201 });
+    const confirmation_url = body.saved_method_id ? null : url.toString();
+    return HttpResponse.json({ order_id: orderId, confirmation_url }, { status: 201 });
+  }),
+
+  http.get(
+    `${API}/saved-methods/me`,
+    ({ request }) => unauthorized(request) ?? HttpResponse.json({ items: savedCards, total: savedCards.length }),
+  ),
+  http.delete(`${API}/saved-methods/me/:id`, ({ request, params }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    savedCards = savedCards.filter((card) => card.id !== Number(params.id));
+    return new HttpResponse(null, { status: 204 });
   }),
 
   http.get(`${API}/users/me/identities`, ({ request }) => unauthorized(request) ?? HttpResponse.json({ items: identities })),
 
-  // linking: google links, yandex finds another account to merge; email code 000000;
-  // the bot's button is played by /link/bot#token=mock_link_token_0123456789
+  // linking: google links, yandex finds another account to merge; email code 000000
   http.post(`${API}/users/me/identities/oauth/:provider/authorize`, ({ request, params }) => {
     const denied = unauthorized(request);
     if (denied) return denied;
@@ -915,9 +1001,11 @@ export const handlers = [
   http.post(`${API}/users/me/identities/telegram/deeplink`, ({ request }) => {
     const denied = unauthorized(request);
     if (denied) return denied;
-    const url = new URL("/link/bot", window.location.origin);
-    url.hash = `token=${MOCK_LINK_TOKEN}`;
-    return HttpResponse.json({ bot_url: url.toString(), token: MOCK_LINK_TOKEN, expires_in: 300 });
+    return HttpResponse.json({
+      bot_url: `https://t.me/mock_bot?start=webauth_${MOCK_LINK_TOKEN}`,
+      token: MOCK_LINK_TOKEN,
+      expires_in: 300,
+    });
   }),
 
   // the second poll finds the bot confirmed
@@ -930,14 +1018,6 @@ export const handlers = [
     if (telegramLinkPolls % 2 === 1) return HttpResponse.json({ result: null });
     const response = linked("TELEGRAM", "@dev");
     return HttpResponse.json({ result: await response.json() });
-  }),
-
-  http.post(`${API}/users/me/identities/telegram/signin`, async ({ request }) => {
-    const denied = unauthorized(request);
-    if (denied) return denied;
-    const { token } = (await request.json()) as { token: string };
-    if (token !== MOCK_LINK_TOKEN) return apiError(400, "DEEPLINK_EXPIRED", "The sign-in link has expired");
-    return linked("TELEGRAM", "@dev");
   }),
 
   http.post(`${API}/users/me/merge`, async ({ request }) => {
@@ -1108,6 +1188,26 @@ export const handlers = [
     pushSubscriptions.splice(index, 1);
     return new HttpResponse(null, { status: 204 });
   }),
+
+  http.get(`${API}/referrals/me/invites`, ({ request }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    return HttpResponse.json({ items: invites, total: invites.length });
+  }),
+
+  http.post(`${API}/referrals/me/invites`, ({ request }) => {
+    const denied = unauthorized(request);
+    if (denied) return denied;
+    if (invites.length >= referral.program.invite_max_active) {
+      return HttpResponse.json({ detail: "Too many live referral links", code: "REFERRAL_INVITE_LIMIT" }, { status: 409 });
+    }
+    const invite = newInvite();
+    invites.push(invite);
+    return HttpResponse.json(invite, { status: 201 });
+  }),
+
+  // a ?ref= of "DEAD" plays a spent one-time link on the login page
+  http.get(`${API}/referrals/links/:code`, ({ params }) => HttpResponse.json({ valid: params.code !== "DEAD" })),
 
   http.post(`${API}/referrals/me/actions/reset-code`, ({ request }) => {
     const denied = unauthorized(request);

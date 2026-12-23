@@ -34,8 +34,8 @@ export function PromoLinkGate() {
       .then((result) => {
         if (result.outcome === null) return;
         if (result.outcome === "ACTIVATED") {
-          void queryClient.invalidateQueries({ queryKey: ["subscriptions"] });
-          void queryClient.invalidateQueries({ queryKey: ["me"] });
+          // a promocode may change prices, the trial or the subscriptions
+          void queryClient.invalidateQueries();
         }
         setOpening({ result });
       })

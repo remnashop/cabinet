@@ -23,7 +23,9 @@ function InviteCard() {
   const { t, i18n } = useTranslation();
   const referral = useReferralQuery();
   const onReferralPage = useLocation().pathname.startsWith("/invite");
-  if (onReferralPage || !referral.data?.program.enabled || !referral.data.referral_code) return null;
+  // one-time links have no permanent code: the referral page makes one
+  const canShare = referral.data?.referral_code || referral.data?.program.link_mode === "ONE_TIME";
+  if (onReferralPage || !referral.data?.program.enabled || !canShare) return null;
   return (
     // the icon rail has no room for it; a fixed width (w-62 less p-3.5 twice), so the text doesn't reflow while the
     // sidebar widens, it is uncovered instead
@@ -48,7 +50,7 @@ function InviteCard() {
 // whose 16px icon keeps the same 12px inset on every side.
 const PILL_SHAPE =
   "relative flex size-10 shrink-0 items-center justify-center gap-2.5 self-center rounded-full text-sm xl:group-data-expanded/sidebar:w-auto xl:group-data-expanded/sidebar:self-stretch xl:group-data-expanded/sidebar:justify-start xl:group-data-expanded/sidebar:pl-3 xl:group-data-expanded/sidebar:pr-2.5";
-const PILL = `${PILL_SHAPE} font-medium text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground`;
+const PILL = `${PILL_SHAPE} font-medium text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground`;
 // labels show from xl, and only while the sidebar is expanded
 const LABEL = "hidden whitespace-nowrap xl:group-data-expanded/sidebar:inline";
 const HINT_BUBBLE =
@@ -166,7 +168,7 @@ export function Sidebar() {
           <motion.button
             type="button"
             onClick={toggleSidebarCollapsed}
-            className="relative flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+            className="relative flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
           >
             <Ripple />
             {collapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}

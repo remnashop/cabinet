@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiGet, apiPost } from "@shared/api/http";
 import i18n from "@shared/i18n";
 
-export type LegalKind = "OFFER" | "USER_AGREEMENT" | "PRIVACY_POLICY" | "RECURRING_TERMS";
+export type LegalKind = "OFFER" | "USER_AGREEMENT" | "PRIVACY_POLICY" | "PERSONAL_DATA_CONSENT" | "RECURRING_TERMS";
 
 export interface LegalDocument {
   kind: LegalKind;
@@ -52,7 +52,7 @@ export interface PendingLegal {
 
 export const PENDING_LEGAL_KEY = "legal-pending";
 
-/** Documents an admin asked the customer to accept again. */
+/** Documents to accept again at an admin's request, and the personal data consent until it is given. */
 export function usePendingLegalQuery() {
   const locale = legalLocale();
   return useQuery({

@@ -42,7 +42,7 @@ type Confirm = { kind: "one"; hwid: string; name: string } | { kind: "all" } | n
 
 function AddMark() {
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-white/20 transition-colors group-hover:border-primary/45 group-hover:text-primary">
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-tint/20 transition-colors group-hover:border-primary/45 group-hover:text-primary">
       <Plus className="size-4" />
     </span>
   );
@@ -91,6 +91,8 @@ export function DevicesCard({ subscription, canConnect }: { subscription: OwnSub
     else deleteAll.mutate({ subscriptionId: subscription.id }, { onSettled: close });
   };
 
+  const deleteAllText =
+    settings.data?.device_all_reset_changes_link === false ? t("home.deleteAllTextKeepLink") : t("home.deleteAllText");
   const canDelete = settings.data?.device_single_reset_enabled;
 
   return (
@@ -131,7 +133,7 @@ export function DevicesCard({ subscription, canConnect }: { subscription: OwnSub
         {addLabel && canConnect && (
           <Link
             to={`/subscription/${subscription.id}/connect`}
-            className={`group relative flex ${EVENT_ROW} items-center gap-3 text-muted-foreground hover:bg-white/[0.04] hover:text-foreground`}
+            className={`group relative flex ${EVENT_ROW} items-center gap-3 text-muted-foreground hover:bg-tint/[0.04] hover:text-foreground`}
           >
             <Ripple />
             <AddMark />
@@ -169,7 +171,7 @@ export function DevicesCard({ subscription, canConnect }: { subscription: OwnSub
       <ConfirmDialog
         open={confirm !== null}
         title={confirm?.kind === "all" ? t("home.deleteAllTitle") : t("home.deleteDeviceTitle")}
-        text={confirm?.kind === "one" ? t("home.deleteDeviceText", { name: confirm.name }) : t("home.deleteAllText")}
+        text={confirm?.kind === "one" ? t("home.deleteDeviceText", { name: confirm.name }) : deleteAllText}
         confirmLabel={t("home.delete")}
         danger
         icon={Trash2}

@@ -1,5 +1,5 @@
 import { useReducedMotion } from "motion/react";
-import { Plus, TriangleAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -46,9 +46,29 @@ function SlideCard({
   );
 }
 
-function scrollToSlide(track: HTMLElement, index: number, behavior: ScrollBehavior) {
+// "auto" glides by the track's CSS scroll-behavior: WebKit may not commit a mandatory snap after a JS "smooth" scroll
+function scrollToSlide(track: HTMLElement, index: number, behavior: ScrollBehavior = "auto") {
   const slide = track.children[index] as HTMLElement | undefined;
   if (slide) track.scrollTo({ left: slide.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior });
+}
+
+/** Desktop: a plain mouse can't scroll the track sideways. Hidden while there is nothing on its side. 28px, 10px out:
+ * as far as the page's scrollbar allows, and only over the card's own padding, clear of its figures. */
+function ScrollArrow({ side, shown, onClick }: { side: "left" | "right"; shown: boolean; onClick: () => void }) {
+  const Icon = side === "left" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      disabled={!shown}
+      onClick={onClick}
+      className={`absolute top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full glass-dialog transition hover:text-primary max-lg:hidden ${
+        side === "left" ? "-left-2.5" : "-right-2.5"
+      } ${shown ? "" : "pointer-events-none opacity-0"}`}
+    >
+      <Icon className="size-4" />
+      <Ripple />
+    </button>
+  );
 }
 
 const SWIPE_HINT_KEY = "cabinet_swipe_hint";
@@ -73,11 +93,15 @@ export function CardsSlider({
       subscriptions.findIndex((s) => s.id === selectedId),
     ),
   );
-  const buyInView = !single && visible === subscriptions.length;
+  // the slide the track came to rest on: the page under the slider follows it, the dots follow `visible`
+  const [settled, setSettled] = useState(visible);
+  const buyInView = !single && settled === subscriptions.length;
   useEffect(() => onBuyInView(buyInView), [buyInView, onBuyInView]);
   const ids = subscriptions.map((s) => s.id).join(",");
   // a dot's target while the track glides there: the slides it passes on the way don't count
   const targetRef = useRef<number | null>(null);
+  // what's in view, picked once the track stops: re-rendering the page mid-swipe cuts iOS's snap short
+  const pendingRef = useRef<number | null>(null);
 
   // the observer and the list-change scroll read the latest props without re-subscribing
   const latest = useRef({ subscriptions, selectedId, onSelect });
@@ -90,7 +114,7 @@ export function CardsSlider({
   useEffect(() => {
     const { subscriptions, selectedId } = latest.current;
     const index = subscriptions.findIndex((s) => s.id === selectedId);
-    if (trackRef.current && index >= 0) scrollToSlide(trackRef.current, index, "auto");
+    if (trackRef.current && index >= 0) scrollToSlide(trackRef.current, index, "instant");
   }, [ids]);
 
   useEffect(() => {
@@ -100,7 +124,6 @@ export function CardsSlider({
       (entries) => {
         // desktop shows the cards side by side: a click picks one, not what scrolled into view
         if (matchMedia("(min-width: 64rem)").matches) return;
-        const { subscriptions, onSelect } = latest.current;
         for (const entry of entries) {
           // the observer also fires for the slide dropping below the threshold, still intersecting
           if (entry.intersectionRatio < 0.6) continue;
@@ -108,22 +131,81 @@ export function CardsSlider({
           if (targetRef.current !== null && index !== targetRef.current) continue;
           targetRef.current = null;
           setVisible(index);
-          if (index < subscriptions.length) onSelect(subscriptions[index].id);
+          pendingRef.current = index;
         }
       },
       { root: track, threshold: 0.6 },
     );
     for (const slide of track.children) observer.observe(slide);
-    // the glide stopped short (a swipe took over, or the end came first): what's in view counts again
+
+    let touching = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
+      clearTimeout(timer);
+      // the glide stopped short (a swipe took over, or the end came first): what's in view counts again
+      targetRef.current = null;
+      const index = pendingRef.current;
+      pendingRef.current = null;
+      if (index === null) return;
+      setSettled(index);
+      const { subscriptions, onSelect } = latest.current;
+      if (index < subscriptions.length) onSelect(subscriptions[index].id);
+    };
+    // iOS before 26.2 has no scrollend: a pause in scrolling with the finger lifted stands in for it
+    const native = "onscrollend" in window;
+    const wait = () => {
+      clearTimeout(timer);
+      if (!touching) timer = setTimeout(settle, 120);
+    };
     const release = () => (targetRef.current = null);
-    track.addEventListener("scrollend", release);
+    const press = () => {
+      touching = true;
+      clearTimeout(timer);
+    };
+    const lift = () => {
+      touching = false;
+      if (!native) wait();
+    };
+    track.addEventListener(native ? "scrollend" : "scroll", native ? settle : wait, { passive: true });
     track.addEventListener("pointerdown", release);
+    track.addEventListener("touchstart", press, { passive: true });
+    track.addEventListener("touchend", lift);
+    track.addEventListener("touchcancel", lift);
     return () => {
       observer.disconnect();
-      track.removeEventListener("scrollend", release);
+      clearTimeout(timer);
+      track.removeEventListener(native ? "scrollend" : "scroll", native ? settle : wait);
       track.removeEventListener("pointerdown", release);
+      track.removeEventListener("touchstart", press);
+      track.removeEventListener("touchend", lift);
+      track.removeEventListener("touchcancel", lift);
     };
   }, [ids]);
+
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const update = () => {
+      // 1px: scrollLeft is fractional on scaled displays
+      const left = track.scrollLeft > 1;
+      const right = track.scrollLeft < track.scrollWidth - track.clientWidth - 1;
+      setCanScroll((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    track.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      track.removeEventListener("scroll", update);
+    };
+  }, [ids]);
+
+  const scrollByCard = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    const [first, second] = (track?.children ?? []) as unknown as HTMLElement[];
+    if (track && second) track.scrollBy({ left: direction * (second.offsetLeft - first.offsetLeft) });
+  };
 
   // the first visit on a phone with two cards or more: the slides peek left and back once, to show the next one is a
   // swipe away (with one card it would only show the buy slide)
@@ -160,7 +242,7 @@ export function CardsSlider({
       <div className="@container relative">
         <div
           ref={trackRef}
-          className="relative -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] lg:-mx-2.5 lg:-my-2.5 lg:gap-5 lg:p-2.5 [&::-webkit-scrollbar]:hidden"
+          className="relative -mx-4 flex snap-x snap-mandatory scroll-smooth gap-4 overflow-x-auto px-4 py-0.5 motion-reduce:scroll-auto [scrollbar-width:none] lg:-mx-2.5 lg:-my-2.5 lg:gap-5 lg:p-2.5 [&::-webkit-scrollbar]:hidden"
         >
           {/* the slides stretch to the tallest card, the cards and the buy slide fill them; strips stand apart (NoticeBar) */}
           {subscriptions.map((sub, index) => (
@@ -171,7 +253,8 @@ export function CardsSlider({
                 onClick={() => {
                   onSelect(sub.id);
                   setVisible(index);
-                  if (trackRef.current) scrollToSlide(trackRef.current, index, reduced ? "auto" : "smooth");
+                  setSettled(index);
+                  if (trackRef.current) scrollToSlide(trackRef.current, index);
                 }}
                 // alone, the card takes the "buy" slide's height itself
                 className={`relative block ${single ? CARD_ASPECT_SHORT : "h-full"} w-full rounded-subscription text-left transition-opacity ${
@@ -189,7 +272,7 @@ export function CardsSlider({
                 type="button"
                 disabled={!canBuy}
                 onClick={onBuy}
-                className={`relative flex ${CARD_ASPECT_SHORT} h-full w-full flex-col items-center justify-center gap-1.5 rounded-subscription border-[1.5px] border-dashed border-white/20 text-sm text-muted-foreground transition-colors hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-60`}
+                className={`relative flex ${CARD_ASPECT_SHORT} h-full w-full flex-col items-center justify-center gap-1.5 rounded-subscription border-[1.5px] border-dashed border-tint/20 text-sm text-muted-foreground transition-colors hover:bg-tint/[0.03] disabled:cursor-not-allowed disabled:opacity-60`}
               >
                 {canBuy ? <Plus className="size-8 stroke-[1.5] text-primary" /> : <TriangleAlert className="size-6 stroke-[1.5]" />}
                 {canBuy ? t("home.buy") : t("home.limitReached")}
@@ -198,6 +281,9 @@ export function CardsSlider({
             </div>
           )}
         </div>
+
+        <ScrollArrow side="left" shown={canScroll.left} onClick={() => scrollByCard(-1)} />
+        <ScrollArrow side="right" shown={canScroll.right} onClick={() => scrollByCard(1)} />
 
         {/* 24px tap targets around 4px dots, centred in the card's bottom padding under the pills (the track's 2px, the
             border, half of SubscriptionCard's padding, the same cqw: on a phone the wrapper is the card's width); over the
@@ -210,11 +296,11 @@ export function CardsSlider({
               key={sub?.id ?? "buy"}
               type="button"
               onClick={() => {
-                // desktop doesn't scroll, so the dot picks its card itself
-                if (sub) onSelect(sub.id);
+                // the card is picked once the glide stops, like after a swipe
                 setVisible(index);
                 targetRef.current = index;
-                if (trackRef.current) scrollToSlide(trackRef.current, index, reduced ? "auto" : "smooth");
+                pendingRef.current = index;
+                if (trackRef.current) scrollToSlide(trackRef.current, index);
               }}
               className="pointer-events-auto flex h-6 min-w-6 items-center justify-center px-[3px]"
             >

@@ -4,12 +4,12 @@
 export type ButtonVariant = "glass" | "glassAccent" | "glassSolid" | "glassDanger" | "secondary";
 
 const COLOR_CLASS: Record<ButtonVariant, string> = {
-  glass: "border-glass-border bg-white/[0.03] text-foreground/90 hover:bg-white/[0.06]",
+  glass: "border-glass-border bg-tint/[0.03] text-foreground/90 hover:bg-tint/[0.06]",
   glassAccent: "border-primary/35 bg-primary/15 text-primary hover:bg-primary/20",
   glassSolid:
     "border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] hover:bg-primary-hover",
-  glassDanger: "border-glass-border bg-white/[0.03] text-error hover:bg-error/10",
-  secondary: "border-border text-foreground/90 hover:bg-white/[0.06]",
+  glassDanger: "border-glass-border bg-tint/[0.03] text-error hover:bg-error/10",
+  secondary: "border-border text-foreground/90 hover:bg-tint/[0.06]",
 };
 
 const TYPE_CLASS: Record<ButtonVariant, string> = {
@@ -25,9 +25,9 @@ const SM_TYPE_CLASS = "gap-1.5 px-3 text-sm font-medium";
 
 const LG_TYPE_CLASS = "gap-2 px-6 text-base font-semibold";
 
-// field: 38px, lines up with a text input in the same row; lg: 64px, a hero screen's main actions, as tall as the
+// field: 38px, lines up with a text input in the same row; lg: 64px, more for a label of two lines, a hero screen's main actions, as tall as the
 // bottom nav's capsule under them
-const SIZE_CLASS = { sm: "h-8", md: "h-9", field: "h-9.5", lg: "h-16" } as const;
+const SIZE_CLASS = { sm: "h-8", md: "h-9", field: "h-9.5", lg: "min-h-16 py-2" } as const;
 export type ButtonSize = keyof typeof SIZE_CLASS;
 
 /** A button's look for an element that has to be something else: an `<a>` whose href the OS must follow. */

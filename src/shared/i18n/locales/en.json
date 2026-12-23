@@ -81,6 +81,7 @@
     "backToLogin": "Back to sign in",
     "reviewLogin": "Login",
     "reviewPassword": "Password",
+    "deadReferralLink": "This invitation link is no longer valid: it was already used or has expired",
     "sessionExpired": "Your session has expired, sign in again",
     "bootFailed": "Couldn't sign you in",
     "unavailable": "The service is temporarily unavailable",
@@ -122,6 +123,8 @@
     "newVersionTitle": "The cabinet has been updated"
   },
   "apiErrors": {
+    "REFERRAL_INVITE_LIMIT": "You can’t have more active links",
+    "REFERRAL_INVITES_DISABLED": "One-time links are turned off",
     "INVALID_CREDENTIALS": "Wrong login or password",
     "REVIEW_ACCOUNT_RESTRICTED": "Not available to the site review account",
     "INVALID_INIT_DATA": "Couldn't sign in with Telegram. Close the app and open it again",
@@ -160,6 +163,11 @@
     "PAYMENT_GATEWAY_ERROR": "Couldn't start the payment. Try again in a couple of minutes or choose another payment method",
     "CAPTCHA_FAILED": "The check failed, try again",
     "PRICE_CHANGED": "The price has changed, check the new total and pay again",
+    "SAVED_CHARGE_IN_PROGRESS": "The previous payment is still being processed. Don’t pay again: wait for its result",
+    "SAVED_METHOD_CHARGING": "A payment with this card is still being processed. You can unlink the card once it has a result",
+    "SAVED_METHOD_DECLINED": "The bank declined the payment. Choose another payment method",
+    "SAVED_METHOD_NOT_AVAILABLE": "This card can no longer be used here. Choose another method",
+    "SAVED_METHOD_NOT_FOUND": "This card has already been unlinked",
     "PURCHASE_DISCOUNT_USED": "The purchase discount has already been used, reload the page",
     "PAYMENT_ORDER_NOT_FOUND": "Payment not found",
     "PROMOCODE_NOT_FOUND": "Promo code not found",
@@ -220,12 +228,6 @@
     "reissue": "Reissue link",
     "reissueTitle": "Reissue the link?",
     "reissueWarning": "The old link will stop working and your apps will need to be set up again",
-    "linkAndQr": "Connect the subscription",
-    "stageTitles": {
-      "app": "The app",
-      "add": "Subscription",
-      "done": "Done!"
-    },
     "platforms": {
       "ios": "iOS",
       "android": "Android",
@@ -255,18 +257,26 @@
       "linux": "Linux"
     },
     "setupOn": "Set up on {{device}}",
-    "setupHint": "Connecting takes 3 steps and a couple of minutes",
+    "setupHint": "Connecting takes a couple of minutes",
     "startHere": "Set up this device",
     "startHereShort": "Set up this device",
     "otherDevice": "Set up another device",
-    "appHint": "Install the {{app}} app and come back to this screen",
-    "appHintOther": "Follow the link on the device you want to connect and install {{app}}. Once it is installed, come back to this screen",
-    "installApp": "Install the app",
-    "appLink": "Link to the app",
-    "nextStep": "Next step",
-    "addHint": "Add the subscription to {{app}} with the button below",
-    "addHintOther": "Add the subscription to {{app}} on the device you need: scan the QR code or paste the connection link",
-    "addSubscription": "Add the subscription",
+    "appHintOther": "Open this link on the device you're connecting and install {{app}}",
+    "nextStep": "Next",
+    "stepOf": "Step {{n}} of {{total}}",
+    "recommended": "Recommended",
+    "app": "App",
+    "change": "Change",
+    "pickApp": "Choose an app",
+    "pickAppHint": "The VPN will run through it",
+    "pickAppHintRecommended": "The VPN will run through it. Not sure which one? Take the recommended one",
+    "otherApps": "Other apps",
+    "addTitle": "Subscription",
+    "finish": "Done",
+    "allSteps": "Full guide",
+    "addHintOther": "Scan the code with {{app}} or paste the link into it",
+    "doneTitle": "Turn the VPN on",
+    "doneHint": "Pick a server and tap the round power button in {{app}}",
     "unavailableTitle": "Not available yet",
     "unavailableHint": "Connecting {{platform}} isn't set up right now. Try again later or pick another device",
     "pickOther": "Pick another device",
@@ -277,7 +287,6 @@
     "yourLink": "Your subscription link",
     "copyLink": "Copy link",
     "addManually": "Copy the link and add it to {{app}} by hand",
-    "doneHint": "Pick a server and tap the round power button in {{app}}",
     "openTitle": "Add the subscription",
     "openHint": "Tap the button to open the app with your subscription",
     "openInvalid": "The link is not valid",
@@ -308,6 +317,7 @@
     "notice": {
       "deleted": "Subscription deleted",
       "disabled": "Subscription disabled",
+      "heldUntil": "Subscription disabled until {{until}}",
       "channelPaused": "Trial paused",
       "expiredTraffic": "Time and traffic have run out",
       "expired": "Subscription expired on {{date}}",
@@ -333,6 +343,12 @@
       "backTrial": "Get a subscription to get access back",
       "channelTrial": "Rejoin the channel to resume it",
       "disabled": "Access is paused, contact support"
+    },
+    "holdReason": {
+      "TORRENT": "Torrent traffic was spotted, the rules forbid it",
+      "SHARING": "The subscription is used on too many devices",
+      "ABUSE": "The service rules were broken",
+      "PAYMENT_REVIEW": "We're checking your payment"
     },
     "noExpiry": "No end date",
     "left": "Left",
@@ -372,6 +388,7 @@
     "deleteDeviceTitle": "Delete device?",
     "deleteDeviceText": "“{{name}}” will be disconnected from the subscription and lose access. You can connect again any time",
     "deleteAllTitle": "Delete all devices?",
+    "deleteAllTextKeepLink": "Every device loses access, but the subscription link stays the same. To connect again, refresh the subscription in the app",
     "deleteAllText": "The subscription link changes and every device loses access. Connect them again with the new link",
     "trialText_one": "Try it free for {{count}} day",
     "trialText_other": "Try it free for {{count}} days",
@@ -454,7 +471,6 @@
     "stepSummary": "Confirmation",
     "termsChanged": "The plan's terms have changed since your purchase. After renewal your subscription moves to the new terms shown above.",
     "typeNotice": {
-      "RENEW": "Your current subscription will be extended by the chosen term.",
       "CHANGE_CREDIT": "Your current subscription will be replaced with the chosen plan. What you paid for your current unlimited subscription is already taken off the price.",
       "CHANGE_NO_CARRY": "Your current subscription will be replaced with the chosen plan. The unused part of your payment is not carried over.",
       "CHANGE_one": "Your current subscription will be replaced with the chosen plan. The unused part of your payment adds {{count}} day to the new term.",
@@ -493,8 +509,6 @@
       "termsTitle": "Auto-renewal terms",
       "turnOn": "Turn on auto-renewal",
       "enabled": "Auto-renewal on",
-      "preserved": "A one-time payment does not cancel auto-renewal you turned on earlier. You can turn it off on the subscription card.",
-      "planChange": "Changing the plan turns off auto-renewal of the previous subscription. The new plan needs separate consent.",
       "required": "This payment method works only with auto-renewal: turn it on to pay."
     }
   },
@@ -582,7 +596,11 @@
       "usePointsHint": "Send a request and an administrator will make the exchange",
       "useDays": "Apply your bonus days",
       "useDaysHint": "Add them to any of your subscriptions",
-      "note": "You can only invite someone who doesn't use the service yet. Trial subscriptions and ones from a promo code earn no reward. If a payment is refunded, its reward is cancelled."
+      "note": "You can only invite someone who doesn't use the service yet. Trial subscriptions and ones from a promo code earn no reward. If a payment is refunded, its reward is cancelled.",
+      "inviteeDaysOnPurchase_one": "And gets +{{count}} bonus day after their first purchase",
+      "inviteeDaysOnPurchase_other": "And gets +{{count}} bonus days after their first purchase",
+      "inviteePointsOnPurchase_one": "And gets +{{count}} point after their first purchase",
+      "inviteePointsOnPurchase_other": "And gets +{{count}} points after their first purchase"
     },
     "terms": {
       "PERCENT_POINTS": "{{n}}% of a friend's payment as points",
@@ -617,7 +635,11 @@
     "apply": "Apply",
     "redeemedTitle": "Bonus days applied",
     "redeemedUntil": "Subscription extended until {{date}}",
-    "redeemPending": "The days will show up in your subscription shortly"
+    "redeemPending": "The days will show up in your subscription shortly",
+    "oneTime": {
+      "note": "This is a one-time link: it brings in one friend and works until {{date}}",
+      "add": "New referral link"
+    }
   },
   "profile": {
     "id": "ID {{id}}",
@@ -633,7 +655,7 @@
     "paymentsShort": "Payments",
     "connect": "Connect",
     "connectInBrowser": "You can connect it in a browser",
-    "inDashboard": "Changed in the dashboard",
+    "inDashboard": "Changed in your dashboard profile",
     "unlinkInBrowserText": "Telegram can't be unlinked inside Telegram: the next sign-in through it would create a new empty account. Open the cabinet in a browser and unlink it there",
     "openInBrowser": "Open in a browser",
     "account": "Account",
@@ -686,6 +708,18 @@
       "step1": "Open the browser menu",
       "step2": "Choose “Add to Home screen” or “Install app”, then confirm"
     }
+  },
+  "savedCards": {
+    "card": "Card",
+    "savedCard": "Saved card\u00a0••\u00a0{{last4}}",
+    "unnamed": "Saved method",
+    "unnumbered": "{{name}} (saved)",
+    "autoRenew": "auto-renewal: {{names}}",
+    "removeCardTitle": "Unlink card\u00a0••\u00a0{{last4}}?",
+    "removeTitle": "Unlink the payment method?",
+    "removeRenewals": "Auto-renewal will be turned off for: {{names}}. The subscriptions themselves stay until they expire.",
+    "removeText": "You won’t be able to pay with this card in one tap anymore.",
+    "remove": "Unlink"
   },
   "paymentMethods": {
     "SBP": "SBP",
@@ -770,9 +804,7 @@
     "merged": "Accounts merged",
     "mergedHint": "Subscriptions, payments and sign-in methods are now in one account",
     "mergeCountdown_one": "The offer is valid for {{count}} minute",
-    "mergeCountdown_other": "The offer is valid for {{count}} minutes",
-    "botLinkExpiredTitle": "This link has expired",
-    "botLinkExpiredHint": "Request a new one in your profile and open it in this browser"
+    "mergeCountdown_other": "The offer is valid for {{count}} minutes"
   },
   "legal": {
     "loginNotice": "By continuing, you accept {{documents}}",
@@ -784,13 +816,19 @@
     "reaccept": {
       "title": "We’ve updated our documents",
       "text": "Review the new version and accept it to keep using the cabinet.",
+      "firstTitle": "Accept the documents",
+      "firstText": "To use the cabinet, read the documents below and accept them.",
       "accept": "I accept",
+      "consentTitle": "Consent to personal data processing",
+      "consentText": "To continue, read the consent and confirm it.",
+      "consentAccept": "I give my consent",
       "revision": "{{date}}"
     },
     "link": {
       "OFFER": "the Public offer",
       "USER_AGREEMENT": "the User agreement",
       "PRIVACY_POLICY": "the Privacy policy",
+      "PERSONAL_DATA_CONSENT": "the Personal data processing consent",
       "RECURRING_TERMS": "the Auto-renewal terms"
     }
   },

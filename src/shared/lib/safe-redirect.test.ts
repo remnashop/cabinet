@@ -19,6 +19,16 @@ describe("isHttpsUrl", () => {
     expect(isHttpsUrl("http://evil.example")).toBe(false);
     expect(isHttpsUrl("not a url")).toBe(false);
   });
+
+  it("works without URL.canParse (Chromium before 120)", () => {
+    Object.defineProperty(URL, "canParse", { value: undefined, configurable: true });
+    try {
+      expect(isHttpsUrl("https://pay.example/abc")).toBe(true);
+      expect(isHttpsUrl("not a url")).toBe(false);
+    } finally {
+      Reflect.deleteProperty(URL, "canParse");
+    }
+  });
 });
 
 describe("telegramLink", () => {

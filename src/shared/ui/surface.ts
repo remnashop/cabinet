@@ -12,7 +12,7 @@ export function useInsideDialog(): boolean {
   return useContext(FooterContext) !== undefined;
 }
 
-const PLATE = "border border-white/[0.08] bg-white/[0.03]";
+const PLATE = "border border-tint/[0.08] bg-tint/[0.03]";
 
 /** A block's corners and fill, as the panel's: glass-panel with 24px corners on a page (round: the page blocks' 32px on
  *  a phone, 24px from lg), a 12px plate in a dialog. */

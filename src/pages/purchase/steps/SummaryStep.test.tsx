@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createCheckout, type PaymentMethod, type Plan, type PlanAccess, type PurchaseType } from "@entities/plan/api";
+import { ApiError } from "@shared/api/http";
 import "@shared/i18n";
 import { tick, until } from "@shared/testing/until";
 
@@ -43,13 +44,6 @@ vi.mock("@entities/plan/api", async () => {
       useQuery({ queryKey: ["recurring-terms", input], queryFn: fetchTerms, enabled: input !== null }),
   };
 });
-const autoRenew = vi.hoisted(() => ({ current: null as object | null, asked: [] as (number | null)[] }));
-vi.mock("@entities/subscription/api", () => ({
-  useAutoRenewQuery: (id: number | null) => {
-    autoRenew.asked.push(id);
-    return { data: id === null ? undefined : autoRenew.current };
-  },
-}));
 vi.mock("@entities/session/api", () => ({ useMeQuery: () => ({ data: { email: null } }) }));
 // the wait itself (polling, the result screen) is its own; here only how the summary hands over and takes back
 vi.mock("@features/payment/AwaitPaymentButton", () => ({
@@ -119,7 +113,6 @@ const checkoutBody = () => vi.mocked(createCheckout).mock.calls[0][0];
 
 beforeEach(() => {
   vi.mocked(createCheckout).mockClear();
-  autoRenew.current = null;
   fetchQuote.mockReset().mockResolvedValue(QUOTE);
   fetchTerms.mockReset().mockResolvedValue({ terms: TERMS });
   container = document.createElement("div");
@@ -181,6 +174,46 @@ describe("SummaryStep", () => {
     await act(async () => payButton().click());
     await until(() => expect(createCheckout).toHaveBeenCalled());
     expect(checkoutBody()).not.toHaveProperty("payment_method");
+  });
+
+  const CARD = { saved_method_id: 5, card: { kind: "BANK_CARD" as const, last4: "4444" } };
+
+  it("charges the saved card with the total it showed and no consent nobody gave", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, { ...CARD, recurring_available: true });
+    await until(() => expect(payButton().disabled).toBe(false));
+    // nothing after the tap names the card: the summary has to
+    expect(container.textContent).toContain("Card\u00a0••\u00a04444");
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).toMatchObject({ saved_method_id: 5, expected_price: "100" });
+    expect(checkoutBody()).not.toHaveProperty("recurring_consent");
+  });
+
+  it("sends one request for two taps on a saved card", async () => {
+    await render("NEW", null, false, undefined, undefined, null, true, CARD);
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => {
+      payButton().click();
+      payButton().click();
+    });
+    expect(createCheckout).toHaveBeenCalledOnce();
+  });
+
+  it("says the bank declined the card, and lets the customer pay again", async () => {
+    vi.mocked(createCheckout).mockRejectedValueOnce(new ApiError(409, "declined", "SAVED_METHOD_DECLINED"));
+    await render("NEW", null, false, undefined, undefined, null, true, CARD);
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(container.textContent).toContain("The bank declined the payment"));
+    await until(() => expect(payButton().disabled).toBe(false));
+  });
+
+  it("sends no card for an ordinary method", async () => {
+    await render("NEW", null);
+    await until(() => expect(payButton().disabled).toBe(false));
+    await act(async () => payButton().click());
+    await until(() => expect(createCheckout).toHaveBeenCalled());
+    expect(checkoutBody()).not.toHaveProperty("saved_method_id");
   });
 
   it("replaces the order an earlier pay created", async () => {
@@ -375,26 +408,10 @@ describe("SummaryStep auto-renewal", () => {
     expect(checkoutBody()).toMatchObject({ recurring_consent: true, recurring_terms_id: TERMS.terms_id });
   });
 
-  it.each([
-    ["RENEW", "does not cancel auto-renewal"],
-    ["CHANGE", "turns off auto-renewal of the previous subscription"],
-  ] as const)("on %s says what happens to the auto-renewal already on", async (type, notice) => {
-    autoRenew.current = { enabled: true, customer_disabled: false };
-    await render(type, 9, false, undefined, undefined, null, true, { recurring_available: true });
+  it("warns about nothing on a renewal: the title already says what happens", async () => {
+    await render("RENEW", 9, false, undefined, undefined, null, true, { recurring_available: true });
     await until(() => expect(container.textContent).toContain(TERMS.summary));
-    expect(container.textContent).toContain(notice);
-    await act(async () => consentToggle().click());
-    expect(container.textContent).not.toContain(notice);
-    autoRenew.current = { enabled: false, customer_disabled: true };
-    await render(type, 9, false, undefined, undefined, null, true, { recurring_available: true });
-    await tick();
-    expect(container.textContent).not.toContain(notice);
-  });
-
-  it("asks nothing about auto-renewal for a new subscription", async () => {
-    autoRenew.asked.length = 0;
-    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
-    expect(autoRenew.asked.every((id) => id === null)).toBe(true);
+    expect(container.querySelector(".text-warning")).toBeNull();
   });
 
   it("shakes the consent for a recurring-only method instead of paying, until the customer consents", async () => {
