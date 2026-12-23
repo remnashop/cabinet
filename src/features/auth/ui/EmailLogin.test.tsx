@@ -107,8 +107,11 @@ it("shows the email error under the field instead of the browser bubble, and cle
     ),
   );
 
+  expect(input().labels?.[0]?.textContent).toBe(i18n.t("auth.emailLabel"));
   act(() => container.querySelector("form")!.requestSubmit());
   expect(message()).toBe(i18n.t("auth.emailRequired"));
+  expect(document.activeElement).toBe(input());
+  expect(document.getElementById(input().getAttribute("aria-describedby")!)?.textContent).toBe(message());
   expect(input().getAttribute("aria-invalid")).toBe("true");
   expect(sendCode).not.toHaveBeenCalled();
 
@@ -117,6 +120,7 @@ it("shows the email error under the field instead of the browser bubble, and cle
 
   act(() => type("user@example.com"));
   expect(message()).toBeNull();
+  expect(input().hasAttribute("aria-describedby")).toBe(false);
   expect(input().getAttribute("aria-invalid")).toBe("false");
 });
 
@@ -136,6 +140,7 @@ it("puts the server's refusal of the address under the field, and clears it on e
   await act(async () => container.querySelector("form")!.requestSubmit());
 
   await until(() => expect(message()).toBe(i18n.t("apiErrors.EMAIL_DOMAIN_NOT_ALLOWED")));
+  expect(document.getElementById(input().getAttribute("aria-describedby")!)?.textContent).toBe(message());
   expect(input().getAttribute("aria-invalid")).toBe("true");
   expect(container.querySelectorAll("p.text-error")).toHaveLength(1);
 

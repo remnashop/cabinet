@@ -17,7 +17,10 @@
     "info": "Информация",
     "documents": "Документы"
   },
-  "sidebar": {},
+  "sidebar": {
+    "collapse": "Свернуть боковое меню",
+    "expand": "Развернуть боковое меню"
+  },
   "header": {
     "notifications": "Уведомления",
     "clear": "Очистить",
@@ -65,6 +68,7 @@
     "telegram": "Войти через Telegram",
     "continueWith": "Продолжить с {{provider}}",
     "or": "или",
+    "emailLabel": "Электронная почта",
     "emailPlaceholder": "Введите почту",
     "emailRequired": "Введите почту",
     "emailInvalid": "Введите корректный адрес почты",
@@ -697,6 +701,8 @@
   },
   "profile": {
     "id": "ID {{id}}",
+    "copyId": "Скопировать ID",
+    "idCopied": "ID скопирован",
     "balance": "Баланс",
     "bonusDaysCount_one": "Бонусный день",
     "bonusDaysCount_few": "Бонусных дня",

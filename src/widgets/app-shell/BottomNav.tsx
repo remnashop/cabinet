@@ -45,6 +45,7 @@ function NavTab({ label, to, end, icon: Icon, labeled }: TabProps) {
       <NavLink
         to={to}
         end={end}
+        aria-label={label}
         className={`${TAB} ${isActive ? "text-primary" : "text-muted-foreground"}`}
       >
         <motion.span layout="position" transition={PILL_SPRING} className="flex shrink-0">
@@ -74,7 +75,7 @@ function SupportTab({ support, labeled }: { support: ReturnType<typeof useSuppor
     <>
       {/* in the same layout pass as the tabs: it slides over as they resize */}
       <motion.div layout transition={PILL_SPRING} className={TAB_SLOT}>
-        <button type="button" onClick={support.open} className={`${TAB} text-muted-foreground`}>
+        <button type="button" aria-label={t("help.support")} onClick={support.open} className={`${TAB} text-muted-foreground`}>
           <motion.span layout="position" transition={PILL_SPRING} className="flex shrink-0">
             <Headset className="size-[22px]" strokeWidth={2.25} />
           </motion.span>

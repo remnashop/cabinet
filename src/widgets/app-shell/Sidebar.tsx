@@ -88,6 +88,7 @@ function FooterButton({
     <motion.button
       type="button"
       onClick={onClick}
+      aria-label={label}
       {...hintProps(label, onHint)}
       className={PILL}
     >
@@ -112,8 +113,9 @@ function NavItemLink({
   return (
     <MotionLink
       to={to}
+      aria-label={label}
+      aria-current={isActive ? "page" : undefined}
       {...hintProps(label, onHint)}
-      // the rail hides the label (display: none), so the link names itself
       className={isActive ? `isolate ${PILL_SHAPE} font-semibold text-primary` : PILL}
     >
       {/* one layoutId, so the highlight glides between rows instead of jumping */}
@@ -155,6 +157,7 @@ export function Sidebar() {
       <div className="flex flex-col items-center gap-2 pb-5 xl:group-data-expanded/sidebar:flex-row">
         <Link
           to="/"
+          aria-label={brand}
           className="flex min-w-0 items-center justify-center gap-2.5 rounded-xl px-2 pt-1.5 xl:group-data-expanded/sidebar:flex-1 xl:group-data-expanded/sidebar:justify-start"
         >
           <BrandMark className="size-8 shrink-0 text-primary" />
@@ -168,6 +171,8 @@ export function Sidebar() {
           <motion.button
             type="button"
             onClick={toggleSidebarCollapsed}
+            aria-label={t(collapsed ? "sidebar.expand" : "sidebar.collapse")}
+            aria-expanded={!collapsed}
             className="relative flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground"
           >
             <Ripple />
