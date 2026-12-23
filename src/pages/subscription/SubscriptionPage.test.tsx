@@ -3,6 +3,9 @@ import { createRoot } from "react-dom/client";
 import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
+import { useCatalogQuery } from "@entities/plan/api";
+import { useSubscriptionsQuery } from "@entities/subscription/api";
+
 import { SubscriptionPage } from "./SubscriptionPage";
 
 const state = vi.hoisted(() => ({
@@ -14,7 +17,7 @@ vi.mock("@entities/appearance/api", () => ({ useBrandName: () => "Brand" }));
 vi.mock("@entities/appearance/BrandMark", () => ({ BrandMark: () => null }));
 vi.mock("@entities/plan/api", () => ({
   PUBLIC_ACCESS: { plan_code: null, renew_subscription_id: null, change_subscription_id: null },
-  useCatalogQuery: () => state.catalog,
+  useCatalogQuery: vi.fn(() => state.catalog),
 }));
 vi.mock("@entities/referral/api", () => ({
   invitedCount: () => 0,
@@ -30,7 +33,7 @@ vi.mock("@entities/subscription/api", () => ({
   useSetAutoRenew: () => ({ mutate: () => undefined, isPending: false, error: null }),
   useActivateTrial: () => ({}),
   useTrialQuery: () => ({}),
-  useSubscriptionsQuery: () => ({
+  useSubscriptionsQuery: vi.fn(() => ({
     isPending: false,
     isError: false,
     isSuccess: true,
@@ -41,7 +44,7 @@ vi.mock("@entities/subscription/api", () => ({
         { id: 8, plan_id: 3, is_trial: true, expire_at: "2030-01-01T00:00:00Z" },
       ],
     },
-  }),
+  })),
 }));
 vi.mock("@entities/subscription/lib", () => ({
   canBuyMore: () => true,
@@ -86,6 +89,16 @@ async function render(url: string) {
   const links = () => [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
   return { text, links, unmount: () => act(async () => root.unmount()) };
 }
+
+it("skips the public catalog while waiting for the subscription to renew", async () => {
+  vi.mocked(useSubscriptionsQuery).mockReturnValueOnce({ isPending: true } as ReturnType<typeof useSubscriptionsQuery>);
+  const pending = await render("/");
+  expect(useCatalogQuery).toHaveBeenCalledWith(expect.objectContaining({ renew_subscription_id: null }), false);
+  await pending.unmount();
+  const loaded = await render("/?sub=7");
+  expect(useCatalogQuery).toHaveBeenLastCalledWith(expect.objectContaining({ renew_subscription_id: 7 }), true);
+  await loaded.unmount();
+});
 
 describe("SubscriptionPage renew tile", () => {
   const glows = async (notice: string | null) => {
