@@ -807,6 +807,9 @@
     "LAVA": "Lava",
     "CLOUDPAYMENTS": "CloudPayments",
     "PAYPEAR": "PayPear",
+    "CISPAY": "cisPay",
+    "PAY_2328": "2328.io",
+    "RECRYPTO": "ReCrypto",
     "free": "Бесплатно"
   },
   "payments": {
