@@ -84,12 +84,12 @@ describe("guideSteps", () => {
   const store = { kind: "external" as const, label: { en: "Get" }, url: "https://apps.example" };
   const open = { kind: "deep_link" as const, label: { en: "Add" }, template: "app://{{SUBSCRIPTION_LINK}}", encode: "raw" as const };
   const own = step({ kind: "copy_link", label: { en: "Copy" } });
-  const [get, add, text] = [step(store), step(open), step()];
-  const kinds = (steps: ConnectStep[]) => guideSteps(steps, own).map((s) => s.kind);
+  const [get, add, both, text, done] = [step(store), step(open), step(store, open), step(), step()];
+  const kinds = (steps: ConnectStep[]) => guideSteps(steps, own, done).map((s) => s.kind);
 
   it("keeps every step of the guide, in order", () => {
     const steps = [get, text, add, text, text];
-    expect(guideSteps(steps, own).map((s) => s.step)).toEqual(steps);
+    expect(guideSteps(steps, own, done).map((s) => s.step)).toEqual(steps);
     expect(kinds(steps)).toEqual(["install", "text", "add", "text", "text"]);
   });
 
@@ -98,17 +98,29 @@ describe("guideSteps", () => {
   });
 
   it("adds where a step has both a store and an app link", () => {
-    expect(guideSteps([step(store, open)], own)).toMatchObject([{ kind: "add", external: [store], deepLinks: [open] }]);
+    expect(guideSteps([both, text], own, done)[0]).toMatchObject({ kind: "add", external: [store], deepLinks: [open] });
   });
 
   it("inserts the adding after the install when no step adds", () => {
     expect(kinds([text, get, get, text])).toEqual(["text", "install", "add", "text", "text"]);
-    expect(guideSteps([get], own)[1].step).toBe(own);
+    expect(guideSteps([get], own, done)[1].step).toBe(own);
   });
 
   it("adds at the end when there is nothing to install", () => {
-    expect(kinds([text])).toEqual(["text", "add"]);
-    expect(kinds([])).toEqual(["add"]);
+    expect(kinds([text])).toEqual(["text", "add", "text"]);
+    expect(kinds([])).toEqual(["add", "text"]);
+  });
+
+  it("ends with turning the VPN on when the guide stops at the adding", () => {
+    const steps = guideSteps([get, add], own, done);
+    expect(steps).toHaveLength(3);
+    expect(steps[2].step).toBe(done);
+  });
+
+  it("installs from the adding step only when no step before it has a store", () => {
+    const installs = (steps: ConnectStep[]) => guideSteps(steps, own, done).map((s) => s.installs);
+    expect(installs([both, text])).toEqual([true, false]);
+    expect(installs([get, both, text])).toEqual([false, false, false]);
   });
 });
 

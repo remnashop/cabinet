@@ -14,6 +14,8 @@ export type DeepLinkButton = Extract<ConnectButton, { kind: "deep_link" }>;
 export type StepKind = "install" | "add" | "text";
 export interface GuideStep {
   kind: StepKind;
+  /** an adding step that has the guide's first store link: the app is installed from it too */
+  installs: boolean;
   step: ConnectStep;
   external: ExternalButton[];
   deepLinks: DeepLinkButton[];
@@ -22,9 +24,9 @@ export interface GuideStep {
 /**
  * Every step of the guide, in its order. The external links before the first adding step are the app's stores;
  * without such a step only the first of them is, and fallbackAdd follows it: a customer needs the subscription
- * whatever the guide says.
+ * whatever the guide says. A guide that stops at the adding ends with fallbackDone: the VPN is still off.
  */
-export function guideSteps(steps: ConnectStep[], fallbackAdd: ConnectStep): GuideStep[] {
+export function guideSteps(steps: ConnectStep[], fallbackAdd: ConnectStep, fallbackDone: ConnectStep): GuideStep[] {
   const hasStore = (step: ConnectStep) => step.buttons.some((b) => b.kind === "external");
   const firstAdd = steps.findIndex(adds);
   const firstStore = steps.findIndex(hasStore);
@@ -32,14 +34,16 @@ export function guideSteps(steps: ConnectStep[], fallbackAdd: ConnectStep): Guid
     if (adds(step)) return "add";
     return hasStore(step) && (firstAdd === -1 ? i === firstStore : i < firstAdd) ? "install" : "text";
   };
-  const toStep = (kind: StepKind, step: ConnectStep): GuideStep => ({
+  const toStep = (kind: StepKind, step: ConnectStep, installs = false): GuideStep => ({
     kind,
+    installs,
     step,
     external: step.buttons.filter((b) => b.kind === "external"),
     deepLinks: step.buttons.filter((b) => b.kind === "deep_link"),
   });
-  const result = steps.map((step, i) => toStep(kindAt(step, i), step));
+  const result = steps.map((step, i) => toStep(kindAt(step, i), step, adds(step) && i === firstStore));
   if (firstAdd === -1) result.splice(firstStore === -1 ? result.length : firstStore + 1, 0, toStep("add", fallbackAdd));
+  if (result.at(-1)?.kind === "add") result.push(toStep("text", fallbackDone));
   return result;
 }
 

@@ -275,6 +275,8 @@
     "finish": "Done",
     "allSteps": "Full guide",
     "addHintOther": "Scan the code with {{app}} or paste the link into it",
+    "doneTitle": "Turn the VPN on",
+    "doneHint": "Pick a server and tap the round power button in {{app}}",
     "unavailableTitle": "Not available yet",
     "unavailableHint": "Connecting {{platform}} isn't set up right now. Try again later or pick another device",
     "pickOther": "Pick another device",

@@ -174,22 +174,25 @@ interface StepScreenProps {
   /** the app and the way to another one, on a phone's first step */
   appRow: ReactNode;
   onNext: () => void;
-  /** absent for a guide of one step */
-  onShowAll?: () => void;
+  onShowAll: () => void;
 }
 
 /** One step of the guide: its text, its picture or the code to scan, its buttons and the way on. */
 export function StepScreen({ step, app, subscription, here, last, appRow, onNext, onShowAll }: StepScreenProps) {
   const { t, i18n } = useTranslation();
-  const { kind, external } = step;
+  const { kind, installs, external } = step;
   const own = step.step.body ? pickText(step.step.body, i18n.language) : "";
   // the guide speaks to the device being set up: on another one its buttons aren't here
   const text =
     here || kind === "text"
       ? own
-      : kind === "add"
-        ? t("connect.addHintOther", { app: app.name })
-        : [own, t("connect.appHintOther", { app: app.name })].filter(Boolean).join("\n\n");
+      : [
+          kind === "install" && own,
+          (kind === "install" || installs) && t("connect.appHintOther", { app: app.name }),
+          kind === "add" && t("connect.addHintOther", { app: app.name }),
+        ]
+          .filter(Boolean)
+          .join("\n\n");
   const small = Boolean(appRow) || kind === "add" || external.length >= GRID_FROM || text.length > LONG_TEXT;
   const next = last ? (
     <>
@@ -230,17 +233,15 @@ export function StepScreen({ step, app, subscription, here, last, appRow, onNext
           <PulseButton onClick={onNext}>{next}</PulseButton>
         )}
         {/* a computer has every step in the list beside */}
-        {onShowAll && (
-          <button
-            type="button"
-            onClick={onShowAll}
-            className="relative mx-auto mt-2 flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground lg:hidden"
-          >
-            <Ripple />
-            <ListChecks className="size-4" />
-            {t("connect.allSteps")}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onShowAll}
+          className="relative mx-auto mt-2 flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+        >
+          <Ripple />
+          <ListChecks className="size-4" />
+          {t("connect.allSteps")}
+        </button>
       </div>
     </>
   );

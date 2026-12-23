@@ -123,7 +123,7 @@ describe("GuideView", () => {
     await at("Выберите приложение");
     await press("Short");
     await at("Поставьте Short");
-    expect(container.textContent).toContain("Шаг 1 из 2");
+    expect(container.textContent).toContain("Шаг 1 из 3");
     expect(localStorage.getItem("cabinet_connect_app_linux")).toBe("short");
   });
 
@@ -193,11 +193,23 @@ describe("GuideView", () => {
     await at("Установите");
     await press("Подключитесь");
     await at("Подключитесь");
-    await show([{ ...LONG, steps: LONG.steps.slice(0, 3) }]);
-    await at("Добавьте");
-    expect(container.textContent).toContain("Шаг 3 из 3");
+    await show([{ ...LONG, steps: LONG.steps.slice(0, 4) }]);
+    await at("Включите TUN");
+    expect(container.textContent).toContain("Шаг 4 из 4");
     await back();
-    await at("Разрешите запуск");
+    await at("Добавьте");
+  });
+
+  it("ends with turning the VPN on when the guide stops at the adding", async () => {
+    await show([{ ...LONG, steps: [step("Добавьте", open)] }]);
+    await press(START);
+    await at("Добавьте");
+    expect(labelled("Готово")).toHaveLength(0);
+    await press("Дальше");
+    await at("Включите VPN");
+    expect(container.textContent).toContain("в приложении Long");
+    await press("Готово");
+    await at("Главная");
   });
 
   it("copies a store link of the adding step for another device", async () => {
@@ -206,6 +218,7 @@ describe("GuideView", () => {
     await press("Другие платформы");
     await press("Linux");
     await at("Установите и добавьте");
+    expect(container.textContent).toMatch(/установите Long[^]*Отсканируйте код в Long/);
     await press("Скачать");
     expect(telegram.openExternal).not.toHaveBeenCalled();
     expect(writeText).toHaveBeenCalledWith("https://store.example/a");

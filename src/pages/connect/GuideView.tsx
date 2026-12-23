@@ -134,12 +134,21 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
   const platform = guide.platforms.find((p) => p.id === platformId);
   const app = platform && chooseApp(platform, appIds[platform.id] ?? readStorage(appKey(platform.id)));
   const steps = app
-    ? guideSteps(app.steps, {
-        title: { [i18n.language]: t("connect.addTitle") },
-        body: { [i18n.language]: t("connect.addManually", { app: app.name }) },
-        icon: "plus",
-        buttons: [{ kind: "copy_link", label: {} }],
-      })
+    ? guideSteps(
+        app.steps,
+        {
+          title: { [i18n.language]: t("connect.addTitle") },
+          body: { [i18n.language]: t("connect.addManually", { app: app.name }) },
+          icon: "plus",
+          buttons: [{ kind: "copy_link", label: {} }],
+        },
+        {
+          title: { [i18n.language]: t("connect.doneTitle") },
+          body: { [i18n.language]: t("connect.doneHint", { app: app.name }) },
+          icon: "power",
+          buttons: [],
+        },
+      )
     : [];
   // a refetched guide can come back shorter than the step it was left on
   const at = Math.max(0, Math.min(picked, steps.length - 1));
@@ -241,22 +250,18 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
           ref={top}
           className="flex min-h-[calc(var(--tg-viewport-stable-height,100dvh)-72px-var(--safe-top)-max(var(--safe-bottom),16px))] flex-col gap-6 lg:min-h-0"
         >
-          {stage === "steps" && steps.length > 1 && <ProgressBar at={at} total={steps.length} />}
+          {stage === "steps" && <ProgressBar at={at} total={steps.length} />}
           <div className="flex flex-1 gap-5 lg:items-start">
             {/* a computer: the app and the steps beside the current one */}
-            {(appRow || steps.length > 1) && (
-              <div className="hidden min-w-0 flex-1 flex-col gap-5 lg:flex">
-                {appRow}
-                {steps.length > 1 && (
-                  <StepList
-                    caption={t("connect.setupOn", { device: onThisDevice && here ? t(`connect.devices.${here.key}`) : t(`connect.platforms.${platform.id}`) })}
-                    titles={steps.map(({ step }) => pickText(step.title, i18n.language))}
-                    at={at}
-                    onPick={open}
-                  />
-                )}
-              </div>
-            )}
+            <div className="hidden min-w-0 flex-1 flex-col gap-5 lg:flex">
+              {appRow}
+              <StepList
+                caption={t("connect.setupOn", { device: onThisDevice && here ? t(`connect.devices.${here.key}`) : t(`connect.platforms.${platform.id}`) })}
+                titles={steps.map(({ step }) => pickText(step.title, i18n.language))}
+                at={at}
+                onPick={open}
+              />
+            </div>
             {/* a new key a step: its buttons forget what was copied */}
             <StepTransition
               stepKey={`${app.id}-${stage}-${at}`}
@@ -282,7 +287,7 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
                   last={last}
                   appRow={at === 0 && appRow}
                   onNext={() => (last ? void navigate("/") : open(at + 1))}
-                  onShowAll={steps.length > 1 ? () => go("all") : undefined}
+                  onShowAll={() => go("all")}
                 />
               )}
             </StepTransition>
