@@ -7,6 +7,7 @@ import { FormError } from "@shared/ui/FormError";
 // Turnstile and hCaptcha expose the same explicit-render API under different globals
 interface CaptchaApi {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
+  reset: (id: string) => void;
   remove: (id: string) => void;
 }
 
@@ -37,7 +38,7 @@ function loadApi(provider: CaptchaConfig["provider"]): Promise<CaptchaApi> {
   return promise;
 }
 
-/** A fresh widget per `round`: a token is single-use, so every send asks for a new one. */
+/** Each send consumes a token. Reset the mounted widget before allowing another attempt. */
 export function CaptchaWidget({
   config,
   round,
@@ -50,6 +51,7 @@ export function CaptchaWidget({
   const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   const onTokenRef = useRef(onToken);
+  const widget = useRef<{ api: CaptchaApi; id: string } | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -58,26 +60,35 @@ export function CaptchaWidget({
 
   useEffect(() => {
     let cancelled = false;
-    let remove: (() => void) | undefined;
     onTokenRef.current(null);
     loadApi(config.provider)
       .then((api) => {
         if (cancelled || !ref.current) return;
         const id = api.render(ref.current, {
           sitekey: config.site_key,
+          ...(config.provider === "TURNSTILE" && { action: "login_email" }),
           theme: "dark",
-          callback: (token: string) => onTokenRef.current(token),
-          "expired-callback": () => onTokenRef.current(null),
-          "error-callback": () => onTokenRef.current(null),
+          callback: (token: string) => { if (!cancelled) onTokenRef.current(token); },
+          "expired-callback": () => { if (!cancelled) onTokenRef.current(null); },
+          "error-callback": () => { if (!cancelled) onTokenRef.current(null); },
         });
-        remove = () => api.remove(id);
+        widget.current = { api, id };
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
-      remove?.();
+      const current = widget.current;
+      widget.current = null;
+      if (current) current.api.remove(current.id);
     };
-  }, [config.provider, config.site_key, round]);
+  }, [config.provider, config.site_key]);
+
+  useEffect(() => {
+    const current = widget.current;
+    if (!current) return;
+    onTokenRef.current(null);
+    current.api.reset(current.id);
+  }, [round]);
 
   if (failed) return <FormError>{t("auth.captchaUnavailable")}</FormError>;
   return <div ref={ref} className="flex min-h-[65px] justify-center" />;
