@@ -225,6 +225,15 @@
   }
 }
 
+/* a bar the page scrolls under: the glass's tone, but opaque, as some Android WebViews draw no backdrop blur and the
+   text would show through. The plain surface is for engines without color-mix */
+@utility glass-bar {
+  background-color: var(--color-surface);
+  @supports (color: color-mix(in srgb, red, blue)) {
+    background-color: color-mix(in srgb, var(--color-surface), var(--page-color, var(--color-canvas)));
+  }
+}
+
 @utility glass-well {
   background: var(--color-well);
   box-shadow:
@@ -235,7 +244,7 @@
 /* Fallback paint behind ShaderBackground's canvas: before it mounts, and when
    the canvas hides itself without WebGL2. */
 html {
-  background-color: var(--color-canvas);
+  background-color: var(--page-color, var(--color-canvas));
 }
 
 /* iOS 26 home-screen app with a translucent status bar (WebKit 301108): a page no taller than the viewport launches

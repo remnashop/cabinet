@@ -140,8 +140,8 @@ export function MethodStep({
       })}
       {/* a phone: over the page's bottom, as the nav they replace; a desktop: under the rows */}
       <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex max-w-[560px] flex-col gap-2 px-4 pb-[max(var(--safe-bottom),16px)] lg:static lg:mx-0 lg:mt-3 lg:max-w-none lg:flex-row lg:p-0">
-        {/* the nav's glass, so the rows scrolling under it don't show through */}
-        <div className="rounded-full bg-surface/50 shadow-2xl backdrop-blur-[28px] backdrop-saturate-150 lg:flex-1 lg:shadow-none">
+        {/* the nav's fill, so the rows scrolling under it don't show through */}
+        <div className="rounded-full shadow-2xl max-lg:glass-bar lg:flex-1 lg:bg-surface/50 lg:shadow-none">
           <Button data-back variant="glass" size="lg" onClick={onBack} className="w-full">
             {t("common.back")}
           </Button>
