@@ -190,14 +190,16 @@ export function StepScreen({ step, app, subscription, here, at, last, onNext, on
   const { t, i18n } = useTranslation();
   const { kind, installs, external } = step;
   const own = step.step.body ? pickText(step.step.body, i18n.language) : "";
-  // the guide speaks to the device being set up: on another one its buttons aren't here
+  // A deep link's instructions can refer to a button we hide on another device.
+  // A copy-only step can explain how to pair a TV, and its copy button is still here.
+  const addHint = !step.deepLinks.length && own.trim() ? own : t("connect.addHintOther", { app: app.name });
   const text =
     here || kind === "text"
       ? own
       : [
           kind === "install" && own,
           (kind === "install" || installs) && t("connect.appHintOther", { app: app.name }),
-          kind === "add" && t("connect.addHintOther", { app: app.name }),
+          kind === "add" && addHint,
         ]
           .filter(Boolean)
           .join("\n\n");

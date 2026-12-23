@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ConnectApp, ConnectButton, ConnectStep } from "@entities/connect-guide/api";
+import type { ConnectApp, ConnectButton, ConnectStep, PlatformId } from "@entities/connect-guide/api";
 import type { OwnSubscription } from "@entities/subscription/api";
 import i18n from "@shared/i18n";
 import { until as retry } from "@shared/testing/until";
@@ -61,14 +61,14 @@ const press = async (text: string) => {
 // the header's arrow is an icon alone
 const back = () => act(async () => container.querySelector<HTMLElement>("header button")!.click());
 
-async function show(apps: ConnectApp[]) {
+async function show(apps: ConnectApp[], platforms: PlatformId[] = ["linux"]) {
   await act(async () =>
     root.render(
       <NavHiddenContext.Provider value={setNavHidden}>
         <MemoryRouter initialEntries={["/connect"]}>
           <Routes>
             <Route path="/" element={<h2>Главная</h2>} />
-            <Route path="/connect" element={<GuideView guide={{ platforms: [{ id: "linux", apps }] }} subscription={SUB} />} />
+            <Route path="/connect" element={<GuideView guide={{ platforms: platforms.map((id) => ({ id, apps })) }} subscription={SUB} />} />
           </Routes>
         </MemoryRouter>
       </NavHiddenContext.Provider>,
@@ -173,8 +173,29 @@ describe("GuideView", () => {
     expect(telegram.openExternal.mock.calls.flat()).toEqual([1, 2, 3, 4, 5, 6].map((n) => `https://store.example/${n}`));
   });
 
+  it.each(["androidtv", "appletv"] as const)("shows a lone %s and keeps its pairing instructions", async (platform) => {
+    const pair = step("Сопряжение", { kind: "copy_link", label: {} });
+    pair.body = { ru: "Введите код с экрана телевизора" };
+    await show([{ ...LONG, steps: [pair] }], [platform]);
+    await press(i18n.t(`connect.platforms.${platform}`));
+    await at("Сопряжение");
+    expect(container.textContent).toContain(pair.body.ru);
+    expect(container.textContent).not.toContain("Отсканируйте код в Long");
+    await press("Скопировать ссылку");
+    expect(writeText).toHaveBeenCalledWith(SUB.url);
+  });
+
+  it("keeps the scan hint when the guide has no adding step", async () => {
+    await show([{ ...LONG, steps: [step("Установка", store)] }], ["androidtv"]);
+    await press("Android TV");
+    await at("Установка");
+    await press("Дальше");
+    await at("Подписка");
+    expect(container.textContent).toContain("Отсканируйте код в Long");
+  });
+
   it("gives another device the code and the links to carry over", async () => {
-    await show([LONG]);
+    await show([LONG], ["linux", "android"]);
     await press("Настроить на другом устройстве");
     await press("Другие платформы");
     await press("Linux");
@@ -187,6 +208,7 @@ describe("GuideView", () => {
     await press("Дальше");
     await at("Добавьте");
     expect(container.textContent).toContain("Отсканируйте код в Long");
+    expect(container.textContent).not.toContain("Текст: Добавьте");
     expect(container.querySelector('a[href^="app:"]')).toBeNull();
     await press("Скопировать ссылку");
     expect(writeText).toHaveBeenLastCalledWith(SUB.url);
@@ -236,7 +258,6 @@ describe("GuideView", () => {
   it("copies a store link of the adding step for another device", async () => {
     await show([{ ...LONG, steps: [step("Установите и добавьте", store, open)] }]);
     await press("Настроить на другом устройстве");
-    await press("Другие платформы");
     await press("Linux");
     await at("Установите и добавьте");
     expect(container.textContent).toMatch(/установите Long[^]*Отсканируйте код в Long/);

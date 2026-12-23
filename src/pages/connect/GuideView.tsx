@@ -138,7 +138,7 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
         app.steps,
         {
           title: { [i18n.language]: t("connect.addTitle") },
-          body: { [i18n.language]: t("connect.addManually", { app: app.name }) },
+          body: { [i18n.language]: t(onThisDevice ? "connect.addManually" : "connect.addHintOther", { app: app.name }) },
           icon: "plus",
           buttons: [{ kind: "copy_link", label: {} }],
         },
@@ -301,8 +301,9 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
     );
   }
 
-  // the other platforms open on demand; the four everyone has come first
-  const shown = platforms.filter((p) => showAll || MAIN_PLATFORMS.includes(p.id));
+  // A TV-only or Linux-only guide would otherwise start with an empty grid.
+  const main = platforms.filter((p) => MAIN_PLATFORMS.includes(p.id));
+  const shown = showAll || !main.length ? platforms : main;
   const hidden = platforms.length - shown.length;
   return (
     <StepTransition stepKey={stage}>
