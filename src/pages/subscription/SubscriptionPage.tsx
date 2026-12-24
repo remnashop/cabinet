@@ -158,12 +158,15 @@ export function SubscriptionPage() {
   const subscriptions = useSubscriptionsQuery();
   const settings = useCabinetSettingsQuery();
   // the user's last pick; what's shown goes through pickSelected so a refetch can't strand it
-  // a notification link opens on its subscription (`?sub=`), and `renew=1` goes straight on to renewing it
+  // a link opens on its subscription, and `renew=1` goes straight on to renewing it: a notification names it by `?sub=`,
+  // the subscription page only knows the link's code, `?link=`
   const [params, setParams] = useSearchParams();
   // the page keeps rendering while it fades out (AnimatedOutlet), on the next page's address: it rewrites the address
   // only while it's its own, or a renewal's `?type=RENEW&sub=` would lose its `sub` on the way to the wizard
   const isHome = useMatch("/") !== null;
-  const linkedId = Number(params.get("sub")) || null;
+  const items = subscriptions.data?.items ?? [];
+  const linkCode = params.get("link");
+  const linkedId = Number(params.get("sub")) || (linkCode && items.find((s) => s.url.endsWith(`/${linkCode}`))?.id) || null;
   const [chosenId, setChosenId] = useState<number | null>(linkedId);
   const [trialActivated, setTrialActivated] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
@@ -172,7 +175,6 @@ export function SubscriptionPage() {
   const away = `transition-opacity ${buyInView ? "max-lg:pointer-events-none max-lg:opacity-30" : ""}`;
   // fixed per mount, as on the cards
   const [now] = useState(() => new Date());
-  const items = subscriptions.data?.items ?? [];
   const selectedId = pickSelected(
     chosenId,
     items.map((s) => s.id),
@@ -195,6 +197,7 @@ export function SubscriptionPage() {
     if (!isHome || !subsLoaded || (renewLink && linkedFound)) return;
     const next = new URLSearchParams(params);
     next.delete("sub");
+    next.delete("link");
     next.delete("renew");
     if (next.size !== params.size) setParams(next, { replace: true });
   }, [isHome, subsLoaded, renewLink, linkedFound, params, setParams]);
