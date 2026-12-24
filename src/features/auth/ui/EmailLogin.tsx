@@ -78,7 +78,12 @@ export function EmailLogin({
     mutationFn: () =>
       flow.sendCode(email.trim(), legalLocale(), captchaToken ?? undefined),
     // the token is spent either way
-    onSettled: () => captcha && setCaptchaRound((round) => round + 1),
+    onSettled: () => {
+      if (captcha) {
+        setCaptchaToken(null);
+        setCaptchaRound((round) => round + 1);
+      }
+    },
     // the shop turned the captcha on after the page loaded (on a sign-up surge)
     onError: (error) => {
       if (captcha === null && error instanceof ApiError && error.code === "CAPTCHA_FAILED") {
@@ -104,7 +109,7 @@ export function EmailLogin({
   if (step === "email") {
     const onSubmit = (event: FormEvent) => {
       event.preventDefault();
-      sendCode.mutate();
+      if (!captchaMissing && !sendCode.isPending) sendCode.mutate();
     };
     return (
       <StepTransition stepKey="email" className="w-full">
@@ -212,7 +217,7 @@ export function EmailLogin({
         onClose={() => setResendAsk(false)}
         onConfirm={() => {
           setResendAsk(false);
-          sendCode.mutate();
+          if (!captchaMissing && !sendCode.isPending) sendCode.mutate();
         }}
       />
     </StepTransition>

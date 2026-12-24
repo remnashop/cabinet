@@ -15,7 +15,7 @@ export interface LegalDocument {
 
 /** The UI language as the backend records it with a sign-in or an order. */
 export function legalLocale(): string {
-  return i18n.language.startsWith("ru") ? "ru" : "en";
+  return i18n.language;
 }
 
 export function useLegalDocumentsQuery() {
