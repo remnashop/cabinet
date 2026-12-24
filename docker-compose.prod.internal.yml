@@ -8,6 +8,9 @@ services:
     # only on 127.0.0.1: the cabinet trusts X-Forwarded-For from the reverse proxy
     ports:
       - 127.0.0.1:5010:80
+    # your own texts and languages: locales/ru.json with only the keys to change, locales/uk.json to add a language
+    # volumes:
+    #   - ./locales:/usr/share/nginx/html/locales:ro
     networks:
       - remnawave-network
     logging:

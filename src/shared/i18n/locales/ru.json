@@ -719,10 +719,6 @@
     "account": "Аккаунт",
     "language": "Язык",
     "languageTitle": "Язык интерфейса",
-    "languages": {
-      "ru": "Русский",
-      "en": "Английский"
-    },
     "kinds": {
       "TELEGRAM": "Telegram",
       "EMAIL": "Почта",
@@ -811,6 +807,9 @@
     "LAVA": "Lava",
     "CLOUDPAYMENTS": "CloudPayments",
     "PAYPEAR": "PayPear",
+    "CISPAY": "cisPay",
+    "PAY_2328": "2328.io",
+    "RECRYPTO": "ReCrypto",
     "free": "Бесплатно"
   },
   "payments": {

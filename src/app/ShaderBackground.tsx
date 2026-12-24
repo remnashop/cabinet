@@ -184,7 +184,7 @@ function SolidBackground() {
   // no canvas, so no WebGL context at all
   useEffect(() => {
     const color = resolveShaderStops(accentColor, shaderColors)[0];
-    document.documentElement.style.backgroundColor = color;
+    document.documentElement.style.setProperty("--page-color", color);
     setTelegramColor(color);
   }, [accentColor, shaderColors]);
 
@@ -422,7 +422,7 @@ function ShaderCanvas() {
     const rgb = resolveShaderStops(accentColor, shaderColors).map(hexToRgbNormalized);
     const average = (channel: number) => (rgb.reduce((sum, color) => sum + color[channel], 0) / rgb.length) * 255;
     const color = rgbToHex(average(0), average(1), average(2));
-    document.documentElement.style.backgroundColor = color;
+    document.documentElement.style.setProperty("--page-color", color);
     setTelegramColor(color);
   }, [accentColor, shaderColors]);
 

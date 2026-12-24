@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { apiGet, apiPatch } from "@shared/api/http";
-import type { SupportedLanguage } from "@shared/i18n";
 
 export interface Me {
   id: number;
@@ -43,7 +42,7 @@ export function useChangeLanguage(onDone?: () => void) {
   const { i18n } = useTranslation();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (language: SupportedLanguage) => apiPatch("/users/me", { language }),
+    mutationFn: (language: string) => apiPatch("/users/me", { language }),
     onSuccess: async (_, language) => {
       await i18n.changeLanguage(language);
       // plan names come in the user's language, and the answer carries raw discounts: refetch all,

@@ -18,6 +18,7 @@ ENV CABINET_BUILD_TAG=${BUILD_TAG} \
     CABINET_BUILD_BRANCH=${BUILD_BRANCH} \
     CABINET_BUILD_TIME=${BUILD_TIME}
 COPY --chmod=755 docker/10-require-env.sh /docker-entrypoint.d/10-require-env.sh
+COPY --chmod=755 docker/15-locales.envsh /docker-entrypoint.d/15-locales.envsh
 COPY --chmod=755 docker/40-report-build.sh /docker-entrypoint.d/40-report-build.sh
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY docker/security-headers.conf /etc/nginx/snippets/security-headers.conf
