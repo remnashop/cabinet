@@ -180,7 +180,7 @@ export function SubscriptionPage() {
     items.map((s) => s.id),
   );
   // the plan the selected subscription renews into, as the backend decides (a link plan, one closed to new buyers)
-  const catalog = useCatalogQuery({ ...PUBLIC_ACCESS, renew_subscription_id: selectedId });
+  const catalog = useCatalogQuery({ ...PUBLIC_ACCESS, renew_subscription_id: selectedId }, selectedId !== null);
   // the auto-renewal card's own query: one about to renew by itself isn't urged to be renewed by hand
   const autoRenewOn = useAutoRenewQuery(selectedId).data?.enabled === true;
   const renewLink = params.get("renew") === "1";

@@ -48,6 +48,19 @@ function AnimatedOutlet({ className }: { className?: string }) {
   );
 }
 
+// A CSS-hidden sidebar still requests the document list on a phone.
+function DesktopSidebar() {
+  const [desktop] = useState(() => window.matchMedia("(min-width: 64rem)"));
+  const [visible, setVisible] = useState(desktop.matches);
+  useEffect(() => {
+    const sync = () => setVisible(desktop.matches);
+    desktop.addEventListener("change", sync);
+    sync();
+    return () => desktop.removeEventListener("change", sync);
+  }, [desktop]);
+  return visible ? <Sidebar /> : null;
+}
+
 export function AppShell() {
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -108,7 +121,7 @@ export function AppShell() {
       transition={leaving ? { duration: 0.3, ease: "easeIn" } : { duration: 0.35, ease: "easeOut" }}
       onAnimationComplete={() => leaving && onLeft()}
     >
-      <Sidebar />
+      <DesktopSidebar />
       {/* desktop: a screen-tall glass frame that scrolls inside, as the panel's DashboardLayout; a phone scrolls the page */}
       <motion.div
         data-app-frame
