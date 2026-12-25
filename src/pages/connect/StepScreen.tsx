@@ -15,6 +15,7 @@ import {
   QrCode as QrIcon,
   Settings,
   Shield,
+  Tv,
   type LucideIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -177,6 +178,8 @@ interface StepScreenProps {
   app: ConnectApp;
   subscription: OwnSubscription;
   here: boolean;
+  /** a TV has no camera: no code for it to scan */
+  tv: boolean;
   last: boolean;
   at: number;
   onNext: () => void;
@@ -186,13 +189,15 @@ interface StepScreenProps {
 }
 
 /** One step of the guide: its text, its picture or the code to scan, its buttons and the way on. */
-export function StepScreen({ step, app, subscription, here, at, last, onNext, onOtherDevice, onShowAll }: StepScreenProps) {
+export function StepScreen({ step, app, subscription, here, tv, at, last, onNext, onOtherDevice, onShowAll }: StepScreenProps) {
   const { t, i18n } = useTranslation();
   const { kind, installs, external } = step;
   const own = step.step.body ? pickText(step.step.body, i18n.language) : "";
   // A deep link's instructions can refer to a button we hide on another device.
   // A copy-only step can explain how to pair a TV, and its copy button is still here.
-  const addHint = !step.deepLinks.length && own.trim() ? own : t("connect.addHintOther", { app: app.name });
+  const addHint = !step.deepLinks.length && own.trim() ? own : t(tv ? "connect.addHintTv" : "connect.addHintOther", { app: app.name });
+  const adding = kind === "add" && !here;
+  const scans = adding && !tv;
   const text =
     here || kind === "text"
       ? own
@@ -222,13 +227,13 @@ export function StepScreen({ step, app, subscription, here, at, last, onNext, on
         <h2 className="text-xl font-bold tracking-tight wrap-anywhere">{pickText(step.step.title, i18n.language)}</h2>
         <p className={TEXT}>{text}</p>
       </StepTransition>
-      <StepTransition stepKey={at} className={`${ART} ${kind === "add" && !here ? CODE : ICON}`}>
-        {kind === "add" && !here ? (
+      <StepTransition stepKey={at} className={`${ART} ${scans ? CODE : ICON}`}>
+        {scans ? (
           <QrCode value={subscription.url} size={192} />
         ) : last && kind === "text" ? (
           <SuccessArt />
         ) : (
-          <HeroArt icon={STEP_ICONS[step.step.icon]} small />
+          <HeroArt icon={adding ? Tv : STEP_ICONS[step.step.icon]} small />
         )}
       </StepTransition>
       <div className="mt-auto flex flex-col gap-2">

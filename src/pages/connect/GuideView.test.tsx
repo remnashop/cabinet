@@ -52,6 +52,7 @@ const until = (check: () => boolean) =>
   });
 const labelled = (text: string) =>
   [...container.querySelectorAll<HTMLElement>("button, a")].filter((el) => [el, ...el.querySelectorAll("*")].some((part) => part.textContent === text));
+const code = () => container.querySelector(".bg-white svg");
 const heading = () => container.querySelector("h2")?.textContent;
 const at = (title: string) => until(() => heading() === title);
 const press = async (text: string) => {
@@ -181,17 +182,34 @@ describe("GuideView", () => {
     await at("Сопряжение");
     expect(container.textContent).toContain(pair.body.ru);
     expect(container.textContent).not.toContain("Отсканируйте код в Long");
+    expect(container.querySelector(".lucide-tv")).not.toBeNull();
+    expect(code()).toBeNull();
     await press("Скопировать ссылку");
     expect(writeText).toHaveBeenCalledWith(SUB.url);
   });
 
   it("keeps the scan hint when the guide has no adding step", async () => {
-    await show([{ ...LONG, steps: [step("Установка", store)] }], ["androidtv"]);
-    await press("Android TV");
+    await show([{ ...LONG, steps: [step("Установка", store)] }]);
+    await press("Настроить на другом устройстве");
+    await press("Linux");
     await at("Установка");
     await press("Дальше");
     await at("Подписка");
     expect(container.textContent).toContain("Отсканируйте код в Long");
+    await until(() => code() !== null);
+    await press("Вся инструкция");
+    await until(() => heading() === "Long");
+    expect(container.textContent).not.toContain("Отсканируйте код");
+  });
+
+  it("asks a TV to scan nothing: it has no camera", async () => {
+    await show([{ ...LONG, steps: [step("Добавьте", open)] }], ["androidtv"]);
+    await press("Android TV");
+    await at("Добавьте");
+    expect(container.textContent).toContain("Скопируйте ссылку и вставьте её в Long на телевизоре");
+    expect(container.textContent).not.toContain("Отсканируйте код в Long");
+    expect(container.querySelector(".lucide-tv")).not.toBeNull();
+    expect(code()).toBeNull();
   });
 
   it("gives another device the code and the links to carry over", async () => {

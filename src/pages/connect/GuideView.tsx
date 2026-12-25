@@ -138,7 +138,8 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
         app.steps,
         {
           title: { [i18n.language]: t("connect.addTitle") },
-          body: { [i18n.language]: t(onThisDevice ? "connect.addManually" : "connect.addHintOther", { app: app.name }) },
+          // another device: the step screen has its own hint beside the code, the whole guide has no code to speak of
+          body: onThisDevice ? { [i18n.language]: t("connect.addManually", { app: app.name }) } : null,
           icon: "plus",
           buttons: [{ kind: "copy_link", label: {} }],
         },
@@ -288,6 +289,7 @@ export function GuideView({ guide, subscription }: { guide: ConnectGuide; subscr
                   app={app}
                   subscription={subscription}
                   here={onThisDevice}
+                  tv={platform.id === "androidtv" || platform.id === "appletv"}
                   last={last}
                   onNext={() => (last ? void navigate("/") : open(at + 1))}
                   onOtherDevice={() => go("device")}

@@ -272,6 +272,7 @@
     "finish": "Done",
     "allSteps": "Full guide",
     "addHintOther": "Scan the code with {{app}} or paste the link into it",
+    "addHintTv": "Copy the link and paste it into {{app}} on the TV, or scan the QR code on the TV with {{app}} on your phone",
     "doneTitle": "Turn the VPN on",
     "doneHint": "Pick a server and tap the round power button in {{app}}",
     "unavailableTitle": "Not available yet",
