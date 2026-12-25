@@ -95,11 +95,8 @@
     },
     "botLogin": "Sign in with the Telegram bot",
     "openBot": "Open Telegram",
-    "botHint": "The bot will send you a one-time sign-in link — open it",
     "botConfirmHint": "Open the bot and confirm the sign-in — this page signs you in by itself",
-    "newBotLink": "Get a new link",
-    "botLinkExpiredTitle": "This sign-in link has expired",
-    "botLinkExpiredHint": "Bot links work once and expire after 5 minutes. Get a new one on the sign-in page"
+    "newBotLink": "Get a new link"
   },
   "unsubscribe": {
     "title": "Unsubscribe from promotional emails?",

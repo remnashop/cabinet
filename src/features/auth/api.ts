@@ -30,9 +30,9 @@ export interface Deeplink {
   expires_in: number;
 }
 
-/** The bot confirms the sign-in and this tab polls with the token; absent on a 1.2.0 backend. */
+/** The bot confirms the sign-in and this tab polls with the token. */
 export interface SignInDeeplink extends Deeplink {
-  token?: string;
+  token: string;
 }
 
 // session stays null until the Telegram account answers in the bot
@@ -85,15 +85,11 @@ export const authApi = {
       state,
       ...withLegal(legal),
     }),
+  // confirm_in_bot: a 1.3 backend sends a dead one-time link without it
   deeplink: () =>
     apiPost<SignInDeeplink, object>("/auth/telegram/deeplink", { ...readAttribution(), confirm_in_bot: true }),
   botCheck: (token: string, legal?: string) =>
     apiPost<BotSignInCheck, object>("/auth/telegram/actions/check", { token, ...withLegal(legal) }),
-  botSignin: (token: string, legal?: string) =>
-    apiPost<AccessToken, object>("/auth/telegram/signin", {
-      token,
-      ...withLegal(legal),
-    }),
   // the site-review account's login and password, issued from the dashboard
   review: (login: string, password: string, legal?: string) =>
     apiPost<AccessToken, object>("/auth/review", {
