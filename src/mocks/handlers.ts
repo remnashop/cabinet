@@ -20,8 +20,6 @@ const SESSION_KEY = "mock_cabinet_session";
 const hasSession = () => sessionStorage.getItem(SESSION_KEY) === "1";
 const setSession = (value: boolean) =>
   value ? sessionStorage.setItem(SESSION_KEY, "1") : sessionStorage.removeItem(SESSION_KEY);
-const MOCK_BOT_TOKEN = "mock_signin_token_0123456789";
-const BOT_TOKEN_SPENT_KEY = "mock_bot_token_spent";
 let issued = 0;
 
 function signedIn() {
@@ -616,18 +614,6 @@ export const handlers = [
     me = { ...me, telegram_id: 100500 };
     const response = signedIn();
     return HttpResponse.json({ session: await response.json() }, { headers: response.headers });
-  }),
-
-  // open /login/bot#token=mock_signin_token_0123456789 to play the bot's button; spent once per browser
-  // (localStorage, so a reload or a new tab can't reuse it), clear localStorage to reset
-  http.post(`${API}/auth/telegram/signin`, async ({ request }) => {
-    const { token } = (await request.json()) as { token: string };
-    if (token !== MOCK_BOT_TOKEN || localStorage.getItem(BOT_TOKEN_SPENT_KEY)) {
-      return apiError(401, "DEEPLINK_EXPIRED", "The sign-in link has expired");
-    }
-    localStorage.setItem(BOT_TOKEN_SPENT_KEY, "1");
-    me = { ...me, telegram_id: 100500 };
-    return signedIn();
   }),
 
   http.post(`${API}/auth/refresh`, ({ request }) => {

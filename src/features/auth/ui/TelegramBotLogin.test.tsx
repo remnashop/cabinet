@@ -14,26 +14,26 @@ let root: ReturnType<typeof createRoot>;
 let container: HTMLElement;
 let issued = 0;
 let polls = 0;
-// what the backend answers: a token to poll with (1.3) or the bot's link alone (1.2.0)
-let confirmInBot = true;
+let polled: string[] = [];
 let checkAnswer: () => Response;
 
 beforeEach(() => {
   issued = 0;
   polls = 0;
-  confirmInBot = true;
+  polled = [];
   checkAnswer = () => Response.json({ session: polls < 2 ? null : { access_token: "signed-in", expires_in: 900 } });
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string) => {
+    vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/auth/telegram/actions/check")) {
         polls += 1;
+        polled.push((JSON.parse(init?.body as string) as { token: string }).token);
         return checkAnswer();
       }
       if (!url.endsWith("/auth/telegram/deeplink")) return Response.json({ items: [], total: 0 });
       issued += 1;
       const bot_url = `https://t.me/shop_bot?start=webauth_${issued}`;
-      return Response.json(confirmInBot ? { bot_url, token: `start${issued}`, expires_in: 300 } : { bot_url, expires_in: 300 });
+      return Response.json({ bot_url, token: `start${issued}`, expires_in: 300 });
     }),
   );
   container = document.createElement("div");
@@ -89,14 +89,13 @@ it("shows the refusal when the sign-in was canceled in the bot", async () => {
   expect(getAccessToken()).toBeNull();
 });
 
-it("keeps the bot's one-time link on a backend without the confirm", async () => {
-  confirmInBot = false;
+it("polls with the new link's token after a renewal", async () => {
+  checkAnswer = () => Response.json({ session: null });
   await start();
-  await vi.waitFor(() => expect(href()).toBe("https://t.me/shop_bot?start=webauth_1"));
-  expect(container.textContent).toContain("one-time sign-in link");
-  expect(polls).toBe(0);
+  await vi.waitFor(() => expect(polled).toEqual(["start1"]));
 
   await act(async () => button("Get a new link").click());
   await vi.waitFor(() => expect(href()).toBe("https://t.me/shop_bot?start=webauth_2"));
+  await vi.waitFor(() => expect(polled.at(-1)).toBe("start2"));
   expect(issued).toBe(2);
 });

@@ -2,7 +2,6 @@ import { createBrowserRouter } from "react-router";
 
 import { GuestOnly, RequireAuth, Root, ShellIfSignedIn } from "@app/guards";
 import {
-  BotSignInPage,
   ConnectPage,
   InvitedPage,
   LegalPage,
@@ -37,7 +36,6 @@ export const router = createBrowserRouter([
         ),
       },
       { path: "/login/callback/:provider", element: <LoginCallbackPage /> },
-      { path: "/login/bot", element: <BotSignInPage /> },
       {
         path: "/login/review",
         element: (
