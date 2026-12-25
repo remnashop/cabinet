@@ -431,4 +431,24 @@ describe("SummaryStep auto-renewal", () => {
     await until(() => expect(createCheckout).toHaveBeenCalledOnce());
     expect(checkoutBody().recurring_consent).toBe(true);
   });
+
+  it("asks for the renewal terms once, after the documents are in", async () => {
+    let arrive: (response: Response) => void = () => undefined;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (arrive = resolve))));
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(payButton().disabled).toBe(false));
+    expect(fetchTerms).not.toHaveBeenCalled();
+    await act(async () => arrive(Response.json({ items: [], total: 0 })));
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    expect(fetchTerms).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("still offers renewal when the documents fail to load", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new Error("down"))));
+    await render("NEW", null, false, undefined, undefined, null, true, { recurring_available: true });
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    expect(fetchTerms).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
 });

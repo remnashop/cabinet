@@ -3,18 +3,22 @@ import { createRoot } from "react-dom/client";
 import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
+import { useCatalogQuery } from "@entities/plan/api";
+import { useSubscriptionsQuery } from "@entities/subscription/api";
+
 import { SubscriptionPage } from "./SubscriptionPage";
 
 const state = vi.hoisted(() => ({
   catalog: { isPending: false, isError: false, data: { items: [{ id: 3 }] } } as object,
   notice: null as string | null,
+  subsLoaded: true,
 }));
 
 vi.mock("@entities/appearance/api", () => ({ useBrandName: () => "Brand" }));
 vi.mock("@entities/appearance/BrandMark", () => ({ BrandMark: () => null }));
 vi.mock("@entities/plan/api", () => ({
   PUBLIC_ACCESS: { plan_code: null, renew_subscription_id: null, change_subscription_id: null },
-  useCatalogQuery: () => state.catalog,
+  useCatalogQuery: vi.fn(() => state.catalog),
 }));
 vi.mock("@entities/referral/api", () => ({
   invitedCount: () => 0,
@@ -30,18 +34,18 @@ vi.mock("@entities/subscription/api", () => ({
   useSetAutoRenew: () => ({ mutate: () => undefined, isPending: false, error: null }),
   useActivateTrial: () => ({}),
   useTrialQuery: () => ({}),
-  useSubscriptionsQuery: () => ({
-    isPending: false,
+  useSubscriptionsQuery: vi.fn(() => ({
+    isPending: !state.subsLoaded,
     isError: false,
-    isSuccess: true,
-    data: {
+    isSuccess: state.subsLoaded,
+    data: !state.subsLoaded ? undefined : {
       items: [
-        { id: 5, plan_id: 9, is_trial: false, expire_at: "2030-01-01T00:00:00Z" },
-        { id: 7, plan_id: 3, is_trial: false, expire_at: "2030-01-01T00:00:00Z" },
-        { id: 8, plan_id: 3, is_trial: true, expire_at: "2030-01-01T00:00:00Z" },
+        { id: 5, url: "https://sub.example/aaa", plan_id: 9, is_trial: false, expire_at: "2030-01-01T00:00:00Z" },
+        { id: 7, url: "https://sub.example/bbb", plan_id: 3, is_trial: false, expire_at: "2030-01-01T00:00:00Z" },
+        { id: 8, url: "https://sub.example/ccc", plan_id: 3, is_trial: true, expire_at: "2030-01-01T00:00:00Z" },
       ],
     },
-  }),
+  })),
 }));
 vi.mock("@entities/subscription/lib", () => ({
   canBuyMore: () => true,
@@ -86,6 +90,16 @@ async function render(url: string) {
   const links = () => [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
   return { text, links, unmount: () => act(async () => root.unmount()) };
 }
+
+it("skips the public catalog while waiting for the subscription to renew", async () => {
+  vi.mocked(useSubscriptionsQuery).mockReturnValueOnce({ isPending: true } as ReturnType<typeof useSubscriptionsQuery>);
+  const pending = await render("/");
+  expect(useCatalogQuery).toHaveBeenCalledWith(expect.objectContaining({ renew_subscription_id: null }), false);
+  await pending.unmount();
+  const loaded = await render("/?sub=7");
+  expect(useCatalogQuery).toHaveBeenLastCalledWith(expect.objectContaining({ renew_subscription_id: 7 }), true);
+  await loaded.unmount();
+});
 
 describe("SubscriptionPage renew tile", () => {
   const glows = async (notice: string | null) => {
@@ -177,6 +191,20 @@ describe("SubscriptionPage notification links", () => {
     await act(async () => root.unmount());
   });
 
+  it("finds the subscription by its link's code", async () => {
+    state.catalog = { isPending: false, isError: false, data: { items: [{ id: 3 }] } };
+    const { text, unmount } = await render("/?link=bbb&renew=1");
+    expect(text("where")).toBe("/purchase/3?type=RENEW&sub=7");
+    await unmount();
+  });
+
+  it("stays home with a link's code of someone else's subscription", async () => {
+    const { text, unmount } = await render("/?link=zzz&renew=1");
+    expect(text("where")).toBe("/");
+    expect(text("selected")).toBe("5");
+    await unmount();
+  });
+
   it("leaves unknown params alone", async () => {
     const { text, unmount } = await render("/?sub=7&support=1");
     expect(text("where")).toBe("/?support=1");
@@ -216,6 +244,22 @@ describe("SubscriptionPage notification links", () => {
       });
       expect(text("selected")).toBe("7");
       expect(text("where")).toBe("/");
+      await unmount();
+    });
+
+    it("follows ?link=&renew=1 once the subscriptions load", async () => {
+      state.catalog = { isPending: false, isError: false, data: { items: [{ id: 3 }] } };
+      state.subsLoaded = false;
+      const { text, router, unmount } = await renderOpen();
+      await act(async () => {
+        await router.navigate("/?link=bbb&renew=1");
+      });
+      expect(text("where")).toBe("/?link=bbb&renew=1");
+      state.subsLoaded = true;
+      await act(async () => {
+        await router.navigate("/?link=bbb&renew=1", { replace: true });
+      });
+      expect(text("where")).toBe("/purchase/3?type=RENEW&sub=7");
       await unmount();
     });
 

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import i18n from "@shared/i18n";
 import { useSignOut } from "@widgets/app-shell/sign-out";
@@ -43,6 +43,35 @@ vi.mock("@shared/lib/push", () => ({
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it("mounts the sidebar only while the desktop layout is visible", async () => {
+  const desktop = Object.assign(new EventTarget(), { matches: false });
+  vi.stubGlobal("matchMedia", () => desktop);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AppShell />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  expect(container.querySelector("#out")).toBeNull();
+  for (const matches of [true, false]) {
+    desktop.matches = matches;
+    act(() => { desktop.dispatchEvent(new Event("change")); });
+    expect(Boolean(container.querySelector("#out"))).toBe(matches);
+    expect(container.querySelector("#loc")).not.toBeNull();
+  }
+  act(() => root.unmount());
+});
 
 it("signs out through endSession, so this device's push goes off too", async () => {
   const container = document.createElement("div");

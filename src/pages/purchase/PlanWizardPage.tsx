@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { useLegalDocumentsQuery } from "@entities/legal/api";
 import { useCatalogQuery, usePaymentMethodsQuery, useQuoteQuery, type PaymentMethod, type Plan } from "@entities/plan/api";
 import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery, useTrialQuery, type Trial } from "@entities/subscription/api";
@@ -52,6 +53,8 @@ export function PlanWizardPage() {
   const catalog = useCatalogQuery(access);
   const trial = useTrialQuery();
   const methods = usePaymentMethodsQuery();
+  // for the summary: loaded while the customer picks, the offer link and the renewal terms don't wait for it there
+  useLegalDocumentsQuery();
   const subscriptions = useSubscriptionsQuery();
   // unknown while loading: the steps meanwhile, the checkout itself refuses
   const paymentsOff = useCabinetSettingsQuery().data?.payments_enabled === false;

@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { NOTIFICATIONS_KEY, useMarkNotificationsRead, useNotificationsQuery } from "@entities/notification/api";
 import { useChangeLanguage, useMeQuery } from "@entities/session/api";
 import { getErrorMessage } from "@shared/api/http";
-import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, type SupportedLanguage } from "@shared/i18n";
+import { languageName, supportedLanguages } from "@shared/i18n";
 import { FADE_IN, FADE_OUT } from "@shared/lib/motion";
 import { onServiceWorkerMessage } from "@shared/lib/push";
 import { isMiniApp } from "@shared/telegram";
@@ -98,7 +98,7 @@ export function HeaderActions() {
   const feed = useNotificationsQuery();
   const markRead = useMarkNotificationsRead();
   const unread = feed.data?.unread_count ?? 0;
-  const current = (i18n.resolvedLanguage ?? "en") as SupportedLanguage;
+  const current = i18n.language;
 
   // a push arrived: the feed is stale before the next poll
   useEffect(
@@ -167,7 +167,7 @@ export function HeaderActions() {
           <Ripple />
           <Languages className="size-4 shrink-0" />
           {/* the language's own name, as the menu lists it */}
-          {LANGUAGE_NAMES[current]}
+          {languageName(current)}
         </motion.button>
         <HeaderPopover
           open={open === "language"}
@@ -175,7 +175,7 @@ export function HeaderActions() {
           popoverRef={popoverRef}
           className="min-w-44"
         >
-          {SUPPORTED_LANGUAGES.map((language) => (
+          {supportedLanguages().map((language) => (
             <button
               key={language}
               type="button"
@@ -183,7 +183,7 @@ export function HeaderActions() {
               onClick={() => (language === current ? setOpen(null) : changeLanguage.mutate(language))}
               className={`${ITEM} text-foreground disabled:opacity-60`}
             >
-              <span className="flex-1">{LANGUAGE_NAMES[language]}</span>
+              <span className="flex-1">{languageName(language)}</span>
               {language === current && <Check className="size-4 text-primary" />}
             </button>
           ))}

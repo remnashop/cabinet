@@ -15,7 +15,7 @@ import {
   type PlanAccess,
   type PurchaseType,
 } from "@entities/plan/api";
-import { useShownLegalLocale } from "@entities/legal/api";
+import { useLegalDocumentsQuery, useShownLegalLocale } from "@entities/legal/api";
 import { LegalNotice } from "@entities/legal/LegalNotice";
 import { useMeQuery } from "@entities/session/api";
 import { AwaitPaymentButton } from "@features/payment/AwaitPaymentButton";
@@ -91,6 +91,7 @@ export function SummaryStep({
   const amount = quote.data ? formatMoney(quote.data.final_price, quote.data.currency, locale) : null;
 
   const legal = useShownLegalLocale();
+  const legalPending = useLegalDocumentsQuery().isPending;
 
   const selection: CheckoutInput = {
     plan_id: plan.id,
@@ -104,7 +105,9 @@ export function SummaryStep({
     ...(subId !== null && { target_subscription_id: subId }),
     ...(access.plan_code && { plan_code: access.plan_code }),
   };
-  const recurring = useRecurringTermsQuery(method.recurring_available ? selection : null);
+  // the documents settle legal_locale first: terms asked for without it would be asked for again, the consent card
+  // gone meanwhile
+  const recurring = useRecurringTermsQuery(method.recurring_available && !legalPending ? selection : null);
   const terms = recurring.data?.terms ?? null;
   // a tick accepts only the terms it was given, not ones shown later; a box the shop starts ticked
   // follows the terms shown until the customer unticks it

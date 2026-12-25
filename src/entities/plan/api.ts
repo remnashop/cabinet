@@ -204,8 +204,8 @@ function catalogQuery(access: PlanAccess) {
 }
 
 /** With a plan link's code: just the plan it opens; with a subscription to renew: the plan it renews into. */
-export function useCatalogQuery(access: PlanAccess = PUBLIC_ACCESS) {
-  return useQuery(catalogQuery(access));
+export function useCatalogQuery(access: PlanAccess = PUBLIC_ACCESS, enabled = true) {
+  return useQuery({ ...catalogQuery(access), enabled });
 }
 
 /** Each subscription's renewal catalog, on the same cache as useCatalogQuery. */

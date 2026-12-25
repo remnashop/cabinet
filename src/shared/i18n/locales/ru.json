@@ -95,11 +95,8 @@
     },
     "botLogin": "Войти через бота Telegram",
     "openBot": "Открыть Telegram",
-    "botHint": "Бот пришлёт одноразовую ссылку для входа — откройте её",
     "botConfirmHint": "Откройте бота и подтвердите вход — эта страница войдёт сама",
-    "newBotLink": "Получить новую ссылку",
-    "botLinkExpiredTitle": "Ссылка для входа устарела",
-    "botLinkExpiredHint": "Ссылки из бота одноразовые и действуют 5 минут. Получите новую на странице входа"
+    "newBotLink": "Получить новую ссылку"
   },
   "unsubscribe": {
     "title": "Отписаться от рекламных рассылок?",
@@ -719,10 +716,6 @@
     "account": "Аккаунт",
     "language": "Язык",
     "languageTitle": "Язык интерфейса",
-    "languages": {
-      "ru": "Русский",
-      "en": "Английский"
-    },
     "kinds": {
       "TELEGRAM": "Telegram",
       "EMAIL": "Почта",
@@ -811,6 +804,9 @@
     "LAVA": "Lava",
     "CLOUDPAYMENTS": "CloudPayments",
     "PAYPEAR": "PayPear",
+    "CISPAY": "cisPay",
+    "PAY_2328": "2328.io",
+    "RECRYPTO": "ReCrypto",
     "free": "Бесплатно"
   },
   "payments": {
