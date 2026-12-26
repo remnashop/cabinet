@@ -84,6 +84,8 @@ export function RedeemDaysDialog({ open, onClose, bonusDays }: Props) {
       void client.invalidateQueries({ queryKey: ["referral"] });
       void client.invalidateQueries({ queryKey: ["me"] });
       void client.invalidateQueries({ queryKey: ["subscriptions"] });
+      // the next charge moves with the end date
+      void client.invalidateQueries({ queryKey: ["auto-renew"] });
     },
   });
 
