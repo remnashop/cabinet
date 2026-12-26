@@ -16,6 +16,7 @@ import {
   PackagePlus,
   PlugZap,
   Power,
+  RefreshCw,
   ShieldBan,
   Trash2,
   Undo2,
@@ -62,6 +63,10 @@ const ICONS: Record<string, { icon: LucideIcon; tone?: string }> = {
   ReferralAttachedEvent: { icon: UserPlus },
   InviteeRewardIssuedEvent: { icon: Gift },
   PromocodeDiscountExpiringEvent: { icon: BadgePercent },
+  RecurringPaymentUpcomingEvent: { icon: RefreshCw },
+  RecurringPaymentFailedEvent: { icon: RefreshCw, tone: WARNING },
+  RecurringPaymentPausedEvent: { icon: RefreshCw, tone: WARNING },
+  RecurringPaymentExhaustedEvent: { icon: RefreshCw, tone: WARNING },
   PaymentsRestored: { icon: CreditCard },
 };
 
