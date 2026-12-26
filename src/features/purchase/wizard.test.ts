@@ -14,6 +14,7 @@ import {
   isValidEmail,
   parseDaysParam,
   changePath,
+  renewPath,
   parseWizardParams,
   retryPath,
   typeNoticeKey,
@@ -151,6 +152,10 @@ it("parseDaysParam keeps 0 (unlimited) and drops a missing or broken value", () 
   expect(parseDaysParam(new URLSearchParams(""))).toBeNull();
   expect(parseDaysParam(new URLSearchParams("?days="))).toBeNull();
   expect(parseDaysParam(new URLSearchParams("?days=abc"))).toBeNull();
+});
+
+it("renewPath opens the plan of the subscription", () => {
+  expect(renewPath({ id: 7, plan_id: 3 })).toBe("/purchase/3?type=RENEW&sub=7");
 });
 
 it("changePath keeps a plan link's code", () => {

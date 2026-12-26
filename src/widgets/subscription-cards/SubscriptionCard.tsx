@@ -109,8 +109,6 @@ interface SubscriptionCardProps {
   devicesUsed?: number;
   /** a short card for pickers: header and days only */
   compact?: boolean;
-  /** the strip stands under the card instead (NoticeBar), as in the slider */
-  noticeApart?: boolean;
   /** the card picked in a row, or the only one: its edge runs */
   selected?: boolean;
   /** actions at the card's foot, under the pills */
@@ -118,10 +116,10 @@ interface SubscriptionCardProps {
 }
 
 /**
- * A subscription styled as a bank card; a strip at its foot says what's wrong, if anything. Its height is its
- * content's, so the strip never needs room carved out of a fixed shape.
+ * A subscription styled as a bank card. Its height is its content's; what's wrong, if anything, is said on a strip
+ * under it (NoticeBar).
  */
-export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart, selected, children }: SubscriptionCardProps) {
+export function SubscriptionCard({ sub: given, devicesUsed, compact, selected, children }: SubscriptionCardProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   // fixed per mount: the day count needn't tick while the page is open
@@ -135,13 +133,11 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
   const trafficTone = trafficAlert(sub) ?? "ok";
   const notice = compact ? null : cardNotice(sub, now);
   const channel = usePausedChannel(sub);
-  const holdHint = useHoldHint(sub);
   // a disabled or deleted card says so on its strip but has no alert edge: there is nothing to act on in time
   const alert = isSwitchedOff(notice) ? null : cardAlert(sub, now);
   const hint = notice && noticeHint(sub, notice, channel, now);
   // no access any more (to get back, or disabled, deleted): its texts go grey, the alert's colors stay
   const inactive = hint === "back" || isSwitchedOff(notice);
-  const date = formatDate(sub.expire_at, locale);
 
   // the edge is drawn round a wrapper: the card itself clips to its corners. Below lg the card's contents grow with its
   // width (cqw), from a 358px card (a 390px phone) on, so a wide phone's taller card isn't left half empty; the clamps'
@@ -235,16 +231,6 @@ export function SubscriptionCard({ sub: given, devicesUsed, compact, noticeApart
           </div>
           {children}
         </div>
-
-        {notice && !noticeApart && (
-          <div className="relative flex items-center gap-2 bg-black/45 px-[18px] py-2.5">
-            <span className={`size-2 shrink-0 rounded-full ${DOT_TONE[alert ?? "ok"]}`} />
-            <div className="flex min-w-0 flex-col">
-              <NoticeTitle sub={sub} notice={notice} left={left} channel={channel} date={date} tone={TEXT_TONE[alert ?? "ok"]} />
-              {hint && <NoticeHint hint={hint} hold={holdHint} trial={sub.is_trial} date={hintDate(sub, date, locale, now)} />}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

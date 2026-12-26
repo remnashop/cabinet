@@ -36,6 +36,11 @@ export function changePath(subId: number, code: string | null): string {
   return `/purchase?type=CHANGE&sub=${subId}${code ? `&code=${code}` : ""}`;
 }
 
+/** The renewal of a subscription on its own plan. */
+export function renewPath(sub: { id: number; plan_id: number }): string {
+  return `/purchase/${sub.plan_id}?type=RENEW&sub=${sub.id}`;
+}
+
 /** Which "what happens to your subscription" text a plan change shows, from what the quote credits: an unlimited
     one's payment off the price, or days on a fixed term. */
 export function typeNoticeKey(

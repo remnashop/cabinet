@@ -26,24 +26,9 @@ interface CardsSliderProps {
 const SLIDE = "w-full shrink-0 snap-center lg:w-[calc((100%-2.5rem)/3)]";
 
 // every card counts its own devices; the selected one shares the query with the devices list
-function SlideCard({
-  sub,
-  noticeApart,
-  selected,
-}: {
-  sub: OwnSubscription;
-  noticeApart?: boolean;
-  selected?: boolean;
-}) {
+function SlideCard({ sub, selected }: { sub: OwnSubscription; selected?: boolean }) {
   const devices = useDevicesQuery(sub.id);
-  return (
-    <SubscriptionCard
-      sub={sub}
-      devicesUsed={devices.data?.total}
-      noticeApart={noticeApart}
-      selected={selected}
-    />
-  );
+  return <SubscriptionCard sub={sub} devicesUsed={devices.data?.total} selected={selected} />;
 }
 
 // "auto" glides by the track's CSS scroll-behavior: WebKit may not commit a mandatory snap after a JS "smooth" scroll
@@ -261,7 +246,7 @@ export function CardsSlider({
                   sub.id === selectedId ? "" : "opacity-55 hover:opacity-90"
                 }`}
               >
-                <SlideCard sub={sub} noticeApart selected={sub.id === selectedId} />
+                <SlideCard sub={sub} selected={sub.id === selectedId} />
                 <Ripple />
               </button>
             </div>
