@@ -48,7 +48,7 @@ const FIELDS: [Key, string, Option[]][] = [
   ["referralOneTime", "Одноразовые реф-ссылки", yesNo],
   ["connectGuide", "Инструкция подключения", yesNo],
   ["alertDemo", "Демо свечения карточек", yesNo],
-  ["paymentOutcome", "Исход оплаты", (["PAID", "CANCELED", "FAILED", "PENDING"] as MockPaymentOutcome[]).map((s) => [s, s])],
+  ["paymentOutcome", "Исход оплаты", (["PAID", "UNISSUED", "CANCELED", "FAILED", "PENDING"] as MockPaymentOutcome[]).map((s) => [s, s])],
   ["failRequests", "Ломать запросы", (["none", "server", "network"] as MockFailure[]).map((s) => [s, s])],
   ["legalPending", "Принять документы заново", yesNo],
   ["miniAppOnly", "Только Mini App", yesNo],

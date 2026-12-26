@@ -13,7 +13,7 @@ import { InfoRow } from "@shared/ui/InfoRow";
 import { KpiTile } from "@shared/ui/KpiTile";
 
 import { discountParts, hasDiscount, priceBeforeDiscounts } from "./discount";
-import { STATUS_TONE } from "./status-tone";
+import { paymentState, STATUS_TONE } from "./status-tone";
 
 export function PaymentDetailsDialog({ transaction, onClose }: { transaction: Transaction | null; onClose: () => void }) {
   const { t, i18n } = useTranslation();
@@ -35,7 +35,12 @@ export function PaymentDetailsDialog({ transaction, onClose }: { transaction: Tr
               label={t("payments.amount")}
               value={formatMoney(tx.final_price, tx.currency, i18n.language)}
               valueSuffix={discounted && <s>{formatMoney(priceBeforeDiscounts(tx), tx.currency, i18n.language)}</s>}
-              hint={<Badge tone={STATUS_TONE[tx.status]}>{t(`payments.statuses.${tx.status}`)}</Badge>}
+              hint={
+                // tighter on a 360px phone: the longest status fits its half
+                <Badge tone={STATUS_TONE[paymentState(tx)]} className="max-[380px]:px-1 max-[380px]:tracking-normal">
+                  {t(`payments.statuses.${paymentState(tx)}`)}
+                </Badge>
+              }
             />
             <KpiTile
               label={t("payments.duration")}

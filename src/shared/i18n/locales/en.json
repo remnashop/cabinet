@@ -515,13 +515,17 @@
     "waitingTitle": "Waiting for the payment",
     "waiting": "Finish paying with the payment provider — this screen updates by itself",
     "paidTitle": "Payment complete",
-    "paidHint": "Your subscription may take a few minutes to update. You don’t need to pay again.",
+    "issuingTitle": "Setting up your subscription",
+    "issuing": "Payment complete. Please wait a few seconds, this screen updates by itself.",
+    "delayedTitle": "Please wait a little longer",
+    "delayed": "The payment is complete, but your subscription is taking longer than usual. You don’t need to pay again.",
+    "order": "Order #{{id}}",
     "paid": {
-      "NEW": "Order #{{id}} · New subscription “{{plan}}”",
-      "RENEW": "Order #{{id}} · Renewal of “{{plan}}”",
-      "CHANGE": "Order #{{id}} · Plan change to “{{plan}}”"
+      "NEW": "Subscription “{{plan}}” is active",
+      "RENEW": "Subscription “{{plan}}” is renewed",
+      "CHANGE": "Your plan is now “{{plan}}”"
     },
-    "checkSubscription": "Check subscription",
+    "connect": "Connect",
     "failed": "Payment failed",
     "failedText": "Try again or choose another payment method",
     "canceledTitle": "Payment cancelled",
@@ -770,6 +774,7 @@
     },
     "statuses": {
       "PAID": "Paid",
+      "AWAITING": "Being issued",
       "PENDING": "Pending",
       "FAILED": "Failed",
       "CANCELED": "Canceled",

@@ -2,7 +2,7 @@
 // (the handlers read it once, at load).
 
 export type MockStatus = "ACTIVE" | "LIMITED" | "EXPIRED" | "DISABLED";
-export type MockPaymentOutcome = "PAID" | "CANCELED" | "FAILED" | "PENDING";
+export type MockPaymentOutcome = "PAID" | "UNISSUED" | "CANCELED" | "FAILED" | "PENDING";
 export type MockFailure = "none" | "server" | "network";
 export type MockFeed = "normal" | "empty" | "error";
 
@@ -27,7 +27,8 @@ export interface Scenario {
   referralOneTime: boolean; // one-time referral links instead of the permanent one
   connectGuide: boolean; // the dashboard's connect guide on, or only the link and QR code
   alertDemo: boolean; // eight cards, one per look (calm, orange and red by days and traffic, limited, expired, grace)
-  paymentOutcome: MockPaymentOutcome; // what an order turns into from its second poll; PENDING runs into the timeout
+  paymentOutcome: MockPaymentOutcome; // what an order turns into from its second poll; PENDING runs into the timeout,
+  // UNISSUED stays paid without a subscription
   failRequests: MockFailure; // every call but sign-in and the documents fails: a 500 or no answer, for the error cards
   legalPending: boolean; // the admin asked to accept the documents again: the re-acceptance gate
   miniAppOnly: boolean; // every browser sign-in off: the login page sends to the bot

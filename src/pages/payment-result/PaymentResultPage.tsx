@@ -31,7 +31,7 @@ export function PaymentResultPage() {
   }
   return (
     <FullScreen>
-      <PaymentStatusView {...payment} support={<SupportButton className="w-full" />} />
+      <PaymentStatusView {...payment} support={<SupportButton size="lg" className="w-full" />} />
     </FullScreen>
   );
 }

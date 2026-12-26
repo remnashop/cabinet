@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getTransaction, type Transaction } from "@entities/transaction/api";
 import { ApiError, NetworkError } from "@shared/api/http";
 
-import { nextPollDelay, POLL_TIMEOUT_MS } from "./poll";
+import { ISSUE_POLL_MS, ISSUE_SLOW_MS, ISSUE_SLOW_POLL_MS, nextPollDelay, POLL_TIMEOUT_MS } from "./poll";
 import { usePaymentStatus } from "./usePaymentStatus";
 
 vi.mock("@entities/transaction/api", () => ({ getTransaction: vi.fn() }));
@@ -14,7 +14,7 @@ vi.mock("@entities/transaction/api", () => ({ getTransaction: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const fetchTx = vi.mocked(getTransaction);
-const tx = (status: Transaction["status"]) => ({ id: 7, status }) as Transaction;
+const tx = (status: Transaction["status"], awaiting_fulfillment?: boolean) => ({ id: 7, status, awaiting_fulfillment }) as Transaction;
 
 const onRender = vi.fn<(s: ReturnType<typeof usePaymentStatus>) => void>();
 const status = () => onRender.mock.lastCall?.[0].status;
@@ -63,6 +63,41 @@ describe("usePaymentStatus", () => {
     expect(fetchTx).toHaveBeenCalledTimes(3);
     await advance(60_000);
     expect(fetchTx).toHaveBeenCalledTimes(3);
+  });
+
+  it("waits for the subscription after PAID", async () => {
+    fetchTx.mockResolvedValueOnce(tx("PAID", true)).mockResolvedValue(tx("PAID", false));
+    await mount();
+    expect(status()).toBe("issuing");
+    await advance(ISSUE_POLL_MS);
+    expect(status()).toBe("paid");
+    await advance(60_000);
+    expect(fetchTx).toHaveBeenCalledTimes(2);
+  });
+
+  it("says a long wait is delayed, past the payment's own deadline too, and ends it once issued", async () => {
+    fetchTx.mockResolvedValue(tx("PAID", true));
+    await mount();
+    await advance(ISSUE_SLOW_MS - ISSUE_POLL_MS);
+    expect(status()).toBe("issuing");
+    await advance(ISSUE_POLL_MS * 2);
+    expect(status()).toBe("delayed");
+    await advance(POLL_TIMEOUT_MS);
+    expect(status()).toBe("delayed");
+    fetchTx.mockResolvedValue(tx("PAID", false));
+    await advance(ISSUE_SLOW_POLL_MS);
+    expect(status()).toBe("paid");
+  });
+
+  it("offers a way out of the wait when the connection is lost after PAID", async () => {
+    fetchTx.mockResolvedValueOnce(tx("PAID", true)).mockRejectedValue(new NetworkError("offline"));
+    await mount();
+    expect(status()).toBe("issuing");
+    await advance(ISSUE_SLOW_MS + 5000);
+    expect(status()).toBe("delayed");
+    fetchTx.mockResolvedValue(tx("PAID", false));
+    await advance(ISSUE_SLOW_POLL_MS);
+    expect(status()).toBe("paid");
   });
 
   it.each(["FAILED", "CANCELED", "REFUNDED"] as const)("stops on %s as failed", async (final) => {
