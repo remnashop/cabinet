@@ -202,6 +202,8 @@ export function HeaderActions() {
         <motion.button
           type="button"
           onClick={() => toggle("bell")}
+          aria-label={unread ? `${t("header.notifications")} (${unread})` : t("header.notifications")}
+          aria-expanded={bellOpen}
           // a phone: its own glass-panel circle (the panel's IconButton tone="panel"); desktop: a plain item of the capsule
           className="relative flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06] hover:text-foreground max-lg:glass-panel"
         >

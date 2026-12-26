@@ -340,12 +340,14 @@ describe("SummaryStep", () => {
     expect(createCheckout).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(input.getAttribute("aria-describedby")!)?.getAttribute("role")).toBe("alert");
     expect(animate).toHaveBeenCalledOnce();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "a@b.co");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     expect(input.getAttribute("aria-invalid")).toBe("false");
+    expect(input.hasAttribute("aria-describedby")).toBe(false);
     await act(async () => payButton().click());
     await until(() => expect(createCheckout).toHaveBeenCalledOnce());
   });

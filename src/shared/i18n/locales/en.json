@@ -17,7 +17,10 @@
     "info": "Information",
     "documents": "Documents"
   },
-  "sidebar": {},
+  "sidebar": {
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar"
+  },
   "header": {
     "notifications": "Notifications",
     "clear": "Clear",
@@ -65,6 +68,7 @@
     "telegram": "Continue with Telegram",
     "continueWith": "Continue with {{provider}}",
     "or": "or",
+    "emailLabel": "Email address",
     "emailPlaceholder": "Enter your email",
     "emailRequired": "Enter your email",
     "emailInvalid": "Enter a valid email address",
@@ -641,6 +645,8 @@
   },
   "profile": {
     "id": "ID {{id}}",
+    "copyId": "Copy ID",
+    "idCopied": "ID copied",
     "balance": "Balance",
     "bonusDaysCount_one": "Bonus day",
     "bonusDaysCount_other": "Bonus days",

@@ -55,13 +55,13 @@ function Header({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <div className="truncate text-base font-semibold">{me.name}</div>
         <div className="text-xs text-muted-foreground">{t("profile.id", { id })}</div>
       </div>
-      <IconButton tone={copied ? "success" : "default"} onClick={() => void copy()}>
+      <IconButton aria-label={t(copied ? "profile.idCopied" : "profile.copyId")} tone={copied ? "success" : "default"} onClick={() => void copy()}>
         {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
       </IconButton>
       {/* the Mini App signs back in with Telegram's data at once: no sign-out there */}
       {!isMiniApp() && (
         <>
-          <IconButton tone="danger" className="lg:hidden" onClick={onSignOut}>
+          <IconButton aria-label={t("common.logout")} tone="danger" className="lg:hidden" onClick={onSignOut}>
             <LogOut className="size-4" />
           </IconButton>
           <Button variant="glassDanger" className="max-lg:hidden" onClick={onSignOut}>

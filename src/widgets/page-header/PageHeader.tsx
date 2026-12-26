@@ -1,5 +1,6 @@
 import { ChevronLeft, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, matchPath, useLocation, useNavigate } from "react-router";
 
 import { isMiniApp, useTelegramBackButton } from "@shared/telegram";
@@ -32,6 +33,7 @@ interface PageHeaderProps {
 }
 
 export function PageHeader({ title, fullTitle, backTo, onBack, navItem }: PageHeaderProps) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const goBack = useCallback(() => {
     // replace: a native back that pushed would stack /profile ↔ /profile/payments forever
@@ -64,12 +66,12 @@ export function PageHeader({ title, fullTitle, backTo, onBack, navItem }: PageHe
       {handler &&
         !isMiniApp() &&
         (onBack ? (
-          <button type="button" onClick={onBack} className={backClass}>
+          <button type="button" aria-label={t("common.back")} onClick={onBack} className={backClass}>
             <Ripple />
             <ChevronLeft className="size-5 lg:size-4" />
           </button>
         ) : (
-          <Link to={backTo!} className={backClass}>
+          <Link to={backTo!} aria-label={t("common.back")} className={backClass}>
             <Ripple />
             <ChevronLeft className="size-5 lg:size-4" />
           </Link>

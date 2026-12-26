@@ -77,9 +77,12 @@ it("opening the bell marks the feed read once and the counter goes", async () =>
   );
   const bell = () => document.body.querySelector(".lucide-bell")!.closest("button")!;
   await vi.waitFor(() => expect(bell().textContent).toBe("2"));
+  expect(bell().getAttribute("aria-label")).toBe(`${i18n.t("header.notifications")} (2)`);
 
   await act(async () => bell().click());
   await vi.waitFor(() => expect(bell().textContent).toBe(""));
+  expect(bell().getAttribute("aria-label")).toBe(i18n.t("header.notifications"));
+  expect(bell().getAttribute("aria-expanded")).toBe("true");
   const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === "POST");
   expect(posts()).toHaveLength(1);
   // the dot of what was new stays while the popover is open

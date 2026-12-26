@@ -115,7 +115,11 @@ export function EmailLogin({
       <StepTransition stepKey="email" className="w-full">
         <form id={formId} onSubmit={onSubmit} className="flex w-full flex-col gap-2">
           {emailHint && <p className="pb-1 text-sm text-muted-foreground">{emailHint}</p>}
+          <label htmlFor={`${formId}-email`} className="self-start px-3 text-sm font-medium">
+            {t("auth.emailLabel")}
+          </label>
           <Input
+            id={`${formId}-email`}
             type="email"
             required
             autoComplete="email"
@@ -130,13 +134,18 @@ export function EmailLogin({
             onInvalid={(e) => {
               e.preventDefault();
               setInvalid(emailError(e.currentTarget));
+              e.currentTarget.focus();
             }}
             aria-invalid={invalid !== null || fieldError}
+            aria-describedby={invalid || fieldError ? `${formId}-error` : undefined}
             className="w-full"
           />
-          {invalid && <FormError className="px-3 text-left">{t(invalid)}</FormError>}
-          {!invalid && fieldError && (
-            <FormError className="px-3 text-left">{getErrorMessage(sendCode.error, t("errors.generic"))}</FormError>
+          {(invalid || fieldError) && (
+            <div id={`${formId}-error`} role="alert">
+              <FormError className="px-3 text-left">
+                {invalid ? t(invalid) : getErrorMessage(sendCode.error, t("errors.generic"))}
+              </FormError>
+            </div>
           )}
           {captcha && <CaptchaWidget config={captcha} round={captchaRound} onToken={setCaptchaToken} />}
           {/* outside a dialog DialogFooter leaves them in place */}

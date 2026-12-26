@@ -222,11 +222,15 @@ export function SummaryStep({
                 value={typedEmail ?? ""}
                 onChange={(e) => onEmailChange(e.target.value)}
                 aria-invalid={emailInvalid || emailMissing}
+                aria-describedby={emailInvalid || emailMissing ? "receipt-email-error" : undefined}
                 required={method.requires_email}
                 className="w-full"
               />
-              {emailInvalid && <FormError>{t("purchase.emailInvalid")}</FormError>}
-              {emailMissing && <FormError>{t("purchase.emailRequired")}</FormError>}
+              {(emailInvalid || emailMissing) && (
+                <div id="receipt-email-error" role="alert">
+                  <FormError>{t(emailInvalid ? "purchase.emailInvalid" : "purchase.emailRequired")}</FormError>
+                </div>
+              )}
             </div>
           </div>
         </Card>
