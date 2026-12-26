@@ -225,12 +225,24 @@
   }
 }
 
-/* a bar the page scrolls under: the glass's tone, but opaque, as some Android WebViews draw no backdrop blur and the
-   text would show through. The plain surface is for engines without color-mix */
+/* a bar the page scrolls under: blurred glass, or its tone made opaque where the blur can't be trusted (data-no-blur,
+   set in main.tsx), as the text would show through. The plain surface is for engines without color-mix */
 @utility glass-bar {
   background-color: var(--color-surface);
   @supports (color: color-mix(in srgb, red, blue)) {
-    background-color: color-mix(in srgb, var(--color-surface), var(--page-color, var(--color-canvas)));
+    background-color: color-mix(in srgb, var(--color-surface) 50%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(1.5);
+    backdrop-filter: blur(28px) saturate(1.5);
+    :where(:root[data-no-blur]) & {
+      background-color: color-mix(in srgb, var(--color-surface), var(--page-color, var(--color-canvas)));
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      background-color: color-mix(in srgb, var(--color-surface), var(--page-color, var(--color-canvas)));
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 }
 

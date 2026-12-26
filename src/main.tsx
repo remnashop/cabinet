@@ -10,6 +10,7 @@ import { ApplyAppearance } from "@entities/appearance/ApplyAppearance";
 import { detectPlatform } from "@entities/connect-guide/lib";
 import { applyTextOverrides } from "@shared/i18n";
 import { captureAttribution } from "@shared/lib/attribution";
+import { hasUnreliableBackdropBlur } from "@shared/lib/backdrop-blur";
 import { capturePromoLink } from "@shared/lib/promo-link";
 import { getStartParam, initTelegram } from "@shared/telegram";
 import { Snowfall } from "@widgets/snowfall/Snowfall";
@@ -27,6 +28,8 @@ async function start(): Promise<void> {
     const host = document.body.appendChild(document.createElement("div"));
     createRoot(host).render(<DebugPanel />);
   }
+  // glass-bar in styles.css turns opaque
+  if (hasUnreliableBackdropBlur(navigator.userAgent)) document.documentElement.dataset.noBlur = "";
   // iOS zooms in on a field under 16px as it takes focus; maximum-scale stops that, and iOS still lets a pinch zoom
   // (Android would lose it, so only here)
   if (detectPlatform(navigator.userAgent, navigator.maxTouchPoints) === "ios") {
