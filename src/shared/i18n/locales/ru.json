@@ -24,14 +24,12 @@
     "notificationsEmpty": "Уведомлений нет"
   },
   "pages": {
-    "subscription": "Главная",
     "purchase": "Купить подписку",
     "referral": "Пригласить",
     "profile": "Профиль",
     "invited": "Приглашённые",
     "payments": "История платежей",
     "notFound": "Страница не найдена",
-    "comingSoon": "Скоро здесь что-то будет",
     "notFoundHint": "Возможно, ссылка устарела или в ней опечатка"
   },
   "common": {
@@ -70,7 +68,6 @@
     "emailInvalid": "Введите корректный адрес почты",
     "sendCode": "Продолжить",
     "codeSent": "Введите 6-значный код подтверждения, высланный на почту {{email}}",
-    "verify": "Войти",
     "resend": "Отправить ещё раз",
     "resendTitle": "Письмо не пришло?",
     "resendText": "Проверьте папку «Спам» — письмо с кодом могло попасть туда. Если его нет и там, отправим код ещё раз.",
@@ -525,7 +522,6 @@
     "perDay": "{{price}} в день",
     "noPrice": "Недоступно",
     "noMethods": "Нет доступных способов оплаты",
-    "duration": "Длительность",
     "method": "Способ оплаты",
     "total": "Итого",
     "email": "Введите почту для отправки чека",
@@ -616,7 +612,6 @@
     "yourLink": "Ваша ссылка-приглашение",
     "linkTelegram": "Для Telegram",
     "linkBrowser": "Для браузера",
-    "redeemShort": "Применить дни",
     "resetCode": "Новая ссылка",
     "resetCodeTitle": "Создать новую ссылку?",
     "resetCodeWarning": "Старая ссылка-приглашение перестанет работать",
@@ -673,7 +668,6 @@
     "networkTotal": "Всего приглашённых: {{count}}",
     "you": "Вы",
     "bonusDays": "Бонусные дни",
-    "redeemDays": "Применить бонусные дни",
     "rewardPoints": "+{{n}} баллов",
     "rewardDays_one": "+{{count}} день",
     "rewardDays_few": "+{{count}} дня",
@@ -707,7 +701,6 @@
   },
   "profile": {
     "id": "ID {{id}}",
-    "balance": "Баланс",
     "bonusDaysCount_one": "Бонусный день",
     "bonusDaysCount_few": "Бонусных дня",
     "bonusDaysCount_many": "Бонусных дней",
@@ -716,9 +709,6 @@
     "pointsCount_few": "Балла",
     "pointsCount_many": "Баллов",
     "pointsCount_other": "Балла",
-    "personalDiscount": "Скидка",
-    "purchaseDiscount": "Скидка на следующую покупку",
-    "loyaltyDiscount": "Скидка лояльности",
     "notLinked": "Не подключено",
     "paymentsShort": "Платежи",
     "connect": "Подключить",
@@ -726,7 +716,6 @@
     "inDashboard": "Меняется в профиле панели управления",
     "unlinkInBrowserText": "Внутри Telegram отвязать его нельзя: при следующем входе через Telegram создастся новый пустой аккаунт. Откройте кабинет в браузере и отвяжите там",
     "openInBrowser": "Открыть в браузере",
-    "account": "Аккаунт",
     "language": "Язык",
     "languageTitle": "Язык интерфейса",
     "kinds": {

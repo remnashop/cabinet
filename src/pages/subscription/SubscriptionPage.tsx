@@ -13,6 +13,7 @@ import { canBuyMore, canRenew, cardNotice, inGrace, isCutOff } from "@entities/s
 import { InstallPromptCard } from "@features/install-prompt/InstallPromptCard";
 import { markPushPromptEligible } from "@features/push-prompt/push-prompt";
 import { PushPromptCard } from "@features/push-prompt/PushPromptCard";
+import { changePath, renewPath } from "@features/purchase/wizard";
 import { getErrorMessage } from "@shared/api/http";
 import { formatDate, formatMoney } from "@shared/lib/format";
 import { haptic } from "@shared/telegram";
@@ -231,9 +232,9 @@ export function SubscriptionPage() {
   const renewable =
     selected !== undefined && (catalog.isError && !catalog.data ? !selected.is_trial : canRenew(selected, catalog.data?.items ?? []));
   // a trial is neither renewed nor changed: a plain purchase replaces it
-  const changeTo = selected && (selected.is_trial ? "/purchase" : `/purchase?type=CHANGE&sub=${selected.id}`);
+  const changeTo = selected && (selected.is_trial ? "/purchase" : changePath(selected.id, null));
   // without a plan to renew into, changing the plan stands for renewing
-  const renewTo = selected && (renewable ? `/purchase/${selected.plan_id}?type=RENEW&sub=${selected.id}` : changeTo);
+  const renewTo = selected && (renewable ? renewPath(selected) : changeTo);
   // no days or no traffic left, or switched off by the admin: a new device would get no connection, so "connect" is
   // gone until a renewal (or the admin turns it back on). The grace config still connects
   const notice = selected && cardNotice(selected, now);

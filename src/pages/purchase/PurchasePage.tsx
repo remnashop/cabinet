@@ -10,7 +10,7 @@ import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery, type OwnSubscription } from "@entities/subscription/api";
 import { canBuyMore, canRenew, isRunningPaid } from "@entities/subscription/lib";
 import { bestMonthlyRate, effectivePrice, minPrice } from "@features/purchase/savings";
-import { changePath, durationLabel, LIMIT_REACHED, parseWizardParams, type RENEWAL_ASKED } from "@features/purchase/wizard";
+import { changePath, durationLabel, LIMIT_REACHED, parseWizardParams, renewPath, type RENEWAL_ASKED } from "@features/purchase/wizard";
 import { formatPrice } from "@shared/lib/format";
 import { buttonClass } from "@shared/ui/button-class";
 import { ButtonLink } from "@shared/ui/ButtonLink";
@@ -147,8 +147,6 @@ function PlanCard(props: { plan: Plan; currency: string; to?: string; state?: ob
     </Link>
   );
 }
-
-const renewPath = (sub: OwnSubscription) => `/purchase/${sub.plan_id}?type=RENEW&sub=${sub.id}`;
 
 export function PurchasePage() {
   const { t } = useTranslation();
