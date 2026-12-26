@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useAppearanceQuery, toAppearance, type Appearance } from "@entities/appearance/api";
+import { BrandMark } from "@entities/appearance/BrandMark";
 import { until } from "@shared/testing/until";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,6 +68,26 @@ describe("toAppearance", () => {
   it("keeps the snowdrifts off when the server doesn't send them", () => {
     expect(toAppearance(EMPTY, 1).snowDriftsEnabled).toBe(false);
   });
+});
+
+it("falls back to the built-in mark on an image error and tries a new logo URL", async () => {
+  const client = new QueryClient();
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const logo = (version: number) => toAppearance({ ...EMPTY, has_logo: true }, version);
+  client.setQueryData(["appearance"], logo(1));
+  await act(async () =>
+    root.render(<QueryClientProvider client={client}><BrandMark className="size-8" /></QueryClientProvider>),
+  );
+  const image = container.querySelector("img")!;
+  expect(image.getAttribute("src")).toBe(logo(1).logoUrl);
+  act(() => { image.dispatchEvent(new Event("error")); });
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector("svg.size-8")).not.toBeNull();
+
+  act(() => { client.setQueryData(["appearance"], logo(2)); });
+  await until(() => expect(container.querySelector("img")?.getAttribute("src")).toBe(logo(2).logoUrl));
+  act(() => root.unmount());
 });
 
 describe("useAppearanceQuery", () => {
