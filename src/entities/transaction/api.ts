@@ -29,6 +29,10 @@ export interface Transaction {
   // what a failed payment's "try again" reopens: the plan, and the subscription a renewal or change was for
   plan_id: number;
   target_subscription_id: number | null;
+  // paid, its subscription not issued, renewed or changed yet; absent on older backends
+  awaiting_fulfillment?: boolean;
+  // absent on older backends
+  fulfilled_subscription_id?: number | null;
 }
 
 export function getTransaction(id: number | string, signal?: AbortSignal) {

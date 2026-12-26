@@ -17,7 +17,7 @@ export function AwaitPaymentButton({ orderId, onStop }: { orderId: number; onSto
   const { status, transaction, error } = usePaymentStatus(orderId);
 
   useEffect(() => {
-    if (status === "paid") void navigate(`/payment/result?order_id=${orderId}`, { replace: true });
+    if (status === "paid" || status === "issuing") void navigate(`/payment/result?order_id=${orderId}`, { replace: true });
     else if (status === "failed") onStop(t(transaction?.status === "CANCELED" ? "payment.canceledTitle" : "payment.failed"));
     else if (status === "timeout") onStop(t("payment.timeoutTitle"));
     else if (status === "error") onStop(getErrorMessage(error, t("errors.generic")));

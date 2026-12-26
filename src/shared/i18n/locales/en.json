@@ -515,6 +515,11 @@
     "waitingTitle": "Waiting for the payment",
     "waiting": "Finish paying with the payment provider — this screen updates by itself",
     "paidTitle": "Payment complete",
+    "issuingTitle": "Setting up your subscription",
+    "issuing": "Payment complete. Please wait a few seconds, this screen updates by itself.",
+    "delayedTitle": "Please wait a little longer",
+    "delayed": "The payment is complete, but your subscription is taking longer than usual. You don’t need to pay again.",
+    "order": "Order #{{id}}",
     "paid": {
       "NEW": "Subscription “{{plan}}” is active",
       "RENEW": "Subscription “{{plan}}” is renewed",
@@ -769,6 +774,7 @@
     },
     "statuses": {
       "PAID": "Paid",
+      "AWAITING": "Being issued",
       "PENDING": "Pending",
       "FAILED": "Failed",
       "CANCELED": "Canceled",

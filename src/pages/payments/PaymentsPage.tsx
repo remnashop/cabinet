@@ -18,7 +18,7 @@ import { PageHeader } from "@widgets/page-header/PageHeader";
 
 import { PaymentDetailsDialog } from "./PaymentDetailsDialog";
 import { hasDiscount, priceBeforeDiscounts } from "./discount";
-import { STATUS_ICON_TONE } from "./status-tone";
+import { paymentState, STATUS_ICON_TONE } from "./status-tone";
 
 export function PaymentsPage() {
   const { t, i18n } = useTranslation();
@@ -80,7 +80,7 @@ export function PaymentsPage() {
             <EventRow
               key={tx.id}
               onClick={() => setSelected(tx)}
-              icon={<IconCircle glyph={currencySymbol(tx.currency)} tone={STATUS_ICON_TONE[tx.status]} />}
+              icon={<IconCircle glyph={currencySymbol(tx.currency)} tone={STATUS_ICON_TONE[paymentState(tx)]} />}
               title={`${tx.plan_name} · ${durationLabel(tx.duration_days, t)}`}
               caption={
                 <>

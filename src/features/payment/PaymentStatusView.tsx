@@ -1,4 +1,4 @@
-import { Clock, CreditCard, House, ReceiptText, RefreshCw, RotateCw, Unplug } from "lucide-react";
+import { Clock, CreditCard, Hourglass, House, ReceiptText, RefreshCw, RotateCw, Unplug } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -65,15 +65,21 @@ function StatusArt({
   );
 }
 
-export function PaymentStatusView({ status, transaction, error, retry }: ReturnType<typeof usePaymentStatus>) {
+type PaymentStatusProps = ReturnType<typeof usePaymentStatus> & {
+  /** the way out of a long wait */
+  support?: ReactNode;
+};
+
+export function PaymentStatusView({ status, transaction, error, retry, support }: PaymentStatusProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const home = (
-    <Button variant="glass" size="lg" className="w-full" onClick={() => void navigate("/", { replace: true })}>
+  const homeButton = (variant: "glass" | "glassSolid") => (
+    <Button variant={variant} size="lg" className="w-full" onClick={() => void navigate("/", { replace: true })}>
       <House className="size-5" />
       {t("common.home")}
     </Button>
   );
+  const home = homeButton("glass");
   const heading = (title: string, text: string) => (
     <div className="flex flex-col gap-1.5">
       <h1 className="text-xl font-bold tracking-tight">{title}</h1>
@@ -91,7 +97,34 @@ export function PaymentStatusView({ status, transaction, error, retry }: ReturnT
       </>
     );
   }
+  if (status === "issuing") {
+    return (
+      <>
+        {/* no check mark yet: it would read as done */}
+        <StatusArt tone="primary" waiting>
+          <Hourglass className="size-7" />
+        </StatusArt>
+        {heading(t("payment.issuingTitle"), t("payment.issuing"))}
+      </>
+    );
+  }
+  if (status === "delayed") {
+    return (
+      <>
+        <StatusArt tone="muted">
+          <Clock className="size-7" />
+        </StatusArt>
+        {heading(t("payment.delayedTitle"), t("payment.delayed"))}
+        <p className="text-sm font-medium">{t("payment.order", { id: transaction?.id })}</p>
+        <div className="flex w-full flex-col gap-2">
+          {homeButton("glassSolid")}
+          {support}
+        </div>
+      </>
+    );
+  }
   if (status === "paid") {
+    const bought = transaction?.fulfilled_subscription_id ?? transaction?.target_subscription_id;
     return (
       <>
         <StatusArt tone="success" />
@@ -106,7 +139,7 @@ export function PaymentStatusView({ status, transaction, error, retry }: ReturnT
             className="w-full"
             onClick={() => {
               haptic();
-              void navigate("/", { replace: true });
+              void navigate(bought ? `/?sub=${bought}` : "/", { replace: true });
             }}
           >
             <Unplug className="size-5" />

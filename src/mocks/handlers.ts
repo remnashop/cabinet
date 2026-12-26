@@ -429,6 +429,7 @@ const historyTransactions = Array.from({ length: 25 }, (_, i) => {
   return {
     id: 900 - i,
     status: STATUSES[i % STATUSES.length],
+    awaiting_fulfillment: i === 0,
     final_price: String(Math.round(base * (1 - planPercent / 100) * (1 - userPercent / 100))),
     base_price: String(base),
     change_credit: "0",
@@ -1057,6 +1058,7 @@ export const handlers = [
     if (!order) return apiError(404, "PAYMENT_ORDER_NOT_FOUND", "Transaction not found");
     order.polls += 1;
     saveOrders();
+    const unissued = scenario.paymentOutcome === "UNISSUED" && order.polls >= 2;
     const plan = catalog.find((p) => p.id === order.body.plan_id);
     const price =
       plan?.durations
@@ -1064,7 +1066,9 @@ export const handlers = [
         ?.prices.find((p) => p.currency === order.body.currency)?.price ?? "0";
     return HttpResponse.json({
       id,
-      status: order.polls >= 2 ? scenario.paymentOutcome : "PENDING",
+      status: order.polls < 2 ? "PENDING" : unissued ? "PAID" : scenario.paymentOutcome,
+      // a second or two after the payment, as the worker does
+      awaiting_fulfillment: unissued || (scenario.paymentOutcome === "PAID" && order.polls >= 2 && order.polls < 4),
       final_price: (Number(price) * (1 - PERSONAL_DISCOUNT / 100)).toFixed(2),
       base_price: price,
       change_credit: "0",
