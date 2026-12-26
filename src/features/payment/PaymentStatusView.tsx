@@ -65,7 +65,9 @@ function StatusArt({
   );
 }
 
-export function PaymentStatusView({ status, transaction, error, retry }: ReturnType<typeof usePaymentStatus>) {
+type PaymentStatusProps = ReturnType<typeof usePaymentStatus> & { support?: ReactNode };
+
+export function PaymentStatusView({ status, transaction, error, retry, support }: PaymentStatusProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const home = (
@@ -92,12 +94,16 @@ export function PaymentStatusView({ status, transaction, error, retry }: ReturnT
     );
   }
   if (status === "paid") {
+    // The transaction can be paid while the subscription update is still queued.
+    const target = transaction?.target_subscription_id;
     return (
       <>
         <StatusArt tone="success" />
-        {heading(
-          t("payment.paidTitle"),
-          t(`payment.paid.${transaction?.purchase_type ?? "NEW"}`, { plan: transaction?.plan_name ?? "" }),
+        {heading(t("payment.paidTitle"), t("payment.paidHint"))}
+        {transaction && (
+          <p className="text-sm font-medium wrap-anywhere">
+            {t(`payment.paid.${transaction.purchase_type}`, { id: transaction.id, plan: transaction.plan_name })}
+          </p>
         )}
         <div className="flex w-full flex-col gap-2">
           <Button
@@ -106,13 +112,14 @@ export function PaymentStatusView({ status, transaction, error, retry }: ReturnT
             className="w-full"
             onClick={() => {
               haptic();
-              void navigate("/", { replace: true });
+              void navigate(target ? `/?sub=${target}` : "/", { replace: true });
             }}
           >
             <Unplug className="size-5" />
-            {t("payment.connect")}
+            {t("payment.checkSubscription")}
           </Button>
           {home}
+          {support}
         </div>
       </>
     );
