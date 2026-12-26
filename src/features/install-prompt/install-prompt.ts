@@ -1,3 +1,4 @@
+import { isIos } from "@shared/lib/is-ios";
 import { readStorage, writeStorage } from "@shared/lib/safe-storage";
 import { isMiniApp } from "@shared/telegram";
 
@@ -7,11 +8,8 @@ const RECORD_KEY = "remnashop_cabinet_install_prompt";
 export type InstallPlatform = "ios" | "android";
 
 function detectInstallPlatform(): InstallPlatform | null {
-  const ua = navigator.userAgent;
-  if (/iphone|ipad|ipod/i.test(ua)) return "ios";
-  // iPadOS Safari reports itself as a Mac
-  if (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return "ios";
-  if (/android/i.test(ua)) return "android";
+  if (isIos()) return "ios";
+  if (/android/i.test(navigator.userAgent)) return "android";
   return null;
 }
 
