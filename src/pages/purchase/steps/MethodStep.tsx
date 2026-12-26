@@ -11,7 +11,7 @@ import {
   type Quote,
 } from "@entities/plan/api";
 import { paymentLogo } from "@entities/plan/gateway-logos";
-import { methodKey, methodLabel } from "@features/purchase/wizard";
+import { canPayWith, methodKey, methodLabel } from "@features/purchase/wizard";
 import { formatMoney, formatNumber } from "@shared/lib/format";
 import { AlertMark } from "@shared/ui/AlertMark";
 import { Button } from "@shared/ui/Button";
@@ -70,7 +70,8 @@ export function MethodStep({
   const methods = usePaymentMethodsQuery();
   const prices = plan.durations.find((d) => d.days === days)?.prices ?? [];
   // one quote per row: a payment method's markup prices each on its own
-  const priced = (methods.data?.items ?? []).filter((m) => prices.some((p) => p.currency === m.currency));
+  const offered = (methods.data?.items ?? []).filter((m) => canPayWith(m, plan, days));
+  const priced = offered.filter((m) => prices.some((p) => p.currency === m.currency));
   const quotes = useQuoteQueries(
     priced.map((m) => methodQuoteInput({ plan_id: plan.id, duration_days: days, currency: m.currency, ...access }, m)),
   );
@@ -83,7 +84,7 @@ export function MethodStep({
     );
   }
   if (!methods.data) return <Skeleton round className="h-[104px]" />;
-  if (methods.data.items.length === 0) {
+  if (offered.length === 0) {
     return <NoMethods />;
   }
   return (
@@ -92,7 +93,7 @@ export function MethodStep({
       <h2 className="mb-1 px-5 lg:px-4 text-xs font-semibold uppercase tracking-wide text-foreground">
         {t("purchase.chooseMethod")}
       </h2>
-      {methods.data.items.map((m) => {
+      {offered.map((m) => {
         const price = prices.find((p) => p.currency === m.currency);
         const logo = m.card?.kind === "BANK_CARD" ? undefined : paymentLogo(m.gateway_type, m.card?.kind ?? m.method);
         const markup = Number(quoteFor(m)?.method_markup_percent ?? 0);

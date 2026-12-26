@@ -117,6 +117,11 @@ export function defaultMethod(methods: PaymentMethod[], prices: { currency: stri
   return priced.find((m) => m.card) ?? priced.find((m) => m.is_recommended) ?? priced[0] ?? null;
 }
 
+/** Auto-renewal can't be set up for a trial or an unlimited duration, so a method sold only with it can't pay for them. */
+export function canPayWith(method: PaymentMethod, plan: Pick<Plan, "is_trial"> | undefined, days: number | null): boolean {
+  return !method.recurring_required || !(plan?.is_trial || days === 0);
+}
+
 /** A checkout row's identity: one gateway may come as several rows, one per method and one per saved card. */
 export function methodKey(method: PaymentMethod): string {
   return `${method.gateway_type}-${method.method ?? ""}-${method.currency}${method.saved_method_id ? `-${method.saved_method_id}` : ""}`;

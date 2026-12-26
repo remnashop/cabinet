@@ -24,6 +24,14 @@ const PLAN = {
   order_index: 0,
   durations: [{ days: 30, order_index: 0, prices: [{ currency: "RUB", price: "100" }] }],
 };
+const UNLIMITED = {
+  ...PLAN,
+  id: 4,
+  durations: [
+    { days: 0, order_index: 0, prices: [{ currency: "RUB", price: "900" }] },
+    { days: 30, order_index: 1, prices: [{ currency: "RUB", price: "100" }] },
+  ],
+};
 const QUOTE = {
   base_price: "100",
   change_credit: "0",
@@ -50,17 +58,34 @@ const CARD = {
   recurring_required: false,
 };
 
+const RECURRING = { ...YOOKASSA, recurring_available: true, recurring_required: true };
+const CRYPTO = { ...YOOKASSA, gateway_type: "CRYPTOMUS", name: "Cryptomus" };
+const PLATEGA = { ...YOOKASSA, gateway_type: "PLATEGA", name: "Platega" };
+const TRIAL = {
+  is_available: true,
+  plan_id: 9,
+  plan_name: "Trial",
+  duration_days: 3,
+  is_free: false,
+  price: "49",
+  currency: "RUB",
+  prices: [{ currency: "RUB", price: "49" }],
+};
+
 let methods: object;
+let trial: object;
 let checkout: () => Response;
 let container: HTMLElement;
 let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
+  trial = { is_available: false };
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
-      if (url.includes("/plans/catalog")) return Response.json({ items: [PLAN], total: 1, anchor_currency: "RUB" });
+      if (url.includes("/plans/catalog")) return Response.json({ items: [PLAN, UNLIMITED], total: 2, anchor_currency: "RUB" });
+      if (url.includes("/subscriptions/me/trial")) return Response.json(trial);
       if (url.includes("/checkout/methods")) return Response.json(methods);
       if (url.includes("/checkout/quote")) return Response.json(QUOTE);
       if (url.endsWith("/checkout")) return checkout();
@@ -79,12 +104,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function open() {
+async function open(path = "/purchase/3?days=30") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/purchase/3?days=30"]}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/purchase/:planId" element={<PlanWizardPage />} />
           </Routes>
@@ -128,4 +153,42 @@ it("returns to the methods when the picked card is gone, never to another card b
   expect(button("Card\u00a0••\u00a05555")).toBeDefined();
   // the summary slides out first
   await until(() => expect(button("Pay ")).toBeUndefined());
+});
+
+it("offers no recurring-only method, nor its saved card, for an unlimited duration", async () => {
+  methods = { items: [RECURRING, CRYPTO, PLATEGA], saved_methods: [{ ...CARD, recurring_required: true }] };
+  await open("/purchase/4?days=0");
+  await until(() => expect(button("Cryptomus")).toBeDefined());
+  expect(button("Platega")).toBeDefined();
+  expect(button("YooKassa")).toBeUndefined();
+  expect(button("Card\u00a0••")).toBeUndefined();
+});
+
+it("offers the recurring-only method again once a renewable duration is picked", async () => {
+  methods = { items: [RECURRING, CRYPTO] };
+  await open("/purchase/4?days=0");
+  // one method is left: its step is skipped
+  await until(() => expect(button("Pay ")).toBeDefined());
+  await act(async () => button("Period")!.click());
+  await until(() => expect(button("1 month")).toBeDefined());
+  await act(async () => button("1 month")!.click());
+  await until(() => expect(button("YooKassa")).toBeDefined());
+  expect(button("Cryptomus")).toBeDefined();
+});
+
+it("says there is no way to pay when a paid trial has only the recurring-only method", async () => {
+  methods = { items: [RECURRING] };
+  trial = TRIAL;
+  await open("/purchase/9");
+  await until(() => expect(container.textContent).toContain("No payment methods"));
+  expect(button("Pay ")).toBeUndefined();
+  // an older backend sends no limits: 0 would read as unlimited
+  expect(container.textContent).not.toMatch(/unlimited/i);
+});
+
+it("shows the paid trial's limits when the backend sends them", async () => {
+  methods = { items: [CRYPTO] };
+  trial = { ...TRIAL, traffic_limit: 10, device_limit: 1 };
+  await open("/purchase/9");
+  await until(() => expect(container.textContent).toContain("10 GB"));
 });

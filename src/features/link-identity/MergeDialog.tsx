@@ -36,14 +36,8 @@ export function MergeBody({ offer, onClose, onMerged, onExpired }: MergeSheetPro
 
   const merge = useMutation({
     mutationFn: () => linkApi.merge(offer.token),
-    onSuccess: async () => {
-      // the answer carries raw discounts: refetch instead of caching it
-      await Promise.all(
-        ["me", "identities", "subscriptions", "referral", "transactions"].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
-      );
-    },
+    // the other account's data is this one's now: everything read so far may have changed
+    onSuccess: () => queryClient.invalidateQueries(),
   });
   // the page is told through mutate()'s callbacks: those don't fire once this body is gone,
   // so a late answer for a replaced offer (the body is keyed by token) can't close the newer one

@@ -1,3 +1,4 @@
+import { isIos } from "@shared/lib/is-ios";
 import { readStorage, removeStorage, writeStorage } from "@shared/lib/safe-storage";
 
 // `shared` can't import entities, so the API calls come in as an argument
@@ -18,7 +19,7 @@ const OPT_OUT_KEY = "remnashop_cabinet_push_optout";
 export function detectPushSupport(): PushSupport {
   if ("serviceWorker" in navigator && "PushManager" in window && "Notification" in window) return "ready";
   // iOS exposes push only to a site added to the Home Screen
-  return /iphone|ipad|ipod/i.test(navigator.userAgent) ? "ios-needs-install" : "unsupported";
+  return isIos() ? "ios-needs-install" : "unsupported";
 }
 
 export function registerServiceWorker(): void {

@@ -727,6 +727,8 @@ export const handlers = [
         price: scenario.trialPaid ? "49.00" : "0",
         currency: "RUB",
         prices: TRIAL_PLAN.durations[0].prices,
+        traffic_limit: TRIAL_PLAN.traffic_limit,
+        device_limit: TRIAL_PLAN.device_limit,
       }),
   ),
 

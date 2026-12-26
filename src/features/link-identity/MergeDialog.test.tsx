@@ -48,14 +48,14 @@ afterEach(() => {
 });
 
 describe("MergeBody", () => {
-  it("refetches the account data after a merge", async () => {
+  it("refetches everything after a merge", async () => {
     vi.mocked(linkApi.merge).mockResolvedValue({});
     const spy = vi.spyOn(client, "invalidateQueries");
     await render(600);
     await act(async () => mergeButton().click());
     await tick();
-    const keys = spy.mock.calls.map(([f]) => ((f as { queryKey: string[] }).queryKey)[0]);
-    expect(keys).toEqual(["me", "identities", "subscriptions", "referral", "transactions"]);
+    // no filter: every query
+    expect(spy.mock.calls).toEqual([[]]);
     expect(handlers.onMerged).toHaveBeenCalled();
   });
 
