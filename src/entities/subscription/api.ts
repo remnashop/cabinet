@@ -57,6 +57,11 @@ export interface Trial {
   price: string | null;
   currency: string | null;
   prices: { currency: string; price: string }[];
+  // absent on older backends
+  traffic_limit?: number | null;
+  device_limit?: number | null;
+  icon_emoji_id?: string | null;
+  icon_emoji_fallback?: string | null;
 }
 
 export interface Device {
@@ -187,6 +192,10 @@ export function useSetAutoRenew(subscriptionId: number) {
   return useMutation({
     mutationFn: (body: { enabled: boolean; terms_id?: string }) =>
       apiPut<AutoRenewState, typeof body>(`/subscriptions/me/${subscriptionId}/auto-renew`, body),
-    onSuccess: (state) => queryClient.setQueryData(autoRenewKey(subscriptionId), state),
+    onSuccess: (state) => {
+      queryClient.setQueryData(autoRenewKey(subscriptionId), state);
+      // a card names the subscriptions it renews
+      void queryClient.invalidateQueries({ queryKey: ["saved-methods"] });
+    },
   });
 }

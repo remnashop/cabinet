@@ -241,6 +241,15 @@ export function SummaryStep({
           </Button>
         </div>
       )}
+      {/* without the terms there's no box to tick, and this method can't pay without it */}
+      {consentRequired && recurring.isError && (
+        <div className="flex items-center justify-between gap-3">
+          <FormError>{getErrorMessage(recurring.error, t("errors.generic"))}</FormError>
+          <Button variant="glass" className="shrink-0" onClick={() => void recurring.refetch()}>
+            {t("common.retry")}
+          </Button>
+        </div>
+      )}
       {checkout.isError && (
         <FormError>
           {checkout.error instanceof StarsInvoiceError

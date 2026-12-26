@@ -9,7 +9,7 @@ import { useCabinetSettingsQuery } from "@entities/shop/api";
 import { useSubscriptionsQuery, useTrialQuery, type Trial } from "@entities/subscription/api";
 import { planTermsChanged } from "@entities/subscription/lib";
 import { startPayment } from "@features/payment/start-payment";
-import { defaultMethod, freeOrderMethod, LIMIT_REACHED, parseDaysParam, parseWizardParams, RENEWAL_ASKED } from "@features/purchase/wizard";
+import { canPayWith, defaultMethod, freeOrderMethod, LIMIT_REACHED, parseDaysParam, parseWizardParams, RENEWAL_ASKED } from "@features/purchase/wizard";
 import { ButtonLink } from "@shared/ui/ButtonLink";
 import { ErrorCard } from "@shared/ui/ErrorCard";
 import { PageEmpty } from "@shared/ui/PageEmpty";
@@ -34,8 +34,11 @@ function trialPlan(trial: Trial | undefined, planId: number): Plan | undefined {
     badge: null,
     type: "BOTH",
     traffic_limit_strategy: "NO_RESET",
-    traffic_limit: 0,
-    device_limit: 0,
+    // not shown when an older backend leaves them out
+    traffic_limit: trial.traffic_limit ?? 0,
+    device_limit: trial.device_limit ?? 0,
+    icon_emoji_id: trial.icon_emoji_id,
+    icon_emoji_fallback: trial.icon_emoji_fallback,
     is_trial: true,
     order_index: 0,
     durations: [{ days: trial.duration_days, order_index: 0, prices: trial.prices }],
@@ -87,31 +90,32 @@ export function PlanWizardPage() {
       : null,
   );
   const isFree = anchorQuote.data !== undefined && Number(anchorQuote.data.final_price) === 0;
+  // a duration the plan no longer sells is no choice: back to picking one
+  const days = (plan?.durations.some((d) => d.days === chosenDays) ? chosenDays : null) ?? trialOffer?.durations[0].days ?? null;
+  const offered = methods.data?.items.filter((m) => canPayWith(m, plan, days));
   // one method is no choice: it's taken, and the wizard skips its step. A free order, or none offered at all (a Mini App
   // where the shop sells nothing in Telegram), goes on without one; the summary refuses a paid order with none
   const onlyMethod =
-    catalog.data && (isFree || methods.data?.items.length === 0)
+    catalog.data && (isFree || offered?.length === 0)
       ? freeOrderMethod(catalog.data.anchor_currency)
       : // a saved card is charged at once: always shown before it's picked
-        methods.data?.items.length === 1 && !methods.data.items[0].card
-        ? methods.data.items[0]
+        offered?.length === 1 && !offered[0].card
+        ? offered[0]
         : null;
   const skipMethod = onlyMethod !== null;
   // a trial has one duration: it's taken, the wizard opens on the method (the summary with the method taken), and back
   // from there leaves for home
   const isTrial = trialOffer !== undefined;
   const firstStep = isTrial ? (skipMethod ? 2 : 1) : 0;
-  // a duration the plan no longer sells is no choice: back to picking one
-  const days = (plan?.durations.some((d) => d.days === chosenDays) ? chosenDays : null) ?? trialOffer?.durations[0].days ?? null;
   const prices = plan?.durations.find((d) => d.days === days)?.prices ?? [];
   // removed in another tab or refused: another card must not take its place unseen, back to the choice
   const cardGone =
     !!chosenMethod?.card && !!methods.data && !methods.data.items.some((m) => m.saved_method_id === chosenMethod.saved_method_id);
   // the method step opens on one already picked; a pick the duration has no price in falls back to it
   const pickedMethod =
-    chosenMethod && !cardGone && prices.some((p) => p.currency === chosenMethod.currency)
+    chosenMethod && !cardGone && canPayWith(chosenMethod, plan, days) && prices.some((p) => p.currency === chosenMethod.currency)
       ? chosenMethod
-      : defaultMethod(methods.data?.items ?? [], prices);
+      : defaultMethod(offered ?? [], prices);
   // a method picked for a paid duration before going back to a free one doesn't stick
   const method = isFree ? onlyMethod : (onlyMethod ?? pickedMethod);
   const reached = cardGone && chosenStep === 2 ? 1 : chosenStep;
@@ -185,6 +189,7 @@ export function PlanWizardPage() {
       {header}
       <WizardHead
         plan={plan}
+        showLimits={!isTrial || trial.data?.traffic_limit != null}
         step={step}
         days={days}
         method={method}
@@ -206,7 +211,8 @@ export function PlanWizardPage() {
             access={access}
             onSelect={(d) => {
               setDays(d);
-              setStep(skipMethod ? 2 : 1);
+              // which methods this duration can be paid with is known on the next render: a skipped step is passed there
+              setStep(1);
             }}
           />
         )}

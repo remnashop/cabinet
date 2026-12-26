@@ -432,6 +432,20 @@ describe("SummaryStep auto-renewal", () => {
     expect(checkoutBody().recurring_consent).toBe(true);
   });
 
+  it("lets the customer load the terms again when a recurring-only method lost them", async () => {
+    fetchTerms.mockRejectedValueOnce(new ApiError(503, "down", "REMNAWAVE_UNAVAILABLE"));
+    await render("NEW", null, false, undefined, undefined, null, true, {
+      recurring_available: true,
+      recurring_required: true,
+    });
+    const retry = () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Retry");
+    await until(() => expect(retry()).toBeDefined());
+    expect(container.textContent).toContain("temporarily unavailable");
+    await act(async () => retry()!.click());
+    await until(() => expect(container.textContent).toContain(TERMS.summary));
+    expect(retry()).toBeUndefined();
+  });
+
   it("asks for the renewal terms once, after the documents are in", async () => {
     let arrive: (response: Response) => void = () => undefined;
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => (arrive = resolve))));

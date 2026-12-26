@@ -15,6 +15,8 @@ import { receiptAmounts } from "./receipt";
 
 interface HeadProps {
   plan: Plan;
+  /** false: a trial whose limits an older backend doesn't send */
+  showLimits: boolean;
   step: 0 | 1 | 2;
   days: number | null;
   method: PaymentMethod | null;
@@ -28,7 +30,7 @@ interface HeadProps {
 const STEPS = ["purchase.stepDuration", "purchase.stepMethod", "purchase.stepSummary"] as const;
 
 export function WizardHead(props: HeadProps) {
-  const { plan, step, days, method, currency, access } = props;
+  const { plan, showLimits, step, days, method, currency, access } = props;
   const { t, i18n } = useTranslation();
   // the picked method's quote, as its row and the summary show it: its markup and the gateway's minimum are in
   const base = days === null ? null : { plan_id: plan.id, duration_days: days, currency, ...access };
@@ -49,7 +51,7 @@ export function WizardHead(props: HeadProps) {
               />
               <span className="truncate text-base font-bold">{plan.name}</span>
             </span>
-            <PlanLimits plan={plan} />
+            {showLimits && <PlanLimits plan={plan} />}
           </div>
           {days !== null && step > 0 && (
             <div className="flex shrink-0 flex-col items-end justify-between gap-2 self-stretch">
