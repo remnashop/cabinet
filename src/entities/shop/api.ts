@@ -17,6 +17,7 @@ export interface CabinetSettings {
   // where support is: a Telegram username without "@", an https page; null = not set
   support_telegram: string | null;
   support_url: string | null;
+  support_tickets_enabled?: boolean;
   payments_enabled: boolean;
 }
 
@@ -27,9 +28,13 @@ export function useCabinetSettingsQuery() {
   });
 }
 
-/** The shop's support contacts, each null when not set; both null: there is no support to show. */
-export function useSupportLinks(): { telegram: string | null; web: string | null } {
+/** Older shops offer external contacts only. */
+export function useSupportLinks(): { telegram: string | null; web: string | null; tickets: boolean } {
   const settings = useCabinetSettingsQuery();
   const username = settings.data?.support_telegram ?? null;
-  return { telegram: username ? `https://t.me/${username}` : null, web: settings.data?.support_url ?? null };
+  return {
+    telegram: username ? `https://t.me/${username}` : null,
+    web: settings.data?.support_url ?? null,
+    tickets: settings.data?.support_tickets_enabled === true,
+  };
 }

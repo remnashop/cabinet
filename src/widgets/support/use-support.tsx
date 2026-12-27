@@ -1,19 +1,24 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { useCabinetSettingsQuery, useSupportLinks } from "@entities/shop/api";
 import { openExternal } from "@shared/telegram";
 import { SupportDialog } from "@widgets/support/SupportDialog";
 
 /** Every "support" button's way in. available: the shop set somewhere to write (no button otherwise); open: the one
- *  way straight away, a choice in the dialog only when there are two; dialog: render it beside the button. */
+ *  way straight away, a choice in the dialog only when there are several; dialog: render it beside the button. */
 export function useSupport(): { available: boolean; open: () => void; dialog: ReactNode } {
   const links = useSupportLinks();
+  const navigate = useNavigate();
   const [shown, setShown] = useState(false);
-  const only = links.telegram && links.web ? null : (links.telegram ?? links.web);
+  const contact = links.telegram ?? links.web;
   return {
-    available: Boolean(links.telegram || links.web),
-    open: () => (only ? openExternal(only) : setShown(true)),
+    available: Boolean(links.tickets || contact),
+    open: () => {
+      if (links.tickets && !contact) void navigate("/support");
+      else if (contact && !links.tickets && !(links.telegram && links.web)) openExternal(contact);
+      else if (contact) setShown(true);
+    },
     dialog: <SupportDialog open={shown} onClose={() => setShown(false)} />,
   };
 }
